@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission
 from ins_sim.gui.canvas import VisualizationPanel
 from ins_sim.gui import memory
+from ins_sim.gui.about_dialog import AboutDialog
 from ins_sim.gui.export import export_run
 from ins_sim.gui.paths import imu_specs_dir, trajectories_dir
 from ins_sim.gui.summary import summary_cards
@@ -114,6 +115,10 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(app_icon())
         self.resize(1200, 700)
         self._settings = settings
+
+        help_menu = self.menuBar().addMenu("Help")
+        about_action = help_menu.addAction("About…")
+        about_action.triggered.connect(self._show_about)
 
         self.last_result: SimulationResult | None = None
         self._thread: QThread | None = None
@@ -253,6 +258,9 @@ class MainWindow(QMainWindow):
             "oversample": self.advanced_options.oversample(),
             "visualizations": self.visualization_options.selected_options(),
         }
+
+    def _show_about(self) -> None:
+        AboutDialog(self).exec()
 
     # ---- Simulation run lifecycle -----------------------------------------
 
