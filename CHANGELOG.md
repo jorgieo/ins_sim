@@ -23,6 +23,15 @@ version may change the API.
   trials, time step, baro aiding, the Advanced options and the result tabs
   back to their defaults, and leaves the results on screen. ([#42])
 
+### Changed
+
+- **Simulations run 7 to 12 times faster.** The navigator now works on
+  plain numbers instead of numpy arrays and scipy rotations at every step.
+  A trial of the packaged mission at a 0.1 s step takes about 1 s instead
+  of 12 s, so the app's default 50 trials finish in about a minute. The
+  results differ from 0.4.0 only by rounding, at most a few parts in
+  10¹³. ([#12])
+
 ### Fixed
 
 - **The app no longer fills the temp folder with plot pages.** Each
@@ -37,6 +46,7 @@ version may change the API.
 
 [#10]: https://github.com/jorgieo/ins_sim/issues/10
 [#11]: https://github.com/jorgieo/ins_sim/issues/11
+[#12]: https://github.com/jorgieo/ins_sim/issues/12
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
 [#41]: https://github.com/jorgieo/ins_sim/issues/41
 [#42]: https://github.com/jorgieo/ins_sim/issues/42

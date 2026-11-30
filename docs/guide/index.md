@@ -63,12 +63,15 @@ more trustworthy statistics but take proportionally longer:
 **Time step (dt)** (0.01–10 s, default 0.1 s) is the interval at which the
 truth is sampled and the navigator updates, \(\tau_i\) on the theory
 pages. The run time is proportional to the number of steps. As a guide, on
-a desktop PC each trial of the packaged 80-minute mission takes:
+a desktop PC the packaged 80-minute mission takes:
 
 | Time step | One trial | 10 trials | 50 trials |
 | --------- | --------- | --------- | --------- |
-| 1.0 s | about 1 s | about 15 s | about 1 min |
-| 0.1 s | about 13 s | about 2 min | about 11 min |
+| 1.0 s | about 0.1 s | about 5 s | about 10 s |
+| 0.1 s | about 1 s | about 15 s | about 1 min |
+
+The run times include about 4 s for the covariance analysis, which every
+run does once after its trials.
 
 A 1 s step is fine for a quick look at how the errors grow. Use 0.1 s for
 final numbers.

@@ -8,13 +8,19 @@ which is unstable when the navigator runs on inertial sensors alone. See the
 [Strapdown mechanization][strapdown-mechanization] theory page.
 """
 
+import math
 from collections.abc import Sequence
 from typing import Literal, NamedTuple
 
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.core.earth_model import earth_rate_n, transport_rate_n, normal_gravity, wgs84_radii
+from ins_sim.core.earth_model import (
+    _earth_rate_scalar as earth_rate_n,
+    _gravity_scalar as normal_gravity,
+    _radii_scalar as wgs84_radii,
+    _transport_rate_scalar as transport_rate_n,
+)
 
 
 #: Shown by the GUI and the CLI when the precision mechanization runs on
@@ -66,11 +72,104 @@ class NavSolution(NamedTuple):
     q_b_n: np.ndarray
 
 
-def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """Cross product of two 3-vectors; much faster than np.cross on single vectors."""
+Vec3 = tuple[float, float, float]
+
+
+def _cross(a: Sequence[float], b: Sequence[float]) -> Vec3:
+    """Cross product of two 3-vectors, as a tuple of floats.
+
+    The strapdown loop works on plain floats: numpy's call overhead on
+    3-element arrays costs far more than the arithmetic.
+    """
     a0, a1, a2 = a
     b0, b1, b2 = b
-    return np.array([a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0])
+    return (a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0)
+
+
+def _coning(alpha_prev: Sequence[float], alpha: Sequence[float]) -> Vec3:
+    """`coning_correction` on tuples of floats."""
+    # --8<-- [start:coning]
+    coning = _cross(alpha_prev, alpha)
+    return tuple(alpha[i] + coning[i] / 12.0 for i in range(3))
+    # --8<-- [end:coning]
+
+
+def _sculling(alpha_prev: Sequence[float], upsilon_prev: Sequence[float],
+              alpha: Sequence[float], upsilon: Sequence[float]) -> Vec3:
+    """`sculling_correction` on tuples of floats."""
+    # --8<-- [start:sculling]
+    rotation = _cross(alpha, upsilon)
+    sculling = [a + b for a, b in zip(_cross(alpha_prev, upsilon),
+                                      _cross(upsilon_prev, alpha))]
+    return tuple(upsilon[i] + 0.5 * rotation[i] + sculling[i] / 12.0
+                 for i in range(3))
+    # --8<-- [end:sculling]
+
+
+# Attitude arithmetic on plain floats. The loop carries C_b^n as a
+# scalar-last unit quaternion (x, y, z, w), scipy's convention, and as the
+# 3×3 matrix it gives, flattened row by row; a scipy Rotation object per step
+# costs several times the arithmetic.
+
+Quat = tuple[float, float, float, float]
+Mat3 = tuple[float, float, float, float, float, float, float, float, float]
+
+
+def _quat_from_rotvec(phi: Sequence[float]) -> Quat:
+    """Unit quaternion of the rotation vector phi [rad] (scipy's `from_rotvec`)."""
+    x, y, z = phi
+    angle = math.sqrt(x * x + y * y + z * z)
+    if angle <= 1e-3:              # Taylor series of sin(angle/2)/angle
+        angle2 = angle * angle
+        scale = 0.5 - angle2 / 48.0 + angle2 * angle2 / 3840.0
+    else:
+        scale = math.sin(0.5 * angle) / angle
+    return (scale * x, scale * y, scale * z, math.cos(0.5 * angle))
+
+
+def _quat_mul(p: Sequence[float], q: Sequence[float]) -> Quat:
+    """Quaternion product p·q, the rotation q followed by p (scipy's `p * q`)."""
+    px, py, pz, pw = p
+    qx, qy, qz, qw = q
+    return (pw * qx + qw * px + (py * qz - pz * qy),
+            pw * qy + qw * py + (pz * qx - px * qz),
+            pw * qz + qw * pz + (px * qy - py * qx),
+            pw * qw - (px * qx + py * qy + pz * qz))
+
+
+def _quat_normalize(q: Sequence[float]) -> Quat:
+    """q scaled to unit length, which removes the rounding drift of the products."""
+    x, y, z, w = q
+    norm = math.sqrt(x * x + y * y + z * z + w * w)
+    return (x / norm, y / norm, z / norm, w / norm)
+
+
+def _dcm(q: Sequence[float]) -> Mat3:
+    """Direction cosine matrix of a unit quaternion, row by row (scipy's `as_matrix`)."""
+    x, y, z, w = q
+    x2, y2, z2, w2 = x * x, y * y, z * z, w * w
+    xy, zw, xz, yw, yz, xw = x * y, z * w, x * z, y * w, y * z, x * w
+    return (x2 - y2 - z2 + w2, 2.0 * (xy - zw), 2.0 * (xz + yw),
+            2.0 * (xy + zw), -x2 + y2 - z2 + w2, 2.0 * (yz - xw),
+            2.0 * (xz - yw), 2.0 * (yz + xw), -x2 - y2 + z2 + w2)
+
+
+def _rotate(C: Mat3, v: Sequence[float]) -> Vec3:
+    """C·v: v resolved through the rotation C (scipy's `apply`)."""
+    c00, c01, c02, c10, c11, c12, c20, c21, c22 = C
+    v0, v1, v2 = v
+    return (c00 * v0 + c01 * v1 + c02 * v2,
+            c10 * v0 + c11 * v1 + c12 * v2,
+            c20 * v0 + c21 * v1 + c22 * v2)
+
+
+def _rotate_back(C: Mat3, v: Sequence[float]) -> Vec3:
+    """Cᵀ·v: v resolved through the inverse rotation (scipy's `inv().apply`)."""
+    c00, c01, c02, c10, c11, c12, c20, c21, c22 = C
+    v0, v1, v2 = v
+    return (c00 * v0 + c10 * v1 + c20 * v2,
+            c01 * v0 + c11 * v1 + c21 * v2,
+            c02 * v0 + c12 * v1 + c22 * v2)
 
 
 def coning_correction(alpha_prev: np.ndarray, alpha: np.ndarray) -> np.ndarray:
@@ -98,9 +197,7 @@ def coning_correction(alpha_prev: np.ndarray, alpha: np.ndarray) -> np.ndarray:
         >>> coning_correction(np.array([0.0, 0.0, 0.1]), np.array([0.0, 0.0, 0.1])).tolist()
         [0.0, 0.0, 0.1]
     """
-    # --8<-- [start:coning]
-    return alpha + _cross(alpha_prev, alpha) / 12.0
-    # --8<-- [end:coning]
+    return np.array(_coning(alpha_prev, alpha))
 
 
 def sculling_correction(alpha_prev: np.ndarray, upsilon_prev: np.ndarray,
@@ -138,11 +235,7 @@ def sculling_correction(alpha_prev: np.ndarray, upsilon_prev: np.ndarray,
         ...                     np.array([0.0, 1.0, 0.0])).tolist()
         [0.0, 1.0, 0.05]
     """
-    # --8<-- [start:sculling]
-    rotation = 0.5 * _cross(alpha, upsilon)
-    sculling = (_cross(alpha_prev, upsilon) + _cross(upsilon_prev, alpha)) / 12.0
-    return upsilon + rotation + sculling
-    # --8<-- [end:sculling]
+    return np.array(_sculling(alpha_prev, upsilon_prev, alpha, upsilon))
 
 
 def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
@@ -220,22 +313,26 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
         >>> float(np.abs(nav.v_eb_n).max())
         0.0
     """
-    M = len(meas_omega_ib_b)
-    L_b = np.zeros(M); lambda_b = np.zeros(M); h_b = np.zeros(M)
-    v_eb_n = np.zeros((M, 3)); q_b_n = np.zeros((M, 4))
-    r_lb_l = np.zeros((M, 3))          # for plotting against truth
-
-    L_b[0], lambda_b[0], h_b[0], v_eb_n[0], q_b_n[0] = init_state
-    C_b_n = Rot.from_quat(q_b_n[0])
-    L_b0 = L_b[0]                      # reference for the local NED display
-    h_b0 = h_b[0]
-    R_N0, R_E0 = wgs84_radii(L_b0)     # loop-invariant: L_b0 never changes
-    g_b_n = np.zeros(3)                # reused each iteration
     if mechanization not in ("basic", "precision"):
         raise ValueError(f"Unknown mechanization: {mechanization!r}")
     precision = mechanization == "precision"
-    alpha_prev = np.zeros(3)           # previous interval's increments,
-    upsilon_prev = np.zeros(3)         # for the precision mechanization
+    M = len(meas_omega_ib_b)
+    # The loop works on plain floats and lists, which index and add far
+    # faster than numpy's 3-element arrays; the arrays are built at the end.
+    gyro = np.asarray(meas_omega_ib_b, dtype=float).tolist()
+    accel = np.asarray(meas_f_ib_b, dtype=float).tolist()
+    if meas_h_b is not None:
+        baro = np.asarray(meas_h_b, dtype=float).tolist()
+
+    L_b0, lambda_b0, h_b0, v_eb_n0, q_b_n0 = init_state
+    L, lam, h = float(L_b0), float(lambda_b0), float(h_b0)  # state at step k
+    v_N, v_E, v_D = (float(x) for x in v_eb_n0)
+    q_b_n = tuple(Rot.from_quat(q_b_n0).as_quat().reshape(4).tolist())  # normalized
+    L_hist, lambda_hist, h_hist = [L], [lam], [h]
+    v_hist = [(v_N, v_E, v_D)]
+    q_hist = [tuple(np.asarray(q_b_n0, dtype=float).reshape(4).tolist())]
+    alpha_prev = upsilon_prev = (0.0, 0.0, 0.0)  # previous interval's increments,
+                                                 # for the precision mechanization
 
     # --8<-- [start:baro_gains]
     # Third-order baro-damping gains: triple pole at -1/baro_tau for the
@@ -248,121 +345,136 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
     # --8<-- [end:baro_gains]
 
     for k in range(M - 1):
+        v_eb_n = (v_N, v_E, v_D)
+        C_b_n = _dcm(q_b_n)
         # --8<-- [start:frame_rates]
         # --- 1. Local rotating-Earth quantities at step k --------------
-        omega_ie_n = earth_rate_n(L_b[k])
-        omega_en_n = transport_rate_n(v_eb_n[k], L_b[k], h_b[k])
-        omega_in_n = omega_ie_n + omega_en_n                   # nav-frame rate
-        g_b_n[2] = normal_gravity(L_b[k], h_b[k])
+        omega_ie_n = earth_rate_n(L)
+        omega_en_n = transport_rate_n(v_N, v_E, L, h)
+        omega_in_n = [omega_ie_n[i] + omega_en_n[i] for i in range(3)]  # nav-frame rate
+        g = normal_gravity(L, h)                       # g_b^n = [0, 0, g]
         # --8<-- [end:frame_rates]
 
         if precision:
             # --8<-- [start:precision_midpoint]
             # The nav-frame rate, gravity and Coriolis at the middle of the
             # interval, extrapolated from this step and the previous one.
-            gravity_coriolis = g_b_n - _cross(2.0 * omega_ie_n + omega_en_n, v_eb_n[k])
+            coriolis = _cross([2.0 * omega_ie_n[i] + omega_en_n[i] for i in range(3)],
+                              v_eb_n)
+            gravity_coriolis = (-coriolis[0], -coriolis[1], g - coriolis[2])
             if k == 0:
                 omega_in_prev, gravity_coriolis_prev = omega_in_n, gravity_coriolis
-            omega_in_mid = 1.5 * omega_in_n - 0.5 * omega_in_prev
-            gravity_coriolis_mid = 1.5 * gravity_coriolis - 0.5 * gravity_coriolis_prev
+            omega_in_mid = [1.5 * omega_in_n[i] - 0.5 * omega_in_prev[i]
+                            for i in range(3)]
+            gravity_coriolis_mid = [1.5 * gravity_coriolis[i] - 0.5 * gravity_coriolis_prev[i]
+                                    for i in range(3)]
             omega_in_prev, gravity_coriolis_prev = omega_in_n, gravity_coriolis
             # --8<-- [end:precision_midpoint]
 
             # --8<-- [start:precision_attitude]
-            alpha = meas_omega_ib_b[k] * tau_i                 # alpha_ib^b
-            upsilon = meas_f_ib_b[k] * tau_i                   # upsilon_ib^b
-            zeta = omega_in_mid * tau_i                        # nav-frame rotation
-            phi = coning_correction(alpha_prev, alpha)
-            C_b_n_next = Rot.from_rotvec(-zeta) * C_b_n * Rot.from_rotvec(phi)
+            alpha = [x * tau_i for x in gyro[k]]               # alpha_ib^b
+            upsilon = [x * tau_i for x in accel[k]]            # upsilon_ib^b
+            zeta = [x * tau_i for x in omega_in_mid]           # nav-frame rotation
+            phi = _coning(alpha_prev, alpha)
+            q_b_n_next = _quat_mul(_quat_mul(_quat_from_rotvec([-x for x in zeta]), q_b_n),
+                                   _quat_from_rotvec(phi))
             # --8<-- [end:precision_attitude]
-            q_b_n[k+1] = C_b_n_next.as_quat() # pyright: ignore[reportCallIssue]
 
             # --8<-- [start:precision_velocity]
-            dv_b = sculling_correction(alpha_prev, upsilon_prev, alpha, upsilon)
-            dv_sf_n = C_b_n.apply(dv_b) - 0.5 * _cross(zeta, C_b_n.apply(upsilon))
-            v_eb_n[k+1] = v_eb_n[k] + dv_sf_n + gravity_coriolis_mid * tau_i
+            dv_b = _sculling(alpha_prev, upsilon_prev, alpha, upsilon)
+            dv_n = _rotate(C_b_n, dv_b)
+            turn = _cross(zeta, _rotate(C_b_n, upsilon))
+            v_next = [v_eb_n[i] + (dv_n[i] - 0.5 * turn[i]) + gravity_coriolis_mid[i] * tau_i
+                      for i in range(3)]
             # --8<-- [end:precision_velocity]
             if meas_h_b is not None:
-                baro_residual = h_b[k] - meas_h_b[k]
-                v_eb_n[k+1, 2] += (K2 * baro_residual + acc_corr) * tau_i
+                baro_residual = h - baro[k]
+                v_next[2] += (K2 * baro_residual + acc_corr) * tau_i
                 acc_corr += K3 * baro_residual * tau_i
 
             # --8<-- [start:precision_position]
-            R_N, R_E = wgs84_radii(L_b[k])
-            h_b[k+1] = h_b[k] - 0.5 * (v_eb_n[k, 2] + v_eb_n[k+1, 2]) * tau_i
-            L_pred = L_b[k] + v_eb_n[k, 0] / (R_N + h_b[k]) * tau_i
+            R_N, R_E = wgs84_radii(L)
+            h_next = h - 0.5 * (v_D + v_next[2]) * tau_i
+            L_pred = L + v_N / (R_N + h) * tau_i
             R_N_next, R_E_next = wgs84_radii(L_pred)
-            L_b[k+1] = L_b[k] + 0.5 * (v_eb_n[k, 0] / (R_N + h_b[k])
-                                       + v_eb_n[k+1, 0] / (R_N_next + h_b[k+1])) * tau_i
-            lambda_b[k+1] = lambda_b[k] + 0.5 * (
-                v_eb_n[k, 1] / ((R_E + h_b[k]) * np.cos(L_b[k]))
-                + v_eb_n[k+1, 1] / ((R_E_next + h_b[k+1]) * np.cos(L_b[k+1]))) * tau_i
+            L_next = L + 0.5 * (v_N / (R_N + h)
+                                + v_next[0] / (R_N_next + h_next)) * tau_i
+            lam_next = lam + 0.5 * (
+                v_E / ((R_E + h) * math.cos(L))
+                + v_next[1] / ((R_E_next + h_next) * math.cos(L_next))) * tau_i
             # --8<-- [end:precision_position]
             if meas_h_b is not None:
-                h_b[k+1] -= K1 * baro_residual * tau_i
-
-            r_lb_l[k+1, 0] = (L_b[k+1] - L_b0) * (R_N0 + h_b0)
-            r_lb_l[k+1, 1] = (lambda_b[k+1] - lambda_b[0]) * (R_E0 + h_b0) * np.cos(L_b0)
-            r_lb_l[k+1, 2] = -(h_b[k+1] - h_b0)
+                h_next -= K1 * baro_residual * tau_i
             alpha_prev, upsilon_prev = alpha, upsilon
-            C_b_n = C_b_n_next
-            continue
 
-        # --8<-- [start:body_rate]
-        # --- 2. Body rate relative to the nav frame ------------------
-        # The gyro saw omega_ib^b. Subtract the nav frame's own rotation
-        # (resolved in body axes) to get what drives the b→n attitude update.
-        C_n_b = C_b_n.inv()
-        omega_nb_b = meas_omega_ib_b[k] - C_n_b.apply(omega_in_n)
-        # --8<-- [end:body_rate]
+        else:
+            # --8<-- [start:body_rate]
+            # --- 2. Body rate relative to the nav frame ------------------
+            # The gyro saw omega_ib^b. Subtract the nav frame's own rotation
+            # (resolved in body axes) to get what drives the b→n attitude update.
+            omega_in_b = _rotate_back(C_b_n, omega_in_n)       # C_n^b = (C_b^n)ᵀ
+            omega_nb_b = [gyro[k][i] - omega_in_b[i] for i in range(3)]
+            # --8<-- [end:body_rate]
 
-        # --8<-- [start:attitude_update]
-        # --- 3. Attitude update (exact rotation-vector exponential) ---
-        dC = Rot.from_rotvec(omega_nb_b * tau_i)
-        C_b_n_next = C_b_n * dC                                # right-mult: body increment
-        q_b_n[k+1] = C_b_n_next.as_quat() # pyright: ignore[reportCallIssue]
-        # --8<-- [end:attitude_update]
+            # --8<-- [start:attitude_update]
+            # --- 3. Attitude update (exact rotation-vector exponential) ---
+            dq = _quat_from_rotvec([x * tau_i for x in omega_nb_b])
+            q_b_n_next = _quat_mul(q_b_n, dq)                  # right-mult: body increment
+            # --8<-- [end:attitude_update]
 
-        # --8<-- [start:specific_force_transform]
-        # --- 4. Specific force in NED (forward Euler — consistent with
-        #        the truth IMU, which uses the same first-order scheme) ---
-        f_ib_n = C_b_n.apply(meas_f_ib_b[k])
-        # --8<-- [end:specific_force_transform]
+            # --8<-- [start:specific_force_transform]
+            # --- 4. Specific force in NED (forward Euler — consistent with
+            #        the truth IMU, which uses the same first-order scheme) ---
+            f_ib_n = _rotate(C_b_n, accel[k])
+            # --8<-- [end:specific_force_transform]
 
-        # --8<-- [start:velocity_update]
-        # --- 5. Rotating-frame velocity update ------------------------
-        coriolis = np.cross(2.0 * omega_ie_n + omega_en_n, v_eb_n[k])
-        v_eb_n_dot = f_ib_n - coriolis + g_b_n
-        # Baro damping: the height residual corrects vertical velocity
-        # (K2) and updates the accel-error integrator (K3); a positive
-        # residual (INS high) commands positive Down velocity.
-        if meas_h_b is not None:
-            baro_residual = h_b[k] - meas_h_b[k]
-            v_eb_n_dot[2] += K2 * baro_residual + acc_corr
-            acc_corr += K3 * baro_residual * tau_i
-        v_eb_n[k+1] = v_eb_n[k] + v_eb_n_dot * tau_i
-        # --8<-- [end:velocity_update]
+            # --8<-- [start:velocity_update]
+            # --- 5. Rotating-frame velocity update ------------------------
+            coriolis = _cross([2.0 * omega_ie_n[i] + omega_en_n[i] for i in range(3)],
+                              v_eb_n)
+            v_eb_n_dot = [f_ib_n[0] - coriolis[0],
+                          f_ib_n[1] - coriolis[1],
+                          f_ib_n[2] - coriolis[2] + g]
+            # Baro damping: the height residual corrects vertical velocity
+            # (K2) and updates the accel-error integrator (K3); a positive
+            # residual (INS high) commands positive Down velocity.
+            if meas_h_b is not None:
+                baro_residual = h - baro[k]
+                v_eb_n_dot[2] += K2 * baro_residual + acc_corr
+                acc_corr += K3 * baro_residual * tau_i
+            v_next = [v_eb_n[i] + v_eb_n_dot[i] * tau_i for i in range(3)]
+            # --8<-- [end:velocity_update]
 
-        # --8<-- [start:position_update]
-        # --- 6. Curvilinear position (forward Euler — matches truth) --
-        R_N, R_E = wgs84_radii(L_b[k])
-        L_b[k+1] = L_b[k] + (v_eb_n[k][0] / (R_N + h_b[k])) * tau_i
-        lambda_b[k+1] = lambda_b[k] + (v_eb_n[k][1] /
-                                       ((R_E + h_b[k]) * np.cos(L_b[k]))) * tau_i
-        h_b[k+1] = h_b[k] - v_eb_n[k][2] * tau_i
-        if meas_h_b is not None:
-            h_b[k+1] -= K1 * baro_residual * tau_i
-        # --8<-- [end:position_update]
+            # --8<-- [start:position_update]
+            # --- 6. Curvilinear position (forward Euler — matches truth) --
+            R_N, R_E = wgs84_radii(L)
+            L_next = L + (v_N / (R_N + h)) * tau_i
+            lam_next = lam + (v_E / ((R_E + h) * math.cos(L))) * tau_i
+            h_next = h - v_D * tau_i
+            if meas_h_b is not None:
+                h_next -= K1 * baro_residual * tau_i
+            # --8<-- [end:position_update]
 
-        # Position relative to the start point (for plotting against
-        # truth): linearized curvilinear-to-metres conversion using the
-        # start-point radii R_N0, R_E0.
-        # --8<-- [start:relative_position]
-        r_lb_l[k+1, 0] = (L_b[k+1] - L_b0) * (R_N0 + h_b0)
-        r_lb_l[k+1, 1] = (lambda_b[k+1] - lambda_b[0]) * (R_E0 + h_b0) * np.cos(L_b0)
-        r_lb_l[k+1, 2] = -(h_b[k+1] - h_b0)
-        # --8<-- [end:relative_position]
+        q_b_n = _quat_normalize(q_b_n_next)
+        L, lam, h = L_next, lam_next, h_next
+        v_N, v_E, v_D = v_next
+        L_hist.append(L); lambda_hist.append(lam); h_hist.append(h)
+        v_hist.append((v_N, v_E, v_D))
+        q_hist.append(q_b_n)
 
-        C_b_n = C_b_n_next
+    L_b, lambda_b, h_b = np.array(L_hist), np.array(lambda_hist), np.array(h_hist)
+    v_eb_n = np.array(v_hist).reshape(M, 3)
+    q_b_n = np.array(q_hist).reshape(M, 4)
+
+    # Position relative to the start point, for plotting against truth: the
+    # linearized curvilinear-to-metres conversion with the start point's
+    # radii R_N0 and R_E0.
+    R_N0, R_E0 = wgs84_radii(L_b[0])
+    r_lb_l = np.zeros((M, 3))
+    # --8<-- [start:relative_position]
+    r_lb_l[1:, 0] = (L_b[1:] - L_b[0]) * (R_N0 + h_b[0])
+    r_lb_l[1:, 1] = (lambda_b[1:] - lambda_b[0]) * (R_E0 + h_b[0]) * np.cos(L_b[0])
+    r_lb_l[1:, 2] = -(h_b[1:] - h_b[0])
+    # --8<-- [end:relative_position]
 
     return NavSolution(r_lb_l, L_b, lambda_b, h_b, v_eb_n, q_b_n)

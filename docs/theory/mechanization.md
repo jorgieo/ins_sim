@@ -142,6 +142,11 @@ step, as an exact rotation vector:
 
 === "Code"
 
+    The loop carries \(\Cmat{b}{n}\) as a unit quaternion, scalar-last as
+    scipy stores it, in plain floats: `_quat_mul` is the quaternion
+    product, and `C_b_n` in steps 2 and 4 is the matrix of the quaternion
+    at the start of the step.
+
     ```python
     --8<-- "ins_sim/navigation/strapdown.py:attitude_update"
     ```

@@ -40,7 +40,7 @@ Leave both as they are.
 ## 3. Choose quick settings
 
 The defaults, 50 trials at a 0.1 s time step, give the most precise
-results but take about ten minutes. For a first look, set:
+results but take about a minute. For a first look, set:
 
 - **Monte Carlo iterations: 10 trials.** Each trial flies the same mission
   with a fresh draw of every sensor error, so ten trials show ten possible
@@ -54,7 +54,7 @@ Visualizations** checked: each one becomes a tab of results.
 ## 4. Run
 
 Click **Run Simulation**. The log under the button reports each step, and
-the progress bar fills as the trials complete. After about 15 seconds the
+the progress bar fills as the trials complete. After about 5 seconds the
 results appear:
 
 ![The app after the run, showing the CEP tab](../assets/gui/main_window.png)

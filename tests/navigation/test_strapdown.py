@@ -157,3 +157,24 @@ def test_init_state_accepts_a_plain_tuple():
     b = strapdown_navgrade(meas_omega_ib_b, meas_f_ib_b, NavState(*as_tuple), 0.1)
     for x, y in zip(a, b):
         np.testing.assert_array_equal(x, y)
+
+
+def test_float_attitude_arithmetic_matches_scipy():
+    """The loop's quaternion helpers agree with scipy's Rotation to rounding (#12)."""
+    from ins_sim.navigation.strapdown import (
+        _dcm, _quat_from_rotvec, _quat_mul, _quat_normalize, _rotate, _rotate_back)
+    rng = np.random.default_rng(12)
+    for scale in (1e-6, 1e-3, 0.5, 3.0):          # both branches of from_rotvec
+        for _ in range(50):
+            phi, other, v = rng.normal(size=3) * scale, rng.normal(size=3), rng.normal(size=3)
+            p, q = Rot.from_rotvec(phi), Rot.from_rotvec(other)
+            qp = _quat_from_rotvec(phi.tolist())
+            np.testing.assert_allclose(qp, p.as_quat(), rtol=0, atol=1e-15)
+            qq = _quat_from_rotvec(other.tolist())
+            np.testing.assert_allclose(_quat_normalize(_quat_mul(qp, qq)),
+                                       (p * q).as_quat(), rtol=0, atol=1e-15)
+            C = _dcm(qp)
+            np.testing.assert_allclose(np.reshape(C, (3, 3)), p.as_matrix(), rtol=0, atol=1e-15)
+            np.testing.assert_allclose(_rotate(C, v.tolist()), p.apply(v), rtol=0, atol=1e-14)
+            np.testing.assert_allclose(_rotate_back(C, v.tolist()), p.inv().apply(v),
+                                       rtol=0, atol=1e-14)

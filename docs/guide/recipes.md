@@ -6,7 +6,7 @@ Most need only the app; the error budget also has a script.
 ## Get a quick answer, then a precise one
 
 Explore with **10 trials at a 1 s time step**: the packaged mission then
-runs in about 15 seconds, quick enough to try several missions or IMU
+runs in about 5 seconds, quick enough to try several missions or IMU
 specs. Once you know what you want to show, rerun it at the defaults, **50
 trials at 0.1 s**, or with more trials (see below) for the final numbers.
 

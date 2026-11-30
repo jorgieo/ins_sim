@@ -11,6 +11,7 @@ Symbols follow Groves (2013); see [Notation & conventions][notation-conventions]
 The models are explained on the [Earth & gravity][earth-gravity] theory page.
 """
 
+import math
 from typing import NamedTuple
 
 import numpy as np
@@ -28,6 +29,9 @@ WGS84_E2 = WGS84_F * (2.0 - WGS84_F)
 
 WGS84_OMEGA = 7.2921151467e-5
 """Earth rotation rate omega_ie [rad/s], as given in the GPS interface specification."""
+
+_G_E = 9.7803253359             # equatorial normal gravity [m/s²]
+_K_SOMIGLIANA = 1.93185265241e-3  # Somigliana ratio constant
 
 
 class Radii(NamedTuple):
@@ -144,6 +148,39 @@ def transport_rate_n(v_eb_n: npt.ArrayLike, L_b: npt.ArrayLike,
     # --8<-- [end:transport_rate]
 
 
+# Scalar versions of the functions above for one sample at a time, as the
+# strapdown loop calls them: plain floats and tuples instead of numpy arrays,
+# which cost more in call overhead than the arithmetic itself. They give the
+# same results bit for bit (tests/core/test_earth_model.py checks this).
+
+def _radii_scalar(L_b: float) -> tuple[float, float]:
+    """`wgs84_radii` for one latitude: (R_N, R_E) [m]."""
+    sin2_L = math.sin(L_b) ** 2
+    den = math.sqrt(1.0 - WGS84_E2 * sin2_L)
+    return WGS84_A * (1.0 - WGS84_E2) / (den ** 3), WGS84_A / den
+
+
+def _earth_rate_scalar(L_b: float) -> tuple[float, float, float]:
+    """`earth_rate_n` for one latitude, as an (N, E, D) tuple [rad/s]."""
+    return WGS84_OMEGA * math.cos(L_b), 0.0, -WGS84_OMEGA * math.sin(L_b)
+
+
+def _transport_rate_scalar(v_N: float, v_E: float, L_b: float,
+                           h_b: float) -> tuple[float, float, float]:
+    """`transport_rate_n` for one sample, as an (N, E, D) tuple [rad/s]."""
+    R_N, R_E = _radii_scalar(L_b)
+    return (v_E / (R_E + h_b),
+            -v_N / (R_N + h_b),
+            -v_E * math.tan(L_b) / (R_E + h_b))
+
+
+def _gravity_scalar(L_b: float, h_b: float) -> float:
+    """`normal_gravity` for one sample [m/s²]."""
+    sin2_L = math.sin(L_b) ** 2
+    g0 = _G_E * (1.0 + _K_SOMIGLIANA * sin2_L) / math.sqrt(1.0 - WGS84_E2 * sin2_L)
+    return g0 * (1.0 - 2.0 * h_b / WGS84_A)
+
+
 def normal_gravity(L_b: npt.ArrayLike, h_b: npt.ArrayLike) -> float | np.ndarray:
     """Computes normal gravity via the Somigliana formula with a free-air correction.
 
@@ -163,8 +200,8 @@ def normal_gravity(L_b: npt.ArrayLike, h_b: npt.ArrayLike) -> float | np.ndarray
         >>> round(float(normal_gravity(np.deg2rad(45.0), 10000.0)), 4)
         9.7754
     """
-    g_e = 9.7803253359          # equatorial gravity
-    k   = 1.93185265241e-3      # Somigliana ratio constant
+    g_e = _G_E                  # equatorial gravity
+    k   = _K_SOMIGLIANA         # Somigliana ratio constant
     # --8<-- [start:gravity]
     sin2_L = np.sin(L_b) ** 2
     g0  = g_e * (1.0 + k * sin2_L) / np.sqrt(1.0 - WGS84_E2 * sin2_L)

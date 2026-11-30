@@ -99,3 +99,18 @@ def test_transport_rate_n_array_matches_scalar_loop():
     ])
     assert batched.shape == (len(L_b), 3)
     np.testing.assert_allclose(batched, looped)
+
+
+def test_scalar_versions_match_the_array_functions_bit_for_bit():
+    """The strapdown loop's float versions give exactly the public results (#12)."""
+    from ins_sim.core.earth_model import (
+        _earth_rate_scalar, _gravity_scalar, _radii_scalar, _transport_rate_scalar)
+    rng = np.random.default_rng(12)
+    for L_b, h_b, v_N, v_E in zip(rng.uniform(-1.5, 1.5, 500), rng.uniform(-400, 2e4, 500),
+                                  rng.uniform(-300, 300, 500), rng.uniform(-300, 300, 500)):
+        L_b, h_b, v_N, v_E = float(L_b), float(h_b), float(v_N), float(v_E)
+        assert _radii_scalar(L_b) == tuple(float(x) for x in wgs84_radii(L_b))
+        assert _earth_rate_scalar(L_b) == tuple(earth_rate_n(L_b).tolist())
+        assert _transport_rate_scalar(v_N, v_E, L_b, h_b) == tuple(
+            transport_rate_n([v_N, v_E, 0.0], L_b, h_b).tolist())
+        assert _gravity_scalar(L_b, h_b) == float(normal_gravity(L_b, h_b))
