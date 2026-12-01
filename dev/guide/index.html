@@ -2008,7 +2008,7 @@ more trustworthy statistics but take proportionally longer:
 <p><strong>Time step (dt)</strong> (0.01–10 s, default 0.1 s) is the interval at which the
 truth is sampled and the navigator updates, <span class="arithmatex">\(\tau_i\)</span> on the theory
 pages. The run time is proportional to the number of steps. As a guide, on
-a desktop PC each trial of the packaged 80-minute mission takes:</p>
+a desktop PC the packaged 80-minute mission takes:</p>
 <table>
 <thead>
 <tr>
@@ -2021,18 +2021,20 @@ a desktop PC each trial of the packaged 80-minute mission takes:</p>
 <tbody>
 <tr>
 <td>1.0 s</td>
+<td>about 0.1 s</td>
+<td>about 5 s</td>
+<td>about 10 s</td>
+</tr>
+<tr>
+<td>0.1 s</td>
 <td>about 1 s</td>
 <td>about 15 s</td>
 <td>about 1 min</td>
 </tr>
-<tr>
-<td>0.1 s</td>
-<td>about 13 s</td>
-<td>about 2 min</td>
-<td>about 11 min</td>
-</tr>
 </tbody>
 </table>
+<p>The run times include about 4 s for the covariance analysis, which every
+run does once after its trials.</p>
 <p>A 1 s step is fine for a quick look at how the errors grow. Use 0.1 s for
 final numbers.</p>
 <p><strong>Baro altitude aiding</strong> (checked by default) feeds a barometric
