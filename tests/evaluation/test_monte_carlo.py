@@ -163,3 +163,29 @@ def test_parallel_stop_returns_only_completed_trials():
         assert got.shape[0] == n_done
         for trial in got:                       # each one equals some full-run trial
             assert any(np.array_equal(trial, row) for row in want)
+
+
+def test_worker_processes_run_below_normal_priority():
+    """Parallel trials leave the CPU to the app's window when it needs it (#14)."""
+    import sys
+    from concurrent.futures import ProcessPoolExecutor
+    from ins_sim.evaluation.monte_carlo import lower_process_priority
+    with ProcessPoolExecutor(1, initializer=lower_process_priority) as pool:
+        priority = pool.submit(_own_priority).result()
+    if sys.platform == "win32":
+        assert priority == 0x4000            # BELOW_NORMAL_PRIORITY_CLASS
+    else:
+        assert priority > _own_priority()    # a higher nice value
+
+
+def _own_priority():
+    import os
+    import sys
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32")
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.GetPriorityClass.argtypes = (wintypes.HANDLE,)
+        return kernel32.GetPriorityClass(kernel32.GetCurrentProcess())
+    return os.nice(0)

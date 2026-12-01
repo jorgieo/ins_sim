@@ -9,6 +9,7 @@ position-error percentile over time. See the
 """
 
 import os
+import sys
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from typing import TYPE_CHECKING, Literal, NamedTuple
@@ -200,6 +201,30 @@ def choose_n_workers(n_trials: int, n_samples: int) -> int:
     return max(1, min(os.cpu_count() or 1, n_trials))
 
 
+def lower_process_priority() -> None:
+    """Runs the calling process below normal priority.
+
+    Worker processes call it when they start, so that a long run uses the
+    idle CPU time without starving the app's window, which would otherwise
+    stop repainting while every core runs trials.
+    """
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+            BELOW_NORMAL_PRIORITY_CLASS = 0x4000
+            kernel32 = ctypes.WinDLL("kernel32")
+            # A HANDLE is pointer-sized: without these, ctypes truncates it.
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            kernel32.SetPriorityClass.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+            kernel32.SetPriorityClass(kernel32.GetCurrentProcess(),
+                                      BELOW_NORMAL_PRIORITY_CLASS)
+        else:
+            os.nice(5)
+    except (AttributeError, OSError):    # not permitted: run at normal priority
+        pass
+
+
 # Seconds between checks of should_stop while waiting for parallel trials.
 _POLL_S = 0.1
 
@@ -209,6 +234,7 @@ _worker_state: dict = {}
 
 
 def _init_worker(truth: "TruthTrajectory", spec: IMUSpec, options: dict) -> None:
+    lower_process_priority()
     _worker_state.update(truth=truth, spec=spec, options=options)
 
 

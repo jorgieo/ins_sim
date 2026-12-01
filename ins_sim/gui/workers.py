@@ -16,8 +16,8 @@ from PySide6.QtCore import QObject, Signal
 from ins_sim.config import default_imu_spec_path
 from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
-from ins_sim.evaluation.monte_carlo import (choose_n_workers, percentile_envelope,
-                                           run_monte_carlo)
+from ins_sim.evaluation.monte_carlo import (choose_n_workers, lower_process_priority,
+                                           percentile_envelope, run_monte_carlo)
 from ins_sim.navigation.strapdown import PRECISION_WITHOUT_OVERSAMPLING
 from ins_sim.sensors.imu import load_imu_spec
 from ins_sim.trajectory.kinematics import build_trajectory
@@ -181,7 +181,8 @@ class SimulationWorker(QObject):
             # The covariance analysis needs only the truth and the spec, so
             # it runs in a process of its own while the trials run. Shutting
             # the pool down at once still lets the submitted analysis finish.
-            budget_pool = ProcessPoolExecutor(max_workers=1)
+            budget_pool = ProcessPoolExecutor(max_workers=1,
+                                              initializer=lower_process_priority)
             budget = budget_pool.submit(error_budget, truth, spec, baro_aiding=baro_aiding,
                                         step_s=max(dt, 1.0))
             budget_pool.shutdown(wait=False)
