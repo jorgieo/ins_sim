@@ -2029,12 +2029,17 @@ a desktop PC the packaged 80-minute mission takes:</p>
 <td>0.1 s</td>
 <td>about 1 s</td>
 <td>about 15 s</td>
-<td>about 1 min</td>
+<td>about 35 s</td>
 </tr>
 </tbody>
 </table>
 <p>The run times include about 4 s for the covariance analysis, which every
-run does once after its trials.</p>
+run does once. Long runs, from about a million samples in all (trials ×
+samples per trial, such as the default 50 trials at 0.1 s), use every CPU
+core: the trials run in parallel, and the covariance analysis alongside
+them. The times above are for a laptop with two cores; more cores make
+long runs faster still. Shorter runs stay on one core, because starting
+the extra processes would take longer than it saves.</p>
 <p>A 1 s step is fine for a quick look at how the errors grow. Use 0.1 s for
 final numbers.</p>
 <p><strong>Baro altitude aiding</strong> (checked by default) feeds a barometric

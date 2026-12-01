@@ -2352,6 +2352,14 @@ version may change the API.</p>
   of 12 s, so the app's default 50 trials finish in about a minute. The
   results differ from 0.4.0 only by rounding, at most a few parts in
   10¹³. (<a href="https://github.com/jorgieo/ins_sim/issues/12">#12</a>)</li>
+<li><strong>Long runs use every CPU core.</strong> From about a million samples in all,
+  such as the app's default 50 trials at a 0.1 s step, the trials run in
+  parallel processes and the covariance analysis alongside them, with the
+  same results as on one core. The default run drops from about a minute
+  to about 35 s on a two-core laptop, and further with more cores. In
+  Python, <code>run_monte_carlo</code> takes <code>n_workers</code> (1 by default; None decides
+  by the run's length, through the new <code>choose_n_workers</code>); <code>main.py</code> uses
+  every core for long runs. (<a href="https://github.com/jorgieo/ins_sim/issues/14">#14</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

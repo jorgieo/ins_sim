@@ -2281,7 +2281,9 @@ its error terms in a fixed order (see
 <a href="../imu-errors/#as-implemented"><abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> error model</a>). Two properties follow:</p>
 <ul>
 <li>A trial's errors do not depend on how many trials run: trial 7 is the
-  same whether you run 10 trials or 100.</li>
+  same whether you run 10 trials or 100. Nor do they depend on how many
+  run at once, so long runs can spread their trials over every CPU core
+  and still give the same results.</li>
 <li>Changing one error source leaves every other source's realization
   unchanged. Two runs with the same seed and specs that differ only in, say,
   the accelerometer bias therefore differ only because of that bias. These
@@ -2303,35 +2305,27 @@ navigate:</p>
 \]</div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="n">trial_rngs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span><span class="n">n_trials</span><span class="p">)</span>
-<span class="n">C_b_n0</span> <span class="o">=</span> <span class="n">truth</span><span class="o">.</span><span class="n">C_b_n</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-
-<span class="n">n_done</span> <span class="o">=</span> <span class="n">n_trials</span>
-<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">trial_rng</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">trial_rngs</span><span class="p">):</span>
-    <span class="k">if</span> <span class="n">should_stop</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">should_stop</span><span class="p">():</span>
-        <span class="n">n_done</span> <span class="o">=</span> <span class="n">i</span>
-        <span class="k">break</span>
-    <span class="n">rng_alignment</span><span class="p">,</span> <span class="n">rng_imu</span><span class="p">,</span> <span class="n">rng_baro</span> <span class="o">=</span> <span class="n">trial_rng</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-    <span class="c1"># Per-trial initial-alignment error delta_psi_nb^n: small NED tilts</span>
-    <span class="c1"># plus an azimuth error, applied to the truth attitude (zero-mean</span>
-    <span class="c1"># draws; exact truth initialization when the alignment stds are 0).</span>
-    <span class="n">delta_psi_nb_n0</span> <span class="o">=</span> <span class="n">draw_initial_misalignment</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rng_alignment</span><span class="p">)</span>
-    <span class="n">est_C_b_n0</span> <span class="o">=</span> <span class="n">Rot</span><span class="o">.</span><span class="n">from_rotvec</span><span class="p">(</span><span class="n">delta_psi_nb_n0</span><span class="p">)</span> <span class="o">*</span> <span class="n">C_b_n0</span>
-    <span class="n">init_state</span> <span class="o">=</span> <span class="n">NavState</span><span class="p">(</span>
-        <span class="n">truth</span><span class="o">.</span><span class="n">L_b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">truth</span><span class="o">.</span><span class="n">lambda_b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">truth</span><span class="o">.</span><span class="n">h_b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-        <span class="n">truth</span><span class="o">.</span><span class="n">v_eb_n</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span>
-        <span class="n">est_C_b_n0</span><span class="o">.</span><span class="n">as_quat</span><span class="p">(),</span> <span class="c1"># pyright: ignore[reportCallIssue]</span>
-    <span class="p">)</span>
-    <span class="n">meas_omega_ib_b</span><span class="p">,</span> <span class="n">meas_f_ib_b</span> <span class="o">=</span> <span class="n">generate_imu_samples</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">rng_imu</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">baro_aiding</span><span class="p">:</span>
-        <span class="n">meas_h_b</span> <span class="o">=</span> <span class="kc">None</span>                                  <span class="c1"># free-inertial</span>
-    <span class="k">elif</span> <span class="n">spec</span><span class="o">.</span><span class="n">baro</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">meas_h_b</span> <span class="o">=</span> <span class="n">truth</span><span class="o">.</span><span class="n">h_b</span>                             <span class="c1"># ideal barometer</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">meas_h_b</span> <span class="o">=</span> <span class="n">generate_baro_samples</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">baro</span><span class="p">,</span> <span class="n">rng_baro</span><span class="p">)</span>
-    <span class="n">nav</span> <span class="o">=</span> <span class="n">strapdown_navgrade</span><span class="p">(</span>
-        <span class="n">meas_omega_ib_b</span><span class="p">,</span> <span class="n">meas_f_ib_b</span><span class="p">,</span> <span class="n">init_state</span><span class="p">,</span> <span class="n">truth</span><span class="o">.</span><span class="n">tau_i</span><span class="p">,</span>
-        <span class="n">meas_h_b</span><span class="o">=</span><span class="n">meas_h_b</span><span class="p">,</span> <span class="n">mechanization</span><span class="o">=</span><span class="n">mechanization</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">rng_alignment</span><span class="p">,</span> <span class="n">rng_imu</span><span class="p">,</span> <span class="n">rng_baro</span> <span class="o">=</span> <span class="n">trial_rng</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="c1"># Per-trial initial-alignment error delta_psi_nb^n: small NED tilts</span>
+<span class="c1"># plus an azimuth error, applied to the truth attitude (zero-mean</span>
+<span class="c1"># draws; exact truth initialization when the alignment stds are 0).</span>
+<span class="n">delta_psi_nb_n0</span> <span class="o">=</span> <span class="n">draw_initial_misalignment</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rng_alignment</span><span class="p">)</span>
+<span class="n">est_C_b_n0</span> <span class="o">=</span> <span class="n">Rot</span><span class="o">.</span><span class="n">from_rotvec</span><span class="p">(</span><span class="n">delta_psi_nb_n0</span><span class="p">)</span> <span class="o">*</span> <span class="n">C_b_n0</span>
+<span class="n">init_state</span> <span class="o">=</span> <span class="n">NavState</span><span class="p">(</span>
+    <span class="n">truth</span><span class="o">.</span><span class="n">L_b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">truth</span><span class="o">.</span><span class="n">lambda_b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">truth</span><span class="o">.</span><span class="n">h_b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+    <span class="n">truth</span><span class="o">.</span><span class="n">v_eb_n</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span>
+    <span class="n">est_C_b_n0</span><span class="o">.</span><span class="n">as_quat</span><span class="p">(),</span> <span class="c1"># pyright: ignore[reportCallIssue]</span>
+<span class="p">)</span>
+<span class="n">meas_omega_ib_b</span><span class="p">,</span> <span class="n">meas_f_ib_b</span> <span class="o">=</span> <span class="n">generate_imu_samples</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">rng_imu</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">baro_aiding</span><span class="p">:</span>
+    <span class="n">meas_h_b</span> <span class="o">=</span> <span class="kc">None</span>                                  <span class="c1"># free-inertial</span>
+<span class="k">elif</span> <span class="n">spec</span><span class="o">.</span><span class="n">baro</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">meas_h_b</span> <span class="o">=</span> <span class="n">truth</span><span class="o">.</span><span class="n">h_b</span>                             <span class="c1"># ideal barometer</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">meas_h_b</span> <span class="o">=</span> <span class="n">generate_baro_samples</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">baro</span><span class="p">,</span> <span class="n">rng_baro</span><span class="p">)</span>
+<span class="n">nav</span> <span class="o">=</span> <span class="n">strapdown_navgrade</span><span class="p">(</span>
+    <span class="n">meas_omega_ib_b</span><span class="p">,</span> <span class="n">meas_f_ib_b</span><span class="p">,</span> <span class="n">init_state</span><span class="p">,</span> <span class="n">truth</span><span class="o">.</span><span class="n">tau_i</span><span class="p">,</span>
+    <span class="n">meas_h_b</span><span class="o">=</span><span class="n">meas_h_b</span><span class="p">,</span> <span class="n">mechanization</span><span class="o">=</span><span class="n">mechanization</span><span class="p">)</span>
 </code></pre></div>
 </div>
 </div>
