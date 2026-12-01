@@ -150,8 +150,10 @@ def transport_rate_n(v_eb_n: npt.ArrayLike, L_b: npt.ArrayLike,
 
 # Scalar versions of the functions above for one sample at a time, as the
 # strapdown loop calls them: plain floats and tuples instead of numpy arrays,
-# which cost more in call overhead than the arithmetic itself. They give the
-# same results bit for bit (tests/core/test_earth_model.py checks this).
+# which cost more in call overhead than the arithmetic itself. They use the
+# same formulas and agree to rounding: numpy's own sin, cos and tan can differ
+# from the math module's in the last bit on some platforms
+# (tests/core/test_earth_model.py checks this).
 
 def _radii_scalar(L_b: float) -> tuple[float, float]:
     """`wgs84_radii` for one latitude: (R_N, R_E) [m]."""
