@@ -92,8 +92,8 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
         mechanization: Strapdown update, "basic" or "precision"; see
             `strapdown_navgrade`. Defaults to "basic".
         should_stop: Optional callable checked between trials; when it
-            returns True, trials not yet started are skipped, the trials
-            already running finish, and the run returns the trials completed
+            returns True, no further trial starts, the trials already
+            running finish, and the run returns the trials completed
             so far, in trial order. Because each trial has its own random
             stream, each of them equals the same trial of a full run.
             Defaults to None (run all trials).
@@ -126,7 +126,7 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
     options = dict(baro_aiding=baro_aiding, mechanization=mechanization)
     if n_workers is None:
         n_workers = choose_n_workers(n_trials, len(truth.t))
-    n_workers = max(1, min(n_workers, n_trials))
+    n_workers = max(1, min(n_workers, n_trials, _MAX_WORKERS))
 
     M = len(truth.t)
     result = MonteCarloResult(
@@ -151,18 +151,26 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
     else:
         with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker,
                                  initargs=(truth, spec, options)) as pool:
-            pending = {pool.submit(_worker_trial, i, trial_seed)
-                       for i, trial_seed in enumerate(trial_seeds)}
+            # At most n_workers trials in flight: the executor marks queued
+            # trials as running once they reach its call queue, where they can
+            # no longer be cancelled, so a stop would also wait for those.
+            to_submit = iter(enumerate(trial_seeds))
+            in_flight: set = set()
+            stopped = False
             try:
-                while pending:
-                    if should_stop is not None and should_stop():
-                        for future in pending:
-                            future.cancel()          # trials not yet started
-                    done, pending = wait(pending, timeout=_POLL_S,
-                                         return_when=FIRST_COMPLETED)
+                while True:
+                    stopped = stopped or (should_stop is not None and should_stop())
+                    while not stopped and len(in_flight) < n_workers:
+                        trial = next(to_submit, None)
+                        if trial is None:
+                            break
+                        in_flight.add(pool.submit(_worker_trial, *trial))
+                    if not in_flight:
+                        break
+                    done, in_flight = wait(in_flight, timeout=_POLL_S,
+                                           return_when=FIRST_COMPLETED)
                     for future in sorted(done, key=_trial_index):
-                        if not future.cancelled():
-                            completed(*future.result())
+                        completed(*future.result())
             except BaseException:
                 pool.shutdown(wait=True, cancel_futures=True)
                 raise
@@ -198,7 +206,11 @@ def choose_n_workers(n_trials: int, n_samples: int) -> int:
     """
     if n_trials * n_samples < PARALLEL_MIN_SAMPLES:
         return 1
-    return max(1, min(os.cpu_count() or 1, n_trials))
+    return max(1, min(os.cpu_count() or 1, n_trials, _MAX_WORKERS))
+
+
+# ProcessPoolExecutor accepts at most 61 workers on Windows.
+_MAX_WORKERS = 61 if sys.platform == "win32" else 1_000_000
 
 
 def lower_process_priority() -> None:
@@ -246,7 +258,7 @@ def _worker_trial(i: int, trial_seed: np.random.SeedSequence
 
 def _trial_index(future) -> int:
     """Index of a finished trial's future, so that completions are reported in order."""
-    return future.result()[0] if not future.cancelled() else -1
+    return future.result()[0]
 
 
 def _run_trial(truth: "TruthTrajectory", spec: IMUSpec, trial_seed: np.random.SeedSequence,

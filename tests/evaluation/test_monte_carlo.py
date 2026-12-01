@@ -150,7 +150,7 @@ def test_parallel_trials_equal_serial_trials():
 
 
 def test_parallel_stop_returns_only_completed_trials():
-    """A stop skips the trials not yet started; each returned trial is a full-run trial."""
+    """A stop starts no further trial; each returned trial is a full-run trial."""
     truth = _short_truth()
     done = []
     stopped = run_monte_carlo(truth, IMUSpec(), n_trials=12, seed=6, n_workers=2,
@@ -158,7 +158,9 @@ def test_parallel_stop_returns_only_completed_trials():
                               should_stop=lambda: len(done) >= 1)
     full = run_monte_carlo(truth, IMUSpec(), n_trials=12, seed=6)
     n_done = stopped.est_L_b.shape[0]
-    assert 1 <= n_done < 12 and done[-1] == n_done
+    # Only the 2 trials in flight when the stop came can finish: no queued
+    # trial starts afterwards.
+    assert 1 <= n_done <= 2 and done[-1] == n_done
     for got, want in zip(stopped, full):
         assert got.shape[0] == n_done
         for trial in got:                       # each one equals some full-run trial
@@ -189,3 +191,12 @@ def _own_priority():
         kernel32.GetPriorityClass.argtypes = (wintypes.HANDLE,)
         return kernel32.GetPriorityClass(kernel32.GetCurrentProcess())
     return os.nice(0)
+
+
+def test_worker_count_respects_the_windows_limit(monkeypatch):
+    """ProcessPoolExecutor accepts at most 61 workers on Windows (#14)."""
+    import sys
+    from ins_sim.evaluation import monte_carlo
+    monkeypatch.setattr(monte_carlo.os, "cpu_count", lambda: 128)
+    expected = 61 if sys.platform == "win32" else 128
+    assert monte_carlo.choose_n_workers(1000, 10_000) == expected
