@@ -52,7 +52,7 @@ def run_self_consistency_check(truth, tau_i, mechanization="basic"):
 
 
 def simulate(truth, spec: IMUSpec, n_trials: int, seed: int = 0,
-             mechanization: str = "basic"):
+             mechanization: str = "basic", n_workers: int | None = None):
     """Runs the noisy-IMU Monte Carlo ensemble and the 95th-pct error envelope.
 
     Truth-agnostic -- works with any duck-typed truth object
@@ -65,13 +65,15 @@ def simulate(truth, spec: IMUSpec, n_trials: int, seed: int = 0,
         n_trials: Number of independent Monte Carlo trials.
         seed: Seed for the master random generator. Defaults to 0.
         mechanization: "basic" or "precision". Defaults to "basic".
+        n_workers: Worker processes for the trials; None uses every CPU
+            core. Defaults to None.
 
     Returns:
         tuple: (mc, r95), the MonteCarloResult and the 95th-percentile 3D
             position-error envelope, shape (M,) [m].
     """
     mc = run_monte_carlo(truth, spec, n_trials=n_trials, seed=seed,
-                         mechanization=mechanization)
+                         mechanization=mechanization, n_workers=n_workers)
     delta_r_eb_n = position_error(mc.est_L_b, mc.est_lambda_b, mc.est_h_b,
                                   truth.L_b, truth.lambda_b, truth.h_b)
     r95 = percentile_envelope(delta_r_eb_n, q=95)

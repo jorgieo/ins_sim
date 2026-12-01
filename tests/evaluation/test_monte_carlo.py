@@ -135,3 +135,31 @@ def test_result_shapes(baro_aiding):
     assert mc.est_h_b.shape == (2, M)
     assert mc.delta_psi_nb_n.shape == (2, M, 3)
     assert np.all(np.isfinite(mc.delta_psi_nb_n))
+
+
+def test_parallel_trials_equal_serial_trials():
+    """Worker processes give exactly the serial results, and report every trial (#14)."""
+    truth = _short_truth()
+    progress = []
+    serial = run_monte_carlo(truth, IMUSpec(), n_trials=6, seed=5, n_workers=1)
+    parallel = run_monte_carlo(truth, IMUSpec(), n_trials=6, seed=5, n_workers=4,
+                               progress_callback=lambda n, total: progress.append((n, total)))
+    assert progress == [(n, 6) for n in range(1, 7)]
+    for got, want in zip(parallel, serial):
+        np.testing.assert_array_equal(got, want)
+
+
+def test_parallel_stop_returns_only_completed_trials():
+    """A stop skips the trials not yet started; each returned trial is a full-run trial."""
+    truth = _short_truth()
+    done = []
+    stopped = run_monte_carlo(truth, IMUSpec(), n_trials=12, seed=6, n_workers=2,
+                              progress_callback=lambda n, _: done.append(n),
+                              should_stop=lambda: len(done) >= 1)
+    full = run_monte_carlo(truth, IMUSpec(), n_trials=12, seed=6)
+    n_done = stopped.est_L_b.shape[0]
+    assert 1 <= n_done < 12 and done[-1] == n_done
+    for got, want in zip(stopped, full):
+        assert got.shape[0] == n_done
+        for trial in got:                       # each one equals some full-run trial
+            assert any(np.array_equal(trial, row) for row in want)

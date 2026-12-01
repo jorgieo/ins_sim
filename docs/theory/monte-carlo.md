@@ -119,7 +119,9 @@ its error terms in a fixed order (see
 [IMU error model](imu-errors.md#as-implemented)). Two properties follow:
 
 - A trial's errors do not depend on how many trials run: trial 7 is the
-  same whether you run 10 trials or 100.
+  same whether you run 10 trials or 100. Nor do they depend on how many
+  run at once, so long runs can spread their trials over every CPU core
+  and still give the same results.
 - Changing one error source leaves every other source's realization
   unchanged. Two runs with the same seed and specs that differ only in, say,
   the accelerometer bias therefore differ only because of that bias. These

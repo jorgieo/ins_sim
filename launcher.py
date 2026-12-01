@@ -66,6 +66,10 @@ def _smoke_test() -> int:
 
 
 if __name__ == "__main__":
+    # The trials run in worker processes; in the frozen app each worker
+    # starts this executable again, and freeze_support turns it into a worker.
+    import multiprocessing
+    multiprocessing.freeze_support()
     if os.environ.get("INS_SIM_SMOKE") == "1":
         sys.exit(_smoke_test())
     from ins_sim.gui.main_window import main

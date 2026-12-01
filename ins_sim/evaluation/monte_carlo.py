@@ -8,7 +8,9 @@ position-error percentile over time. See the
 [Monte Carlo evaluation][monte-carlo-evaluation] theory page.
 """
 
+import os
 from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
 import numpy as np
@@ -62,6 +64,7 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
                     baro_aiding: bool = True,
                     mechanization: Literal["basic", "precision"] = "basic",
                     should_stop: Callable[[], bool] | None = None,
+                    n_workers: int | None = 1,
                     ) -> MonteCarloResult:
     """Runs n_trials independent noisy-IMU strapdown realizations.
 
@@ -87,11 +90,17 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
             Defaults to True.
         mechanization: Strapdown update, "basic" or "precision"; see
             `strapdown_navgrade`. Defaults to "basic".
-        should_stop: Optional callable checked before each trial; when it
-            returns True, the run stops and returns the trials completed so
-            far. Because each trial has its own random stream, those trials
-            equal the first trials of a full run. Defaults to None (run all
-            trials).
+        should_stop: Optional callable checked between trials; when it
+            returns True, trials not yet started are skipped, the trials
+            already running finish, and the run returns the trials completed
+            so far, in trial order. Because each trial has its own random
+            stream, each of them equals the same trial of a full run.
+            Defaults to None (run all trials).
+        n_workers: Number of worker processes that run trials in parallel.
+            1 runs them one after another in this process, with no start-up
+            cost; None lets `choose_n_workers` decide, which uses every CPU
+            core for runs long enough to repay starting the workers. The
+            results are the same for any number of workers. Defaults to 1.
 
     Returns:
         MonteCarloResult: estimates and attitude errors for every completed
@@ -109,62 +118,145 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
         >>> mc.est_L_b.shape == (3, len(truth.t))
         True
     """
+    # One seed sequence per trial, the same streams as
+    # default_rng(seed).spawn(n_trials). Seed sequences, unlike generators,
+    # keep their spawning lineage when pickled for a worker process.
+    trial_seeds = np.random.SeedSequence(seed).spawn(n_trials)
+    options = dict(baro_aiding=baro_aiding, mechanization=mechanization)
+    if n_workers is None:
+        n_workers = choose_n_workers(n_trials, len(truth.t))
+    n_workers = max(1, min(n_workers, n_trials))
+
     M = len(truth.t)
-    est_r_lb_l     = np.zeros((n_trials, M, 3))
-    est_euler_nb   = np.zeros((n_trials, M, 3))
-    est_L_b        = np.zeros((n_trials, M))
-    est_lambda_b   = np.zeros((n_trials, M))
-    est_v_eb_n     = np.zeros((n_trials, M, 3))
-    est_h_b        = np.zeros((n_trials, M))
-    delta_psi_nb_n = np.zeros((n_trials, M, 3))
+    result = MonteCarloResult(
+        est_r_lb_l=np.zeros((n_trials, M, 3)), est_euler_nb=np.zeros((n_trials, M, 3)),
+        est_L_b=np.zeros((n_trials, M)), est_lambda_b=np.zeros((n_trials, M)),
+        est_v_eb_n=np.zeros((n_trials, M, 3)), est_h_b=np.zeros((n_trials, M)),
+        delta_psi_nb_n=np.zeros((n_trials, M, 3)))
+    done_trials: list[int] = []
 
-    # --8<-- [start:trial]
-    trial_rngs = np.random.default_rng(seed).spawn(n_trials)
-    C_b_n0 = truth.C_b_n[0]
-
-    n_done = n_trials
-    for i, trial_rng in enumerate(trial_rngs):
-        if should_stop is not None and should_stop():
-            n_done = i
-            break
-        rng_alignment, rng_imu, rng_baro = trial_rng.spawn(3)
-        # Per-trial initial-alignment error delta_psi_nb^n: small NED tilts
-        # plus an azimuth error, applied to the truth attitude (zero-mean
-        # draws; exact truth initialization when the alignment stds are 0).
-        delta_psi_nb_n0 = draw_initial_misalignment(spec, rng_alignment)
-        est_C_b_n0 = Rot.from_rotvec(delta_psi_nb_n0) * C_b_n0
-        init_state = NavState(
-            truth.L_b[0], truth.lambda_b[0], truth.h_b[0],
-            truth.v_eb_n[0].copy(),
-            est_C_b_n0.as_quat(), # pyright: ignore[reportCallIssue]
-        )
-        meas_omega_ib_b, meas_f_ib_b = generate_imu_samples(truth, spec, rng_imu)
-        if not baro_aiding:
-            meas_h_b = None                                  # free-inertial
-        elif spec.baro is None:
-            meas_h_b = truth.h_b                             # ideal barometer
-        else:
-            meas_h_b = generate_baro_samples(truth, spec.baro, rng_baro)
-        nav = strapdown_navgrade(
-            meas_omega_ib_b, meas_f_ib_b, init_state, truth.tau_i,
-            meas_h_b=meas_h_b, mechanization=mechanization)
-        # --8<-- [end:trial]
-        est_r_lb_l[i]   = nav.r_lb_l
-        est_L_b[i]      = nav.L_b
-        est_lambda_b[i] = nav.lambda_b
-        est_h_b[i]      = nav.h_b
-        est_v_eb_n[i]   = nav.v_eb_n
-        est_C_b_n = Rot.from_quat(nav.q_b_n)
-        delta_psi_nb_n[i] = attitude_error(est_C_b_n, truth.C_b_n)
-        # as_euler('ZYX') → [psi, theta, phi]; reverse to [phi, theta, psi]
-        est_euler_nb[i] = est_C_b_n.as_euler('ZYX')[:, ::-1]
+    def completed(i: int, trial: tuple[np.ndarray, ...]) -> None:
+        for field, values in zip(result, trial):
+            field[i] = values
+        done_trials.append(i)
         if progress_callback is not None:
-            progress_callback(i + 1, n_trials)
+            progress_callback(len(done_trials), n_trials)
 
-    return MonteCarloResult(est_r_lb_l[:n_done], est_euler_nb[:n_done],
-                            est_L_b[:n_done], est_lambda_b[:n_done],
-                            est_v_eb_n[:n_done], est_h_b[:n_done],
-                            delta_psi_nb_n[:n_done])
+    if n_workers == 1:
+        for i, trial_seed in enumerate(trial_seeds):
+            if should_stop is not None and should_stop():
+                break
+            completed(i, _run_trial(truth, spec, trial_seed, **options))
+    else:
+        with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker,
+                                 initargs=(truth, spec, options)) as pool:
+            pending = {pool.submit(_worker_trial, i, trial_seed)
+                       for i, trial_seed in enumerate(trial_seeds)}
+            try:
+                while pending:
+                    if should_stop is not None and should_stop():
+                        for future in pending:
+                            future.cancel()          # trials not yet started
+                    done, pending = wait(pending, timeout=_POLL_S,
+                                         return_when=FIRST_COMPLETED)
+                    for future in sorted(done, key=_trial_index):
+                        if not future.cancelled():
+                            completed(*future.result())
+            except BaseException:
+                pool.shutdown(wait=True, cancel_futures=True)
+                raise
+
+    if len(done_trials) == n_trials:
+        return result
+    kept = sorted(done_trials)                # stopped early: the completed trials
+    return MonteCarloResult(*(field[kept] for field in result))
+
+
+#: Trial-samples (trials × truth samples) from which `choose_n_workers`
+#: runs trials in parallel: about 20 s of serial work. Each worker process
+#: spends a second or two importing numpy and scipy before its first trial,
+#: so shorter runs finish sooner serially.
+PARALLEL_MIN_SAMPLES = 1_000_000
+
+
+def choose_n_workers(n_trials: int, n_samples: int) -> int:
+    """Number of worker processes worth starting for a run.
+
+    Args:
+        n_trials: Number of Monte Carlo trials.
+        n_samples: Samples per trial, `len(truth.t)`.
+
+    Returns:
+        int: Every CPU core when the run has at least
+            `PARALLEL_MIN_SAMPLES` trial-samples, else 1 (serial).
+
+    Examples:
+        >>> from ins_sim.evaluation.monte_carlo import choose_n_workers
+        >>> choose_n_workers(10, 4791)          # 10 trials at a 1 s step
+        1
+    """
+    if n_trials * n_samples < PARALLEL_MIN_SAMPLES:
+        return 1
+    return max(1, min(os.cpu_count() or 1, n_trials))
+
+
+# Seconds between checks of should_stop while waiting for parallel trials.
+_POLL_S = 0.1
+
+# A worker process's copy of the truth, the IMU spec and the run options,
+# received once through the pool's initializer instead of with every trial.
+_worker_state: dict = {}
+
+
+def _init_worker(truth: "TruthTrajectory", spec: IMUSpec, options: dict) -> None:
+    _worker_state.update(truth=truth, spec=spec, options=options)
+
+
+def _worker_trial(i: int, trial_seed: np.random.SeedSequence
+                  ) -> tuple[int, tuple[np.ndarray, ...]]:
+    state = _worker_state
+    return i, _run_trial(state["truth"], state["spec"], trial_seed, **state["options"])
+
+
+def _trial_index(future) -> int:
+    """Index of a finished trial's future, so that completions are reported in order."""
+    return future.result()[0] if not future.cancelled() else -1
+
+
+def _run_trial(truth: "TruthTrajectory", spec: IMUSpec, trial_seed: np.random.SeedSequence,
+               baro_aiding: bool, mechanization: str) -> tuple[np.ndarray, ...]:
+    """Runs one trial and returns its fields of `MonteCarloResult`, in order."""
+    C_b_n0 = truth.C_b_n[0]
+    trial_rng = np.random.default_rng(trial_seed)
+    # --8<-- [start:trial]
+    rng_alignment, rng_imu, rng_baro = trial_rng.spawn(3)
+    # Per-trial initial-alignment error delta_psi_nb^n: small NED tilts
+    # plus an azimuth error, applied to the truth attitude (zero-mean
+    # draws; exact truth initialization when the alignment stds are 0).
+    delta_psi_nb_n0 = draw_initial_misalignment(spec, rng_alignment)
+    est_C_b_n0 = Rot.from_rotvec(delta_psi_nb_n0) * C_b_n0
+    init_state = NavState(
+        truth.L_b[0], truth.lambda_b[0], truth.h_b[0],
+        truth.v_eb_n[0].copy(),
+        est_C_b_n0.as_quat(), # pyright: ignore[reportCallIssue]
+    )
+    meas_omega_ib_b, meas_f_ib_b = generate_imu_samples(truth, spec, rng_imu)
+    if not baro_aiding:
+        meas_h_b = None                                  # free-inertial
+    elif spec.baro is None:
+        meas_h_b = truth.h_b                             # ideal barometer
+    else:
+        meas_h_b = generate_baro_samples(truth, spec.baro, rng_baro)
+    nav = strapdown_navgrade(
+        meas_omega_ib_b, meas_f_ib_b, init_state, truth.tau_i,
+        meas_h_b=meas_h_b, mechanization=mechanization)
+    # --8<-- [end:trial]
+    est_C_b_n = Rot.from_quat(nav.q_b_n)
+    delta_psi_nb_n = attitude_error(est_C_b_n, truth.C_b_n)
+    # as_euler('ZYX') → [psi, theta, phi]; reverse to [phi, theta, psi]
+    est_euler_nb = est_C_b_n.as_euler('ZYX')[:, ::-1]
+    return (nav.r_lb_l, est_euler_nb, nav.L_b, nav.lambda_b, nav.v_eb_n, nav.h_b,
+            delta_psi_nb_n)
 
 
 def percentile_envelope(delta_r_eb_n: np.ndarray, q: float = 95) -> np.ndarray:

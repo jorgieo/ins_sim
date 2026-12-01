@@ -6,6 +6,7 @@ reporting progress and results back to the GUI thread via Qt signals.
 """
 
 import time
+from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -15,7 +16,8 @@ from PySide6.QtCore import QObject, Signal
 from ins_sim.config import default_imu_spec_path
 from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
-from ins_sim.evaluation.monte_carlo import percentile_envelope, run_monte_carlo
+from ins_sim.evaluation.monte_carlo import (choose_n_workers, percentile_envelope,
+                                           run_monte_carlo)
 from ins_sim.navigation.strapdown import PRECISION_WITHOUT_OVERSAMPLING
 from ins_sim.sensors.imu import load_imu_spec
 from ins_sim.trajectory.kinematics import build_trajectory
@@ -58,6 +60,7 @@ class PartialRun:
     n_requested: int
     config: dict
     elapsed_s: float
+    budget: Future | None = None   # the covariance analysis, started with the trials
 
 
 class SimulationCancelled(Exception):
@@ -172,6 +175,18 @@ class SimulationWorker(QObject):
             vertical = "baro-damped, ideal barometer"
         else:
             vertical = "baro-damped"
+        n_workers = choose_n_workers(n_trials, len(truth.t))
+        budget = None
+        if n_workers > 1:
+            # The covariance analysis needs only the truth and the spec, so
+            # it runs in a process of its own while the trials run. Shutting
+            # the pool down at once still lets the submitted analysis finish.
+            budget_pool = ProcessPoolExecutor(max_workers=1)
+            budget = budget_pool.submit(error_budget, truth, spec, baro_aiding=baro_aiding,
+                                        step_s=max(dt, 1.0))
+            budget_pool.shutdown(wait=False)
+            self.log_message.emit(f"Running the trials in {n_workers} processes, "
+                                  "and the covariance analysis alongside them.")
         self.log_message.emit(f"Running {n_trials} Monte Carlo trials "
                               f"({mechanization} mechanization, "
                               f"{vertical} vertical channel)...")
@@ -179,11 +194,11 @@ class SimulationWorker(QObject):
             truth, spec, n_trials=n_trials, seed=self._seed,
             progress_callback=self._on_progress, baro_aiding=baro_aiding,
             mechanization=mechanization,
-            should_stop=lambda: self._cancel_requested)
+            should_stop=lambda: self._cancel_requested, n_workers=n_workers)
         n_done = mc.est_L_b.shape[0]
         run = PartialRun(truth=truth, spec=spec, mc=mc, n_done=n_done,
                          n_requested=n_trials, config=dict(self._config),
-                         elapsed_s=time.monotonic() - start)
+                         elapsed_s=time.monotonic() - start, budget=budget)
         if self._cancel_requested:          # also during the last trial
             self.log_message.emit(f"Cancelled after {n_done}/{n_trials} trials.")
             raise SimulationCancelled(run if n_done else None)
@@ -203,10 +218,13 @@ class SimulationWorker(QObject):
         if self._cancel_requested:
             self.log_message.emit("Cancelled before the covariance analysis.")
             raise SimulationCancelled(None)
-        self.log_message.emit("Running the covariance analysis...")
-        budget = error_budget(truth, run.spec,
-                              baro_aiding=run.config.get("baro_aiding", True),
-                              step_s=max(run.config.get("dt_s", 0.1), 1.0))
+        if run.budget is None:
+            self.log_message.emit("Running the covariance analysis...")
+            budget = error_budget(truth, run.spec,
+                                  baro_aiding=run.config.get("baro_aiding", True),
+                                  step_s=max(run.config.get("dt_s", 0.1), 1.0))
+        else:
+            budget = self._wait_for(run.budget)
         self.log_message.emit(
             f"Predicted CEP at the end: {budget.total.cep[-1] / NM:.2f} NM")
 
@@ -219,6 +237,22 @@ class SimulationWorker(QObject):
             truth=truth, **mc._asdict(), r95=r95,
             n_trials=run.n_done, config=run.config, elapsed_s=elapsed,
             budget=budget)
+
+    def _wait_for(self, budget: Future):
+        """The covariance analysis started with the trials, once it has finished.
+
+        Raises:
+            SimulationCancelled: When cancelled while waiting.
+        """
+        if not budget.done():
+            self.log_message.emit("Waiting for the covariance analysis...")
+        while True:
+            try:
+                return budget.result(timeout=0.1)
+            except TimeoutError:
+                if self._cancel_requested:
+                    self.log_message.emit("Cancelled before the covariance analysis finished.")
+                    raise SimulationCancelled(None) from None
 
     def _on_progress(self, n_done: int, n_total: int) -> None:
         self.progress_updated.emit(n_done * 100 // n_total)

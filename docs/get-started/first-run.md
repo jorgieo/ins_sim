@@ -40,7 +40,7 @@ Leave both as they are.
 ## 3. Choose quick settings
 
 The defaults, 50 trials at a 0.1 s time step, give the most precise
-results but take about a minute. For a first look, set:
+results but take about half a minute. For a first look, set:
 
 - **Monte Carlo iterations: 10 trials.** Each trial flies the same mission
   with a fresh draw of every sensor error, so ten trials show ten possible

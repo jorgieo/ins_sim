@@ -68,10 +68,15 @@ a desktop PC the packaged 80-minute mission takes:
 | Time step | One trial | 10 trials | 50 trials |
 | --------- | --------- | --------- | --------- |
 | 1.0 s | about 0.1 s | about 5 s | about 10 s |
-| 0.1 s | about 1 s | about 15 s | about 1 min |
+| 0.1 s | about 1 s | about 15 s | about 35 s |
 
 The run times include about 4 s for the covariance analysis, which every
-run does once after its trials.
+run does once. Long runs, from about a million samples in all (trials ×
+samples per trial, such as the default 50 trials at 0.1 s), use every CPU
+core: the trials run in parallel, and the covariance analysis alongside
+them. The times above are for a laptop with two cores; more cores make
+long runs faster still. Shorter runs stay on one core, because starting
+the extra processes would take longer than it saves.
 
 A 1 s step is fine for a quick look at how the errors grow. Use 0.1 s for
 final numbers.
