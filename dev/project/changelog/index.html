@@ -2343,6 +2343,12 @@ version may change the API.</p>
 <li><strong>Settings → Reset settings to defaults</strong> puts the mission, <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec,
   trials, time step, baro aiding, the Advanced options and the result tabs
   back to their defaults, and leaves the results on screen. (<a href="https://github.com/jorgieo/ins_sim/issues/42">#42</a>)</li>
+<li><strong>A warning when the precision mechanization runs without truth
+  oversampling.</strong> That combination makes the precision corrections add an
+  error of their own, which can reach kilometres. The warning appears below
+  the Advanced section as soon as the settings match it, even with the
+  section collapsed, and its <strong>Use ×10</strong> button turns oversampling on.
+  (<a href="https://github.com/jorgieo/ins_sim/issues/36">#36</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
