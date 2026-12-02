@@ -103,8 +103,10 @@ alone to study sensor errors.
 - **Mechanization**: *Basic* or *Precision*. The precision update corrects
   for the vehicle turning within each step (coning, sculling and rotation
   corrections) and takes about 1.4 times as long. It belongs with truth
-  oversampling; without it the log prints a note, because the precision
-  corrections then add an error of their own.
+  oversampling: without it, the precision corrections add an error of
+  their own. Choosing *Precision* with oversampling Off shows a warning
+  below the Advanced section, with a **Use ×10** button that turns
+  oversampling on; if you run anyway, the log repeats the note.
 
 With perfect sensors, on the packaged mission at 0.1 s with oversampling at
 10, the basic update alone puts the track up to 1.7 km off, and the

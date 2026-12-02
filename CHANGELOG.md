@@ -22,6 +22,12 @@ version may change the API.
 - **Settings → Reset settings to defaults** puts the mission, IMU spec,
   trials, time step, baro aiding, the Advanced options and the result tabs
   back to their defaults, and leaves the results on screen. ([#42])
+- **A warning when the precision mechanization runs without truth
+  oversampling.** That combination makes the precision corrections add an
+  error of their own, which can reach kilometres. The warning appears below
+  the Advanced section as soon as the settings match it, even with the
+  section collapsed, and its **Use ×10** button turns oversampling on.
+  ([#36])
 
 ### Changed
 
@@ -57,6 +63,7 @@ version may change the API.
 [#12]: https://github.com/jorgieo/ins_sim/issues/12
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
+[#36]: https://github.com/jorgieo/ins_sim/issues/36
 [#41]: https://github.com/jorgieo/ins_sim/issues/41
 [#42]: https://github.com/jorgieo/ins_sim/issues/42
 

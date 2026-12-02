@@ -19,9 +19,11 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QLabel,
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStyle,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -233,10 +235,32 @@ class DtSpinBox(QDoubleSpinBox):
         self.setValue(self.DEFAULT)
 
 
+class _WrappedLabel(QLabel):
+    """A word-wrapped label that is always tall enough for its text.
+
+    A form layout in a fixed-width panel doesn't pass a wrapped label's
+    height-for-width up to its parents, so a plain label can be cut off.
+    This one sets its minimum height from its width whenever it is resized.
+    """
+
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.setWordWrap(True)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        height = self.heightForWidth(self.width())
+        if height > 0 and height != self.minimumHeight():
+            self.setMinimumHeight(height)
+
+
 class AdvancedOptions(QWidget):
     """Collapsible "Advanced" section: strapdown mechanization and truth oversampling.
 
     Collapsed by default; its arrow button shows and hides the controls.
+    When the precision mechanization is selected with oversampling off, a
+    warning below the section offers to turn oversampling on (#36). It stays
+    visible when the section is collapsed.
 
     Signals:
         optionsChanged: Emitted when either control changes.
@@ -246,6 +270,10 @@ class AdvancedOptions(QWidget):
 
     #: Combo-box labels -> `strapdown_navgrade` mechanization values.
     MECHANIZATIONS = {"Basic": "basic", "Precision": "precision"}
+
+    #: Oversampling that the warning's button selects for the precision
+    #: mechanization.
+    SUGGESTED_OVERSAMPLE = 10
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -283,14 +311,40 @@ class AdvancedOptions(QWidget):
         form.addRow("Truth oversampling:", self.oversample_spinbox)
         self.content.setVisible(False)
 
+        self.pairing_warning = QWidget(self)
+        icon = QLabel(self.pairing_warning)
+        size = self.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize)
+        icon.setPixmap(self.style().standardIcon(
+            QStyle.StandardPixmap.SP_MessageBoxWarning).pixmap(size, size))
+        icon.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.pairing_text = _WrappedLabel(
+            "Precision expects truth oversampling. With it off, the precision "
+            "corrections add an error of their own.", self.pairing_warning)
+        self.use_oversampling_button = QPushButton(
+            f"Use ×{self.SUGGESTED_OVERSAMPLE}", self.pairing_warning)
+        self.use_oversampling_button.setToolTip(
+            f"Set truth oversampling to {self.SUGGESTED_OVERSAMPLE}× per step.")
+        message = QHBoxLayout()
+        message.addWidget(icon)
+        message.addWidget(self.pairing_text, stretch=1)
+        warning_layout = QVBoxLayout(self.pairing_warning)
+        warning_layout.setContentsMargins(0, 0, 0, 0)
+        warning_layout.addLayout(message)
+        warning_layout.addWidget(self.use_oversampling_button,
+                                 alignment=Qt.AlignmentFlag.AlignRight)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.toggle_button)
         layout.addWidget(self.content)
+        layout.addWidget(self.pairing_warning)
 
         self.toggle_button.toggled.connect(self._on_toggled)
         self.mechanization_combo.currentIndexChanged.connect(self._on_changed)
         self.oversample_spinbox.valueChanged.connect(self._on_changed)
+        self.use_oversampling_button.clicked.connect(
+            lambda: self.oversample_spinbox.setValue(self.SUGGESTED_OVERSAMPLE))
+        self._update_pairing_warning()
 
     def mechanization(self) -> str:
         """Returns "basic" or "precision"."""
@@ -315,7 +369,12 @@ class AdvancedOptions(QWidget):
         self.content.setVisible(expanded)
 
     def _on_changed(self, *_args) -> None:
+        self._update_pairing_warning()
         self.optionsChanged.emit()
+
+    def _update_pairing_warning(self) -> None:
+        self.pairing_warning.setVisible(
+            self.mechanization() == "precision" and self.oversample() is None)
 
 
 class VisualizationOptions(QGroupBox):
