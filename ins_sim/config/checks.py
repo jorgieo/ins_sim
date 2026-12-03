@@ -21,6 +21,7 @@ Examples:
 """
 
 import difflib
+import math
 from pathlib import Path
 
 import yaml
@@ -90,6 +91,12 @@ def _construct_map(loader, node):
     result.key_lines = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=True)
+        try:
+            hash(key)
+        except TypeError:                # as PyYAML's own constructor reports it
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping", node.start_mark,
+                "found unhashable key", key_node.start_mark) from None
         result[key] = loader.construct_object(value_node, deep=True)
         result.key_lines[key] = key_node.start_mark.line + 1
     return result
@@ -160,6 +167,8 @@ class _Checker:
         line = m.key_lines[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             self.fail(line, f"{where}: `{key}` must be a number, not {value!r}")
+        if not math.isfinite(value):     # YAML's .nan and .inf
+            self.fail(line, f"{where}: `{key}` must be a finite number, not {value!r}")
         if whole and value != int(value):
             self.fail(line, f"{where}: `{key}` must be a whole number, not {value!r}")
         if above is not None and value <= above:
@@ -219,7 +228,7 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
             check.fail(line, f"phase {i} has no `type`")
         ptype = phase["type"]
         type_line = phase.key_lines["type"]
-        if ptype not in PHASE_KEYS:
+        if not isinstance(ptype, str) or ptype not in PHASE_KEYS:
             check.fail(type_line, f"phase {i} has an unknown type {ptype!r}; the types "
                                   "are ground_roll, takeoff, climb, waypoint and speed_ramp")
         if i == 1 and ptype != "ground_roll":
@@ -238,7 +247,7 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
 
         if ptype == "waypoint":
             check.number(phase, "speed_kt", where, required=False)
-            if "loiter" in phase:
+            if phase.get("loiter") is not None:     # empty: no loiter
                 _check_loiter(check, phase, where)
         elif ptype == "speed_ramp":
             if "speed_end_mach" in phase:

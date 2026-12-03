@@ -120,3 +120,41 @@ def test_an_unreadable_or_empty_file(tmp_path):
         read_mission(tmp_path / "missing.yaml")
     with pytest.raises(ConfigError, match="bqn_copy.yaml: the file is empty"):
         read_mission(_write(tmp_path, ""))
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "-.inf"])
+def test_non_finite_numbers_are_rejected(tmp_path, value):
+    text = re.sub(r"(bias_tau_s:\s*)[\d.e+]+", rf"\g<1>{value}", IMU, count=1)
+    assert _error(read_imu_spec, tmp_path, text).reason.startswith(
+        "`gyro`: `bias_tau_s` must be a finite number")
+    text = re.sub(r"n_turns:(\s+)\d+", rf"n_turns:\g<1>{value}", MISSION, count=1)
+    assert "`n_turns` must be a finite number" in _error(read_mission, tmp_path, text).reason
+
+
+@pytest.mark.parametrize("value", ["[climb]", "{a: 1}", "3"])
+def test_a_type_that_is_not_text_is_unknown(tmp_path, value):
+    text = re.sub(r"type:(\s+)climb", rf"type:\g<1>{value}", MISSION, count=1)
+    assert "phase 3 has an unknown type" in _error(read_mission, tmp_path, text).reason
+
+
+def test_an_unhashable_key_is_a_yaml_error_with_its_line(tmp_path):
+    text = MISSION.replace("departure:", "? [a, b]\n: 1\ndeparture:", 1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.reason == "YAML syntax error: found unhashable key"
+    assert error.line == _line_of(text, r"^\? \[a, b\]")
+
+
+def test_an_empty_loiter_means_no_loiter(tmp_path):
+    text = re.sub(r"loiter:[^\n]*\n(?:\s{6,}\S[^\n]*\n)+", "loiter:\n", MISSION, count=1)
+    assert text != MISSION
+    path = _write(tmp_path, text)
+    read_mission(path)
+    build_trajectory(str(path), tau_i=5.0)
+
+
+def test_an_empty_alignment_means_no_alignment_error(tmp_path):
+    text = re.sub(r"^alignment:[^\n]*\n(?:[ \t]+\S[^\n]*\n)+", "alignment:\n", IMU,
+                  count=1, flags=re.M)
+    assert text != IMU
+    spec = load_imu_spec(str(_write(tmp_path, text, "imu.yaml")))
+    assert spec.align_tilt_std == 0.0 and spec.align_heading_std == 0.0

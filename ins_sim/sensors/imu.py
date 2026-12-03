@@ -179,7 +179,7 @@ def load_imu_spec(yaml_path: str) -> IMUSpec:
     cfg = read_imu_spec(yaml_path)
     g = cfg["gyro"]
     a = cfg["accel"]
-    al = cfg.get("alignment", {})
+    al = cfg.get("alignment") or {}    # an empty section: no alignment error
     baro = cfg.get("baro")
     # --8<-- [start:datasheet_units]
     DEG_HR = np.pi / 180 / 3600
