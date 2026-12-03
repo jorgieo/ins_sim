@@ -1888,6 +1888,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#saving-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#offline-use" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1958,7 +1969,9 @@ yet, start with <a href="../get-started/first-run/">Your first simulation</a>.</
 the mission, the simulation settings, the result tabs to build, the
 <strong>Run Simulation</strong> and <strong>Clear results</strong> buttons, and the progress bar
 and log. The <strong>results area</strong> on the right shows one tab per result once
-a run finishes. <strong>Settings → Reset settings to defaults</strong> puts every
+a run finishes. <strong>File → Export results…</strong> saves the results on screen
+(see <a href="#saving-results">Saving results</a>). <strong>Settings → Reset settings to
+defaults</strong> puts every
 setting back to its default (the packaged mission and <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec, 50 trials,
 a 0.1 s time step, baro aiding on, the Basic mechanization without
 oversampling, and every result tab) and leaves the results on screen.</p>
@@ -2102,6 +2115,50 @@ for the common mistakes.</p>
 always give the same results. On the same mission and time step, changing
 the <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec changes the results only through that change: see
 <a href="recipes/#compare-two-imus-fairly">Recipes</a>.</p>
+<h2 id="saving-results">Saving results<a class="headerlink" href="#saving-results" title="Permanent link">&para;</a></h2>
+<p>The results on screen disappear when the app closes. <strong>File → Export
+results…</strong> (Ctrl+E) saves them: choose a folder, and the app writes a new
+subfolder in it, named after the mission and the time, such as
+<code>bqn_departure_2026-12-03_141502</code>. A later export never overwrites an
+earlier one. The subfolder holds:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>results.npz</code></td>
+<td>Every trial's arrays (<code>est_r_lb_l</code>, <code>est_euler_nb</code>, <code>est_L_b</code>, <code>est_lambda_b</code>, <code>est_v_eb_n</code>, <code>est_h_b</code>, <code>delta_psi_nb_n</code>), the 95th-percentile envelope <code>r95</code>, the truth as <code>truth_t</code>, <code>truth_L_b</code> and so on, and the error budget as <code>budget_t</code>, <code>budget_total_var</code>, <code>budget_total_cep</code>, <code>budget_sources</code>, <code>budget_source_var</code> and <code>budget_source_cep</code>.</td>
+</tr>
+<tr>
+<td><code>summary.csv</code></td>
+<td>The table under the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> tab, one row per hour.</td>
+</tr>
+<tr>
+<td><code>budget.csv</code></td>
+<td>The table under the Error Budget tab, one row per hour.</td>
+</tr>
+<tr>
+<td><code>config.json</code></td>
+<td>The run's settings, the seed, the number of trials completed and the ins_sim version.</td>
+</tr>
+<tr>
+<td><code>plots/</code></td>
+<td>The result pages, which open in a browser; <code>plotly.min.js</code> sits beside the folder.</td>
+</tr>
+</tbody>
+</table>
+<p>The default run's export is about 360 MB and takes a second or two; the
+controls wait until it is written, and the log names the folder. To load
+the arrays in Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"bqn_departure_2026-12-03_141502/results.npz"</span><span class="p">)</span> <span class="k">as</span> <span class="n">run</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="s2">"est_L_b"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>          <span class="c1"># (trials, samples)</span>
+</code></pre></div>
 <h2 id="offline-use">Offline use<a class="headerlink" href="#offline-use" title="Permanent link">&para;</a></h2>
 <p>The app needs no network connection, except for the background tiles of
 the <strong>Map</strong> tab, which come from OpenStreetMap. Without a connection the

@@ -2361,6 +2361,11 @@ version may change the API.</p>
   Python, <code>build_trajectory</code> and <code>load_imu_spec</code> raise the same messages
   as a <code>ConfigError</code>, a <code>ValueError</code>, instead of a bare <code>KeyError</code>; the
   checks are in the new <code>ins_sim.config.checks</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/23">#23</a>)</li>
+<li><strong>File → Export results…</strong> (Ctrl+E) saves the run on screen into a new
+  subfolder of a chosen folder: every trial's arrays, the truth and the
+  error budget in <code>results.npz</code>, the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> and Error Budget tables as
+  <code>summary.csv</code> and <code>budget.csv</code>, the settings, seed and version in
+  <code>config.json</code>, and the result pages under <code>plots/</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/22">#22</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
