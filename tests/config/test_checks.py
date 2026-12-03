@@ -158,3 +158,24 @@ def test_an_empty_alignment_means_no_alignment_error(tmp_path):
     assert text != IMU
     spec = load_imu_spec(str(_write(tmp_path, text, "imu.yaml")))
     assert spec.align_tilt_std == 0.0 and spec.align_heading_std == 0.0
+
+
+def test_a_file_that_is_not_utf8_still_loads(tmp_path):
+    text = MISSION.replace("phases:", "# heading 270° from the runway\nphases:", 1)
+    path = tmp_path / "windows.yaml"
+    path.write_bytes(text.encode("cp1252"))
+    with pytest.raises(UnicodeDecodeError):
+        path.read_bytes().decode("utf-8")
+    assert read_mission(path)["phases"]
+    build_trajectory(str(path), tau_i=5.0)
+
+
+@pytest.mark.parametrize("value", ["0", "auto"])
+def test_dt_s_is_checked_only_without_a_time_step(tmp_path, value):
+    text = re.sub(r"(dt_s:\s*)[\d.]+", rf"\g<1>{value}", MISSION, count=1)
+    assert text != MISSION
+    path = _write(tmp_path, text)
+    read_mission(path)
+    build_trajectory(str(path), tau_i=5.0)
+    with pytest.raises(ConfigError, match="`simulation_time`: `dt_s` must be"):
+        read_mission(path, need_dt=True)

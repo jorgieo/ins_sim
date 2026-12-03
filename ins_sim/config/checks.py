@@ -124,8 +124,17 @@ class _Checker:
 
     def load(self, path) -> _Map:
         try:
-            with open(path, encoding="utf-8") as fh:
-                data = yaml.load(fh, Loader=_Loader)
+            raw = Path(path).read_bytes()
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                # Not UTF-8: for example a comment with a ° typed in a
+                # Windows editor. Only comments and `name` can hold
+                # non-ASCII text, and neither is read, so take the bytes as
+                # Latin-1, which accepts any byte, as the loaders' old
+                # open() with the system code page mostly did.
+                text = raw.decode("latin-1")
+            data = yaml.load(text, Loader=_Loader)
         except OSError as exc:
             self.fail(None, f"the file can't be read ({exc.strerror or exc})")
         except yaml.MarkedYAMLError as exc:
@@ -212,7 +221,8 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
     check.number(dep, "nav_bank_angle_deg", "`departure`", required=False)
 
     sim = check.section(data, "simulation_time")
-    check.number(sim, "dt_s", "`simulation_time`", required=need_dt, above=0)
+    if need_dt:                          # otherwise dt_s is never read
+        check.number(sim, "dt_s", "`simulation_time`", above=0)
 
     phases = data["phases"]
     if not isinstance(phases, _Seq):
