@@ -119,9 +119,14 @@ Give the final speed either in knots or as a Mach number.
 
 ## Errors
 
-A mistake in the file stops the run with a message that names it. The
+The file is checked before it is used, against the rules on this page:
+the required sections and keys, numbers where numbers belong, the phase
+types and their order, `pitch_deg` not 0 in a `climb`, a whole number of
+loiter `n_turns` above 0, and `direction` `right` or `left`. A mistake
+stops the run with a message that names the file, the line and the
+problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)
-guide lists the common ones.
+guide lists the common messages.
 
 ## The packaged mission
 

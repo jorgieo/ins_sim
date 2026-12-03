@@ -70,8 +70,10 @@ or `None` when the file has no `baro` block.
 - Every value must be 0 or more. Set a value to 0 to remove that error.
 - `bias_tau_s` must be above 0, even when its bias instability is 0, and
   so must `drift_tau_s` when it is given.
-- A missing required key stops the run with a message naming it, such as
-  `KeyError: 'bias_tau_s'`.
+- The file is checked before it is used. A missing required key, a value
+  that isn't a number or breaks these rules stops the run with a message
+  naming the file, the line and the key, such as
+  ``imu.yaml, line 9: `gyro`: `bias_tau_s` must be above 0, not 0``.
 
 ## The packaged spec
 

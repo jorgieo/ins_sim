@@ -125,14 +125,20 @@ A mission that does not appear in the **Trajectory** list either has a
 YAML syntax error (often a tab, or a missing colon or dash) or has no
 `phases` section. **Browse…** says so when you pick it.
 
-A mission that appears but has a mistake stops the run with a
-*Simulation failed* message:
+A mission that appears but has a mistake doesn't run. **Run Simulation**
+checks the file first and shows the problem in a red bar above the
+results, starting with the file name and, where it can, the line. A
+script or `main.py` raises the same message as a `ConfigError`, a kind of
+`ValueError`. The common ones:
 
-| Message | Cause |
+| Message, after `mission.yaml, line N:` | Cause |
 | ------- | ----- |
-| `ValueError: The first phase must be a 'ground_roll'...` | The first phase is something else, or the phases are out of order. |
-| `ValueError: Only the first phase can be a 'ground_roll'` | A second `ground_roll`: there is only one take-off run. |
-| `ValueError: Unknown phase type: 'clmb'` | A misspelt phase type. |
-| `KeyError: 'speed_kt'` | A phase lacks a required key, here `speed_kt`. The [reference](../reference/mission-yaml.md) lists each phase's keys. |
-| `ValueError: speed_end_mach needs an earlier 'climb' or 'waypoint' phase...` | A Mach `speed_ramp` before any phase has set the altitude. |
-| `KeyError: 'simulation_time'` | The `simulation_time` section is missing. |
+| ``phase 3 (climb) has no `speed_kt` `` | A phase lacks a required key, here `speed_kt`. When the phase has a key spelt nearly the same, such as `speed_kts`, the message asks whether that is a misspelling. The [reference](../reference/mission-yaml.md) lists each phase's keys. |
+| ``phase 1 (ground_roll): `run_length_m` must be a number, not 'long'`` | Text, or `true`/`false`, where a number belongs. |
+| `the first phase must be a 'ground_roll'...` | The first phase is something else, or the phases are out of order. |
+| `phase 5: only the first phase can be a 'ground_roll'` | A second `ground_roll`: there is only one take-off run. |
+| `phase 3 has an unknown type 'clmb'...` | A misspelt phase type. |
+| `phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...` | A Mach `speed_ramp` before any phase has set the altitude. |
+| ``phase 3 (climb): `pitch_deg` must not be 0`` | A climb needs a flight-path angle. |
+| `YAML syntax error: ...` | The file isn't valid YAML at that line: often a tab, or a missing colon or dash. |
+| ``no `simulation_time:` section found`` | The section is missing (no line number). |

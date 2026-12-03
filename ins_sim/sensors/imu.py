@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
-import yaml
 
+from ins_sim.config.checks import read_imu_spec
 from ins_sim.sensors.baro import BaroSpec, baro_spec_from_yaml
 from ins_sim.sensors.noise import gauss_markov
 
@@ -163,6 +163,11 @@ def load_imu_spec(yaml_path: str) -> IMUSpec:
     Returns:
         IMUSpec: Equivalent error-parameter set converted to SI units.
 
+    Raises:
+        ConfigError: A ValueError naming the file and line, if the file
+            can't be read or breaks a rule of the IMU-spec reference; see
+            `ins_sim.config.checks.read_imu_spec`.
+
     Examples:
         >>> import numpy as np
         >>> from ins_sim.config import default_imu_spec_path
@@ -171,8 +176,7 @@ def load_imu_spec(yaml_path: str) -> IMUSpec:
         >>> round(float(np.rad2deg(spec.gyro_arw) * 60), 4)   # back to °/√h
         0.002
     """
-    with open(yaml_path) as fh:
-        cfg = yaml.safe_load(fh)
+    cfg = read_imu_spec(yaml_path)
     g = cfg["gyro"]
     a = cfg["accel"]
     al = cfg.get("alignment", {})

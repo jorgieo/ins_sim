@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission
 from ins_sim.gui.canvas import VisualizationPanel
 from ins_sim.gui.paths import imu_specs_dir, trajectories_dir
 from ins_sim.gui.widgets import (
@@ -33,6 +34,7 @@ from ins_sim.gui.widgets import (
     DEFAULT_TRAJECTORY_NAME,
     DtSpinBox,
     IterationsSpinBox,
+    MessageBar,
     VisualizationOptions,
     YamlFileSelector,
     is_imu_spec_yaml,
@@ -129,12 +131,16 @@ class MainWindow(QMainWindow):
         control_layout.addStretch()
 
         # ---- Right plot area ----------------------------------------------
+        self.message_bar = MessageBar()
         self.visualization_panel = VisualizationPanel()
+        results_area = QVBoxLayout()
+        results_area.addWidget(self.message_bar)
+        results_area.addWidget(self.visualization_panel, stretch=1)
 
         central = QWidget()
         central_layout = QHBoxLayout(central)
         central_layout.addWidget(control_panel)
-        central_layout.addWidget(self.visualization_panel, stretch=1)
+        central_layout.addLayout(results_area, stretch=1)
         self.setCentralWidget(central)
 
         # ---- Menu bar -----------------------------------------------------
@@ -202,9 +208,37 @@ class MainWindow(QMainWindow):
             self._on_run_clicked()
 
     def _on_run_clicked(self) -> None:
+        self.message_bar.clear()
+        problem = self.check_files()
+        if problem is not None:
+            self.show_error(problem)
+            return
         self._set_progress(0)
         self._start_worker(SimulationWorker(
             self.current_config(), pages_dir=self.visualization_panel.pages_dir()))
+
+    def check_files(self) -> str | None:
+        """Checks the selected mission and IMU spec before a run.
+
+        Returns:
+            str | None: The first problem found, naming the file and line,
+                or None when both files can be used.
+        """
+        config = self.current_config()
+        if not config["trajectory_path"]:
+            return "No mission is selected."
+        try:
+            read_mission(config["trajectory_path"])
+            if config["imu_spec_path"]:
+                read_imu_spec(config["imu_spec_path"])
+        except ConfigError as error:
+            return str(error)
+        return None
+
+    def show_error(self, message: str) -> None:
+        """Shows a problem in the message bar above the results, and logs it."""
+        self.message_bar.show_message(message)
+        self.log_view.appendPlainText(f"Error: {message}")
 
     def _start_worker(self, worker: SimulationWorker) -> None:
         self._set_controls_enabled(False)
@@ -241,7 +275,7 @@ class MainWindow(QMainWindow):
     def _on_error(self, message: str) -> None:
         if self._closing:
             return
-        QMessageBox.critical(self, "Simulation failed", message)
+        self.show_error(f"The run failed: {message}")
 
     def _on_cancelled(self, partial: PartialRun | None) -> None:
         self._set_progress(0, "Cancelled")
@@ -338,6 +372,7 @@ class MainWindow(QMainWindow):
         if self.is_running():
             return
         self.last_result = None
+        self.message_bar.clear()
         self.visualization_panel.show_placeholder()
         self.log_view.clear()
         self._set_progress(0)

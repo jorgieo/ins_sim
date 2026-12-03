@@ -1,0 +1,300 @@
+"""Reading and checking mission and IMU-spec YAML files.
+
+`read_mission` and `read_imu_spec` parse a file, check it against the
+rules of the YAML references (docs/reference/mission-yaml.md and
+imu-yaml.md), and return the parsed mapping. A problem raises
+`ConfigError`, whose message names the file and, where it can, the line:
+
+    bqn_copy.yaml, line 23: phase 4 (climb) has no `speed_kt`
+
+`build_trajectory` and `load_imu_spec` read their files through these
+functions, so the app, `main.py` and scripts all report mistakes the same
+way.
+
+Examples:
+    >>> from ins_sim.config import default_imu_spec_path, default_trajectory_path
+    >>> from ins_sim.config.checks import read_imu_spec, read_mission
+    >>> len(read_mission(default_trajectory_path())["phases"]) > 0
+    True
+    >>> sorted(read_imu_spec(default_imu_spec_path()))[:2]
+    ['accel', 'alignment']
+"""
+
+import difflib
+from pathlib import Path
+
+import yaml
+
+#: The required keys of each phase type, in the order the reference lists them.
+PHASE_KEYS = {
+    "ground_roll": ("heading_deg", "run_length_m", "speed_final_kt"),
+    "takeoff": ("heading_deg", "pitch_deg", "speed_kt", "duration_s"),
+    "climb": ("pitch_deg", "speed_kt", "to_altitude_ft"),
+    "waypoint": ("lat_deg", "lon_deg", "alt_ft"),
+    "speed_ramp": ("duration_s",),
+}
+
+_IMU_SECTIONS = {
+    "gyro": ("arw_deg_per_rt_hr", "bias_instab_deg_per_hr", "bias_tau_s",
+             "repeatability_deg_per_hr"),
+    "accel": ("vrw_m_per_s_per_rt_hr", "bias_instab_ug", "bias_tau_s",
+              "repeatability_ug"),
+}
+_IMU_OPTIONAL = {
+    "gyro": ("scale_factor_ppm", "misalignment_urad"),
+    "accel": ("scale_factor_ppm", "misalignment_urad"),
+    "alignment": ("tilt_std_deg", "heading_std_deg"),
+    "baro": ("scale_factor_pct", "bias_m", "drift_m", "drift_tau_s",
+             "noise_m_per_rt_hz"),
+}
+_ABOVE_ZERO = {"bias_tau_s", "drift_tau_s"}
+
+
+class ConfigError(ValueError):
+    """A mission or IMU-spec file that can't be used, and why.
+
+    Attributes:
+        file: The file's name.
+        line: The 1-based line of the problem, or None when there is none.
+        reason: The problem, in plain words.
+    """
+
+    def __init__(self, file: str, line: int | None, reason: str):
+        self.file, self.line, self.reason = file, line, reason
+        where = file if line is None else f"{file}, line {line}"
+        super().__init__(f"{where}: {reason}")
+
+
+class _Map(dict):
+    """A parsed YAML mapping that remembers its line and each key's line."""
+
+    line: int
+    key_lines: dict
+
+
+class _Seq(list):
+    """A parsed YAML sequence that remembers its line and each item's line."""
+
+    line: int
+    item_lines: list
+
+
+class _Loader(yaml.SafeLoader):
+    """A safe loader that builds `_Map` and `_Seq` with their line numbers."""
+
+
+def _construct_map(loader, node):
+    loader.flatten_mapping(node)
+    result = _Map()
+    result.line = node.start_mark.line + 1
+    result.key_lines = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        result[key] = loader.construct_object(value_node, deep=True)
+        result.key_lines[key] = key_node.start_mark.line + 1
+    return result
+
+
+def _construct_seq(loader, node):
+    result = _Seq(loader.construct_object(item, deep=True) for item in node.value)
+    result.line = node.start_mark.line + 1
+    result.item_lines = [item.start_mark.line + 1 for item in node.value]
+    return result
+
+
+_Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_map)
+_Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_SEQUENCE_TAG, _construct_seq)
+
+
+class _Checker:
+    """Raises ConfigError for one file."""
+
+    def __init__(self, path):
+        self.name = Path(path).name
+
+    def fail(self, line, reason):
+        raise ConfigError(self.name, line, reason)
+
+    def load(self, path) -> _Map:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = yaml.load(fh, Loader=_Loader)
+        except OSError as exc:
+            self.fail(None, f"the file can't be read ({exc.strerror or exc})")
+        except yaml.MarkedYAMLError as exc:
+            mark = exc.problem_mark or exc.context_mark
+            problem = exc.problem or exc.context or "not valid YAML"
+            self.fail(mark.line + 1 if mark else None, f"YAML syntax error: {problem}")
+        except yaml.YAMLError as exc:
+            self.fail(None, f"YAML syntax error: {exc}")
+        if data is None:
+            self.fail(None, "the file is empty")
+        if not isinstance(data, _Map):
+            self.fail(None, "the top level must be a mapping of keys, such as `phases:`")
+        return data
+
+    def section(self, data: _Map, key: str, required: bool = True) -> _Map | None:
+        """The mapping under a top-level key."""
+        if key not in data:
+            if required:
+                self.fail(None, f"no `{key}:` section found{self._hint(data, key, ())}")
+            return None
+        value = data[key]
+        if value is None:                # an empty section: no keys
+            if not required:
+                return None
+            value = _Map()
+            value.line, value.key_lines = data.key_lines[key], {}
+        if not isinstance(value, _Map):
+            self.fail(data.key_lines[key], f"`{key}:` must be a mapping of keys")
+        return value
+
+    def number(self, m: _Map, key: str, where: str, required: bool = True,
+               known=(), minimum=None, above=None, nonzero=False, whole=False):
+        """Checks one numeric value of a mapping."""
+        if key not in m:
+            if required:
+                self.fail(m.line, f"{where} has no `{key}`{self._hint(m, key, known)}")
+            return
+        value = m[key]
+        line = m.key_lines[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            self.fail(line, f"{where}: `{key}` must be a number, not {value!r}")
+        if whole and value != int(value):
+            self.fail(line, f"{where}: `{key}` must be a whole number, not {value!r}")
+        if above is not None and value <= above:
+            self.fail(line, f"{where}: `{key}` must be above {above}, not {value!r}")
+        if minimum is not None and value < minimum:
+            self.fail(line, f"{where}: `{key}` must be {minimum} or more, not {value!r}")
+        if nonzero and value == 0:
+            self.fail(line, f"{where}: `{key}` must not be 0")
+
+    @staticmethod
+    def _hint(m: _Map, key: str, known) -> str:
+        """Names a key of the mapping that looks like a misspelling of ``key``."""
+        others = [k for k in m if isinstance(k, str) and k not in known]
+        close = difflib.get_close_matches(key, others, n=1, cutoff=0.75)
+        return f" (is `{close[0]}` a misspelling of it?)" if close else ""
+
+
+def read_mission(path: str | Path, need_dt: bool = False) -> dict:
+    """Reads and checks a mission YAML file.
+
+    Args:
+        path: The mission file.
+        need_dt: True when the caller gives no time step, so the file's
+            ``simulation_time.dt_s`` is required.
+
+    Returns:
+        dict: The parsed mission.
+
+    Raises:
+        ConfigError: If the file can't be read or breaks a rule of the
+            mission reference.
+    """
+    check = _Checker(path)
+    data = check.load(path)
+    if "phases" not in data:
+        check.fail(None, "no `phases:` list found")
+
+    dep = check.section(data, "departure")
+    for key in ("lat_deg", "lon_deg", "alt_ft"):
+        check.number(dep, key, "`departure`", known=("nav_bank_angle_deg",))
+    check.number(dep, "nav_bank_angle_deg", "`departure`", required=False)
+
+    sim = check.section(data, "simulation_time")
+    check.number(sim, "dt_s", "`simulation_time`", required=need_dt, above=0)
+
+    phases = data["phases"]
+    if not isinstance(phases, _Seq):
+        check.fail(data.key_lines["phases"], "`phases:` must be a list of phases")
+    if not phases:
+        check.fail(data.key_lines["phases"], "`phases:` lists no phases")
+
+    altitude_set = False
+    for i, (phase, line) in enumerate(zip(phases, phases.item_lines), start=1):
+        if not isinstance(phase, _Map):
+            check.fail(line, f"phase {i} must be a mapping with a `type` key")
+        if "type" not in phase:
+            check.fail(line, f"phase {i} has no `type`")
+        ptype = phase["type"]
+        type_line = phase.key_lines["type"]
+        if ptype not in PHASE_KEYS:
+            check.fail(type_line, f"phase {i} has an unknown type {ptype!r}; the types "
+                                  "are ground_roll, takeoff, climb, waypoint and speed_ramp")
+        if i == 1 and ptype != "ground_roll":
+            check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
+                                  "starts from rest at the departure point")
+        if i > 1 and ptype == "ground_roll":
+            check.fail(type_line, f"phase {i}: only the first phase can be a 'ground_roll'")
+
+        where = f"phase {i} ({ptype})"
+        optional = {"waypoint": ("speed_kt", "loiter"),
+                    "speed_ramp": ("speed_end_kt", "speed_end_mach")}.get(ptype, ())
+        known = PHASE_KEYS[ptype] + optional
+        for key in PHASE_KEYS[ptype]:
+            check.number(phase, key, where, known=known,
+                         nonzero=(ptype == "climb" and key == "pitch_deg"))
+
+        if ptype == "waypoint":
+            check.number(phase, "speed_kt", where, required=False)
+            if "loiter" in phase:
+                _check_loiter(check, phase, where)
+        elif ptype == "speed_ramp":
+            if "speed_end_mach" in phase:
+                check.number(phase, "speed_end_mach", where)
+                if not altitude_set:
+                    check.fail(phase.key_lines["speed_end_mach"],
+                               f"{where}: speed_end_mach needs an earlier 'climb' or "
+                               "'waypoint' phase to set the altitude that fixes the "
+                               "speed of sound")
+            elif "speed_end_kt" in phase:
+                check.number(phase, "speed_end_kt", where)
+            else:
+                check.fail(phase.line, f"{where} has neither `speed_end_kt` nor "
+                                       f"`speed_end_mach`{check._hint(phase, 'speed_end_kt', known)}")
+        altitude_set = altitude_set or ptype in ("climb", "waypoint")
+    return data
+
+
+def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:
+    loiter = phase["loiter"]
+    if not isinstance(loiter, _Map):
+        check.fail(phase.key_lines["loiter"], f"{where}: `loiter` must be a mapping of keys")
+    where = f"{where}, `loiter`"
+    known = ("n_turns", "bank_angle_deg", "direction")
+    check.number(loiter, "n_turns", where, known=known, above=0, whole=True)
+    check.number(loiter, "bank_angle_deg", where, known=known)
+    direction = loiter.get("direction", "right")
+    if direction not in ("right", "left"):
+        check.fail(loiter.key_lines["direction"],
+                   f"{where}: `direction` must be right or left, not {direction!r}")
+
+
+def read_imu_spec(path: str | Path) -> dict:
+    """Reads and checks an IMU-spec YAML file.
+
+    Args:
+        path: The IMU-spec file.
+
+    Returns:
+        dict: The parsed spec.
+
+    Raises:
+        ConfigError: If the file can't be read or breaks a rule of the
+            IMU-spec reference: a missing required key, a value that is not
+            a number or is below 0, or a correlation time that is not above 0.
+    """
+    check = _Checker(path)
+    data = check.load(path)
+    for name in ("gyro", "accel", "alignment", "baro"):
+        required = _IMU_SECTIONS.get(name, ())
+        section = check.section(data, name, required=bool(required))
+        if section is None:
+            continue
+        known = required + _IMU_OPTIONAL[name]
+        for key in known:
+            check.number(section, key, f"`{name}`", required=key in required,
+                         known=known, minimum=0,
+                         above=0 if key in _ABOVE_ZERO else None)
+    return data

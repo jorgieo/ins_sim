@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -410,3 +411,48 @@ class VisualizationOptions(QGroupBox):
 
     def _on_toggled(self, _checked: bool) -> None:
         self.optionsChanged.emit(self.selected_options())
+
+
+class MessageBar(QFrame):
+    """An inline error message above the results, with a close button.
+
+    Hidden until `show_message` is called. The text can be selected and
+    copied. The close button, or `clear`, hides it again.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("messageBar")
+        self.setStyleSheet(
+            "#messageBar { background: #fdecea; border: 1px solid #e8a19b;"
+            " border-radius: 4px; }"
+            " #messageBar QLabel { color: #5f1612; background: transparent; }")
+        icon = QLabel(self)
+        size = self.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize)
+        icon.setPixmap(self.style().standardIcon(
+            QStyle.StandardPixmap.SP_MessageBoxCritical).pixmap(size, size))
+        icon.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.text = QLabel(self)
+        self.text.setWordWrap(True)
+        self.text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.close_button = QToolButton(self)
+        self.close_button.setText("✕")
+        self.close_button.setAutoRaise(True)
+        self.close_button.setToolTip("Dismiss")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(8, 6, 4, 6)
+        layout.addWidget(icon)
+        layout.addWidget(self.text, stretch=1)
+        layout.addWidget(self.close_button, alignment=Qt.AlignmentFlag.AlignTop)
+        self.close_button.clicked.connect(self.clear)
+        self.hide()
+
+    def show_message(self, text: str) -> None:
+        """Shows the bar with this message."""
+        self.text.setText(text)
+        self.show()
+
+    def clear(self) -> None:
+        """Hides the bar."""
+        self.text.clear()
+        self.hide()

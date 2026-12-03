@@ -28,6 +28,18 @@ version may change the API.
   the Advanced section as soon as the settings match it, even with the
   section collapsed, and its **Use ×10** button turns oversampling on.
   ([#36])
+- **Mistakes in a mission or IMU spec name the file and line.**
+  **Run Simulation** checks both files before the run, against the rules
+  of their references, and a problem shows in a red bar above the results
+  instead of a *Simulation failed* box, for example
+  ``bqn_copy.yaml, line 23: phase 3 (climb) has no `speed_kt` (is `speed_kts` a misspelling of it?)``.
+  A run that fails for another reason uses the same bar. The rules that
+  were documented but not checked are now enforced: values 0 or more and
+  correlation times above 0 in an IMU spec, `pitch_deg` not 0 in a climb,
+  a whole number of loiter turns and a `right` or `left` direction. In
+  Python, `build_trajectory` and `load_imu_spec` raise the same messages
+  as a `ConfigError`, a `ValueError`, instead of a bare `KeyError`; the
+  checks are in the new `ins_sim.config.checks`. ([#23])
 
 ### Changed
 
@@ -71,6 +83,7 @@ version may change the API.
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
 [#16]: https://github.com/jorgieo/ins_sim/issues/16
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
+[#23]: https://github.com/jorgieo/ins_sim/issues/23
 [#36]: https://github.com/jorgieo/ins_sim/issues/36
 [#41]: https://github.com/jorgieo/ins_sim/issues/41
 [#42]: https://github.com/jorgieo/ins_sim/issues/42

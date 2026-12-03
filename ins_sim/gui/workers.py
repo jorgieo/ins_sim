@@ -18,6 +18,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal
 
 from ins_sim.config import default_imu_spec_path
+from ins_sim.config.checks import ConfigError
 from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
 from ins_sim.gui.pages import Page, selected_pages, write_pages
@@ -138,6 +139,9 @@ class SimulationWorker(QObject):
             result = self._finish(run)
         except SimulationCancelled as cancelled:
             self.simulation_cancelled.emit(cancelled.args[0])
+            return
+        except ConfigError as e:          # its message names the file and line
+            self.error_occurred.emit(str(e))
             return
         except Exception as e:
             self.error_occurred.emit(f"{type(e).__name__}: {e}")

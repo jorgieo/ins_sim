@@ -135,10 +135,12 @@ stay on screen. Closing the window during a run asks whether to stop it first.
 **Clear results** removes the result tabs, empties the log and resets the
 progress bar, leaving the settings as they are. The log reports
 the mission's length and duration, each completed trial, and the run
-time with the final 95th-percentile error. If a file has a mistake, a
-*Simulation failed* message names the problem; see
-[Writing a mission](missions.md#when-a-mission-fails-to-load) for the
-common ones.
+time with the final 95th-percentile error. **Run Simulation** first
+checks the mission and the IMU spec. If either has a mistake, or a run
+fails, a red bar above the results names the problem, with the file and
+line where there is one, and the log repeats it; close the bar with its
+**✕**. See [Writing a mission](missions.md#when-a-mission-fails-to-load)
+for the common mistakes.
 
 Every run uses the same random seed, 42, so the same files and settings
 always give the same results. On the same mission and time step, changing

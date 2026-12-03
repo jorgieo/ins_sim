@@ -18,10 +18,10 @@ from math import cos, sin, sqrt
 from typing import NamedTuple
 
 import numpy as np
-import yaml
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
+from ins_sim.config.checks import read_mission
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -742,10 +742,13 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             positionally as ``truth, v_sprint, R_turn = build_trajectory(...)``.
 
     Raises:
-        ValueError: If the first phase is not a `ground_roll` or a later
-            phase is one, if a phase has an unrecognized `type`, or if a
-            `speed_end_mach` speed_ramp phase comes before any `climb` or
-            `waypoint` phase has set the altitude.
+        ConfigError: A ValueError naming the file and line, if the file
+            can't be read or breaks a rule of the mission reference: for
+            example a missing key, a first phase that is not a
+            `ground_roll` or a later phase that is one, an unrecognized
+            phase `type`, or a `speed_end_mach` speed_ramp phase before any
+            `climb` or `waypoint` phase has set the altitude. See
+            `ins_sim.config.checks.read_mission`.
 
     Examples:
         The packaged mission at coarse 5 s steps (each phase is sampled on
@@ -757,8 +760,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         >>> round(float(truth.t[-1]) / 60)          # minutes of flight
         79
     """
-    with open(yaml_path) as fh:
-        cfg = yaml.safe_load(fh)
+    cfg = read_mission(yaml_path, need_dt=tau_i is None)
 
     FT = 0.3048
     KT = 0.514444
@@ -769,14 +771,9 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     sim    = cfg["simulation_time"]
     phases = cfg["phases"]
 
-    # Every mission starts from rest on the runway at the departure point,
-    # and only a ground roll starts from rest.
-    phase_types = [phase.get("type") for phase in phases]
-    if not phase_types or phase_types[0] != "ground_roll":
-        raise ValueError("The first phase must be a 'ground_roll': a mission "
-                         "starts from rest at the departure point")
-    if "ground_roll" in phase_types[1:]:
-        raise ValueError("Only the first phase can be a 'ground_roll'")
+    # read_mission has checked the file: every mission starts from rest on
+    # the runway at the departure point (only the first phase is a ground
+    # roll), each phase has its keys, and a Mach speed follows an altitude.
 
     lat0_deg     = float(dep["lat_deg"])
     lon0_deg     = float(dep["lon_deg"])
@@ -903,11 +900,6 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         elif ptype == "speed_ramp":
             v_start = state["speed"]
             if "speed_end_mach" in phase:
-                if ALT_CRUISE is None:
-                    raise ValueError(
-                        "speed_end_mach needs an earlier 'climb' or "
-                        "'waypoint' phase to set the altitude that fixes "
-                        "the speed of sound")
                 v_end_val = _isa_speed(float(phase["speed_end_mach"]), ALT_CRUISE)
                 v_sprint = v_end_val
             else:
