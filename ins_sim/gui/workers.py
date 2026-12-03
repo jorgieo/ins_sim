@@ -72,6 +72,7 @@ class PartialRun:
     config: dict
     elapsed_s: float
     budget: Future | None = None   # the covariance analysis, started with the trials
+    seed: int = 42                 # the seed the trials were drawn with
 
 
 class SimulationCancelled(Exception):
@@ -112,7 +113,8 @@ class SimulationWorker(QObject):
                  partial: PartialRun | None = None, pages_dir: Path | None = None):
         super().__init__(parent)
         self._config = config
-        self._seed = seed
+        # Finishing a cancelled run keeps the seed its trials were drawn with.
+        self._seed = partial.seed if partial is not None else seed
         self._partial = partial
         self._pages_dir = pages_dir
         self._cancel_requested = False
@@ -217,7 +219,8 @@ class SimulationWorker(QObject):
         n_done = mc.est_L_b.shape[0]
         run = PartialRun(truth=truth, spec=spec, mc=mc, n_done=n_done,
                          n_requested=n_trials, config=dict(self._config),
-                         elapsed_s=time.monotonic() - start, budget=budget)
+                         elapsed_s=time.monotonic() - start, budget=budget,
+                         seed=self._seed)
         if self._cancel_requested:          # also during the last trial
             self.log_message.emit(f"Cancelled after {n_done}/{n_trials} trials.")
             raise SimulationCancelled(run if n_done else None)

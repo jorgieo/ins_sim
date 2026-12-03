@@ -329,15 +329,18 @@ class MainWindow(QMainWindow):
         self._export_job.start(self.last_result, folder)
 
     def _on_exported(self, out: str) -> None:
-        self._export_done()
         self.log_view.appendPlainText(f"Exported to {out}")
+        self._export_done()
 
     def _on_export_failed(self, message: str) -> None:
-        self._export_done()
         self.show_error(f"The export failed: {message}")
+        self._export_done()
 
     def _export_done(self) -> None:
         self._export_job = None
+        if self._closing:                # the user closed the window meanwhile
+            self.close()
+            return
         self._set_controls_enabled(True)
         self.run_button.setEnabled(True)
 
@@ -387,13 +390,22 @@ class MainWindow(QMainWindow):
     # ---- Closing ------------------------------------------------------------
 
     def closeEvent(self, event) -> None:
-        """Stops a running simulation before the window closes.
+        """Stops a running simulation or waits for an export before closing.
 
         Closing while the worker thread runs would destroy the running
         QThread and end the process abnormally. Instead, after the user
         confirms, the run is cancelled and the window stays open until the
         thread finishes (at most one trial), then closes itself.
         """
+        if self._export_job is not None:
+            # Quitting now would kill the writer thread and delete the pages
+            # being copied: close once the export ends (about a second).
+            event.ignore()
+            if not self._closing:
+                self._closing = True
+                self.log_view.appendPlainText(
+                    "The window closes when the export finishes...")
+            return
         if self._thread is None:
             event.accept()
             return
