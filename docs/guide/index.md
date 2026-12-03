@@ -20,7 +20,9 @@ The **control panel** on the left holds the settings, from top to bottom:
 the mission, the simulation settings, the result tabs to build, the
 **Run Simulation** and **Clear results** buttons, and the progress bar
 and log. The **results area** on the right shows one tab per result once
-a run finishes. **Settings → Reset settings to defaults** puts every
+a run finishes. **File → Export results…** saves the results on screen
+(see [Saving results](#saving-results)). **Settings → Reset settings to
+defaults** puts every
 setting back to its default (the packaged mission and IMU spec, 50 trials,
 a 0.1 s time step, baro aiding on, the Basic mechanization without
 oversampling, and every result tab) and leaves the results on screen.
@@ -146,6 +148,33 @@ Every run uses the same random seed, 42, so the same files and settings
 always give the same results. On the same mission and time step, changing
 the IMU spec changes the results only through that change: see
 [Recipes](recipes.md#compare-two-imus-fairly).
+
+## Saving results
+
+The results on screen disappear when the app closes. **File → Export
+results…** (Ctrl+E) saves them: choose a folder, and the app writes a new
+subfolder in it, named after the mission and the time, such as
+`bqn_departure_2026-12-03_141502`. A later export never overwrites an
+earlier one. The subfolder holds:
+
+| File | Contents |
+| ---- | -------- |
+| `results.npz` | Every trial's arrays (`est_r_lb_l`, `est_euler_nb`, `est_L_b`, `est_lambda_b`, `est_v_eb_n`, `est_h_b`, `delta_psi_nb_n`), the 95th-percentile envelope `r95`, the truth as `truth_t`, `truth_L_b` and so on, and the error budget as `budget_t`, `budget_total_var`, `budget_total_cep`, `budget_sources`, `budget_source_var` and `budget_source_cep`. |
+| `summary.csv` | The table under the CEP tab, one row per hour. |
+| `budget.csv` | The table under the Error Budget tab, one row per hour. |
+| `config.json` | The run's settings, the seed, the number of trials completed and the ins_sim version. |
+| `plots/` | The result pages, which open in a browser; `plotly.min.js` sits beside the folder. |
+
+The default run's export is about 360 MB and takes a second or two; the
+controls wait until it is written, and the log names the folder. To load
+the arrays in Python:
+
+```python
+import numpy as np
+
+with np.load("bqn_departure_2026-12-03_141502/results.npz") as run:
+    print(run["est_L_b"].shape)          # (trials, samples)
+```
 
 ## Offline use
 

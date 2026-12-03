@@ -40,6 +40,11 @@ version may change the API.
   Python, `build_trajectory` and `load_imu_spec` raise the same messages
   as a `ConfigError`, a `ValueError`, instead of a bare `KeyError`; the
   checks are in the new `ins_sim.config.checks`. ([#23])
+- **File → Export results…** (Ctrl+E) saves the run on screen into a new
+  subfolder of a chosen folder: every trial's arrays, the truth and the
+  error budget in `results.npz`, the CEP and Error Budget tables as
+  `summary.csv` and `budget.csv`, the settings, seed and version in
+  `config.json`, and the result pages under `plots/`. ([#22])
 
 ### Changed
 
@@ -83,6 +88,7 @@ version may change the API.
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
 [#16]: https://github.com/jorgieo/ins_sim/issues/16
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
+[#22]: https://github.com/jorgieo/ins_sim/issues/22
 [#23]: https://github.com/jorgieo/ins_sim/issues/23
 [#36]: https://github.com/jorgieo/ins_sim/issues/36
 [#41]: https://github.com/jorgieo/ins_sim/issues/41

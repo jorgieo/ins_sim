@@ -83,4 +83,4 @@ def test_reset_settings_restores_a_fresh_config():
     assert report["enabled_running"] is False
     assert report["trials_running"] == 2
     assert report["enabled_after"] is True
-    assert report["menus"] == ["&Settings"]
+    assert report["menus"] == ["&File", "&Settings"]

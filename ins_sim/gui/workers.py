@@ -52,6 +52,7 @@ class SimulationResult:
     elapsed_s: float = 0.0
     budget: object = None     # ErrorBudget of the covariance analysis, or None
     pages: list[Page] | None = None   # the result pages, when the worker built them
+    seed: int | None = None   # the run's random seed
 
 
 @dataclass
@@ -254,7 +255,7 @@ class SimulationWorker(QObject):
         result = SimulationResult(
             truth=truth, **mc._asdict(), r95=r95,
             n_trials=run.n_done, config=run.config, elapsed_s=elapsed,
-            budget=budget)
+            budget=budget, seed=self._seed)
         if self._pages_dir is not None:
             result.pages = self._write_pages(result, delta_r_eb_n)
             result.elapsed_s = run.elapsed_s + time.monotonic() - start

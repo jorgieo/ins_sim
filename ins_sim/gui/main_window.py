@@ -7,12 +7,14 @@ background QThread via SimulationWorker so the UI stays responsive.
 """
 
 import sys
+import threading
 
-from PySide6.QtCore import QThread, Qt, Signal
+from PySide6.QtCore import QObject, QThread, Qt, Signal
 from PySide6.QtGui import QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QFileDialog,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -27,6 +29,7 @@ from PySide6.QtWidgets import (
 
 from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission
 from ins_sim.gui.canvas import VisualizationPanel
+from ins_sim.gui.export import export_run
 from ins_sim.gui.paths import imu_specs_dir, trajectories_dir
 from ins_sim.gui.widgets import (
     AdvancedOptions,
@@ -50,6 +53,29 @@ CANCELLING_TEXT = "Cancelling..."
 MIN_TRIALS_TO_SHOW = 2
 
 
+class _ExportJob(QObject):
+    """Runs `export_run` in a background thread and reports back.
+
+    Signals:
+        finished (str): The folder written.
+        failed (str): What went wrong.
+    """
+
+    finished = Signal(str)
+    failed = Signal(str)
+
+    def start(self, result, folder: str) -> None:
+        threading.Thread(target=self._run, args=(result, folder), daemon=True).start()
+
+    def _run(self, result, folder: str) -> None:
+        try:
+            out = export_run(result, folder)
+        except Exception as error:
+            self.failed.emit(f"{type(error).__name__}: {error}")
+        else:
+            self.finished.emit(str(out))
+
+
 class MainWindow(QMainWindow):
     """Top-level window: control panel on the left, visualization tabs on the right.
 
@@ -70,6 +96,7 @@ class MainWindow(QMainWindow):
         self._worker: SimulationWorker | None = None
         self._pending_partial: PartialRun | None = None
         self._closing = False   # the user chose to quit; close once the run stops
+        self._export_job: _ExportJob | None = None
 
         # ---- Left control panel -------------------------------------------
         self.file_selector = YamlFileSelector(
@@ -144,6 +171,11 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         # ---- Menu bar -----------------------------------------------------
+        file_menu = self.menuBar().addMenu("&File")
+        self.export_action = file_menu.addAction("&Export results...")
+        self.export_action.setShortcut(QKeySequence("Ctrl+E"))
+        self.export_action.setEnabled(False)
+        self.export_action.triggered.connect(self.export_results)
         settings_menu = self.menuBar().addMenu("&Settings")
         self.reset_settings_action = settings_menu.addAction(
             "&Reset settings to defaults")
@@ -272,6 +304,52 @@ class MainWindow(QMainWindow):
         self.last_result = result
         self.visualization_panel.render(result)
 
+    # ---- Export -------------------------------------------------------------
+
+    def export_results(self, folder: str | None = None) -> None:
+        """Saves the results on screen into a new subfolder of a chosen folder.
+
+        Asks for the folder unless one is given. The files are written in a
+        background thread (see ins_sim.gui.export); the log reports the
+        subfolder, and a failure shows in the message bar.
+        """
+        if self.last_result is None or self.is_running() or self._export_job is not None:
+            return
+        if not folder:
+            folder = QFileDialog.getExistingDirectory(self, "Export results to")
+            if not folder:
+                return
+        self._export_job = _ExportJob()
+        self._export_job.finished.connect(self._on_exported)
+        self._export_job.failed.connect(self._on_export_failed)
+        # The next run would delete the pages being copied: wait for the export.
+        self._set_controls_enabled(False)
+        self.run_button.setEnabled(False)
+        self.log_view.appendPlainText("Exporting the results...")
+        self._export_job.start(self.last_result, folder)
+
+    def _on_exported(self, out: str) -> None:
+        self._export_done()
+        self.log_view.appendPlainText(f"Exported to {out}")
+
+    def _on_export_failed(self, message: str) -> None:
+        self._export_done()
+        self.show_error(f"The export failed: {message}")
+
+    def _export_done(self) -> None:
+        self._export_job = None
+        self._set_controls_enabled(True)
+        self.run_button.setEnabled(True)
+
+    def is_exporting(self) -> bool:
+        """True while an export is being written."""
+        return self._export_job is not None
+
+    def _update_export_action(self) -> None:
+        self.export_action.setEnabled(
+            self.last_result is not None and not self.is_running()
+            and self._export_job is None)
+
     def _on_error(self, message: str) -> None:
         if self._closing:
             return
@@ -372,6 +450,7 @@ class MainWindow(QMainWindow):
         if self.is_running():
             return
         self.last_result = None
+        self._update_export_action()
         self.message_bar.clear()
         self.visualization_panel.show_placeholder()
         self.log_view.clear()
@@ -383,6 +462,8 @@ class MainWindow(QMainWindow):
 
     def _set_controls_enabled(self, enabled: bool) -> None:
         self.reset_settings_action.setEnabled(enabled)
+        self.export_action.setEnabled(enabled and self.last_result is not None
+                                      and self._export_job is None)
         for widget in (self.file_selector, self.imu_spec_selector,
                        self.iterations_spinbox, self.dt_spinbox,
                        self.baro_aiding_checkbox, self.advanced_options,
