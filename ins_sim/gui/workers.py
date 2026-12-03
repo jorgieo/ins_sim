@@ -3,8 +3,12 @@
 SimulationWorker runs the full trajectory -> Monte Carlo -> envelope
 pipeline (the same one main.py drives headlessly) inside a QThread,
 reporting progress and results back to the GUI thread via Qt signals.
+Given a pages folder, it also builds the result pages there (see
+ins_sim.gui.pages), so the GUI thread only has to show them.
 """
 
+import shutil
+import tempfile
 import time
 from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -16,6 +20,7 @@ from PySide6.QtCore import QObject, Signal
 from ins_sim.config import default_imu_spec_path
 from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
+from ins_sim.gui.pages import Page, write_pages
 from ins_sim.evaluation.monte_carlo import (choose_n_workers, lower_process_priority,
                                            percentile_envelope, run_monte_carlo)
 from ins_sim.navigation.strapdown import PRECISION_WITHOUT_OVERSAMPLING
@@ -23,6 +28,9 @@ from ins_sim.sensors.imu import load_imu_spec
 from ins_sim.trajectory.kinematics import build_trajectory
 
 NM = 1852.0
+
+#: Share of the progress bar for the trials; the pages fill the rest.
+TRIALS_PERCENT = 90
 
 
 @dataclass
@@ -42,6 +50,7 @@ class SimulationResult:
     config: dict = field(default_factory=dict)
     elapsed_s: float = 0.0
     budget: object = None     # ErrorBudget of the covariance analysis, or None
+    pages: list[Page] | None = None   # the result pages, when the worker built them
 
 
 @dataclass
@@ -76,7 +85,9 @@ class SimulationWorker(QObject):
     Construct with the config dict from MainWindow.current_config(),
     move to a QThread, and invoke run() via the thread's started signal.
     With ``partial`` (from a cancelled run), it skips the trials and only
-    finishes the run from the trials already completed.
+    finishes the run from the trials already completed. With
+    ``pages_dir``, it then writes the result pages into a new ``run-*``
+    folder inside it and lists them in ``SimulationResult.pages``.
 
     Signals:
         progress_updated (int): Percent complete, 0-100.
@@ -96,11 +107,12 @@ class SimulationWorker(QObject):
     simulation_cancelled = Signal(object)
 
     def __init__(self, config: dict, seed: int = 42, parent=None,
-                 partial: PartialRun | None = None):
+                 partial: PartialRun | None = None, pages_dir: Path | None = None):
         super().__init__(parent)
         self._config = config
         self._seed = seed
         self._partial = partial
+        self._pages_dir = pages_dir
         self._cancel_requested = False
 
     @property
@@ -113,8 +125,9 @@ class SimulationWorker(QObject):
 
         Call it directly from the GUI thread: the worker's own thread is busy
         running the pipeline, so a queued signal would never be delivered.
-        The run stops after the current trial, or before the covariance
-        analysis, and emits `simulation_cancelled` instead of a result.
+        The run stops after the current trial, before the covariance
+        analysis, or between two pages, and emits `simulation_cancelled`
+        instead of a result.
         """
         self._cancel_requested = True
 
@@ -231,13 +244,44 @@ class SimulationWorker(QObject):
 
         elapsed = run.elapsed_s + time.monotonic() - start
         self.log_message.emit(
-            f"Done in {elapsed:.1f} s — 95th-pct error "
+            f"Computed in {elapsed:.1f} s — 95th-pct error "
             f"start: {r95[0]:.3f} m, end: {r95[-1]:.1f} m")
 
-        return SimulationResult(
+        result = SimulationResult(
             truth=truth, **mc._asdict(), r95=r95,
             n_trials=run.n_done, config=run.config, elapsed_s=elapsed,
             budget=budget)
+        if self._pages_dir is not None:
+            result.pages = self._write_pages(result, delta_r_eb_n)
+            result.elapsed_s = run.elapsed_s + time.monotonic() - start
+            self.log_message.emit(f"Plots ready after {result.elapsed_s:.1f} s.")
+        self.progress_updated.emit(100)
+        return result
+
+    def _write_pages(self, result: SimulationResult, delta_r_eb_n) -> list[Page]:
+        """Builds the result pages into a new folder inside the pages folder.
+
+        Raises:
+            SimulationCancelled: When cancelled between two pages; the
+                folder is then deleted.
+        """
+        self.log_message.emit("Drawing the plots...")
+        directory = Path(tempfile.mkdtemp(prefix="run-", dir=self._pages_dir))
+
+        def on_page(done: int, total: int) -> None:
+            self.progress_updated.emit(
+                TRIALS_PERCENT + done * (100 - TRIALS_PERCENT) // total)
+
+        try:
+            pages = write_pages(result, directory, delta_r_eb_n, on_page=on_page,
+                                should_stop=lambda: self._cancel_requested)
+            if self._cancel_requested:
+                self.log_message.emit("Cancelled while drawing the plots.")
+                raise SimulationCancelled(None)
+        except BaseException:
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
+        return pages
 
     def _wait_for(self, budget: Future):
         """The covariance analysis started with the trials, once it has finished.
@@ -256,5 +300,5 @@ class SimulationWorker(QObject):
                     raise SimulationCancelled(None) from None
 
     def _on_progress(self, n_done: int, n_total: int) -> None:
-        self.progress_updated.emit(n_done * 100 // n_total)
+        self.progress_updated.emit(n_done * TRIALS_PERCENT // n_total)
         self.log_message.emit(f"Trial {n_done}/{n_total} complete")

@@ -203,7 +203,8 @@ class MainWindow(QMainWindow):
 
     def _on_run_clicked(self) -> None:
         self._set_progress(0)
-        self._start_worker(SimulationWorker(self.current_config()))
+        self._start_worker(SimulationWorker(
+            self.current_config(), pages_dir=self.visualization_panel.pages_dir()))
 
     def _start_worker(self, worker: SimulationWorker) -> None:
         self._set_controls_enabled(False)
@@ -262,8 +263,9 @@ class MainWindow(QMainWindow):
             elif self._confirm_partial(partial.n_done, partial.n_requested):
                 self._set_progress(100, f"{partial.n_done}/"
                                         f"{partial.n_requested} trials")
-                self._start_worker(SimulationWorker(partial.config,
-                                                    partial=partial))
+                self._start_worker(SimulationWorker(
+                    partial.config, partial=partial,
+                    pages_dir=self.visualization_panel.pages_dir()))
                 return
         self._set_controls_enabled(True)
         self.run_button.setText(RUN_TEXT)

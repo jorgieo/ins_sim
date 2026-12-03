@@ -45,6 +45,13 @@ version may change the API.
   Python, `run_monte_carlo` takes `n_workers` (1 by default; None decides
   by the run's length, through the new `choose_n_workers`); `main.py` uses
   every core for long runs. ([#14])
+- **The window no longer freezes while the plots are drawn.** The app
+  built and wrote the result pages on the window's own thread, which froze
+  it for about 11 s after the default run's trials. They are now drawn in
+  the background and fill the last tenth of the progress bar. Each tab loads
+  its plot the first time it is shown, and keeps its view for the next run
+  instead of starting a new one. The CEP tab draws its runs with WebGL.
+  ([#16])
 
 ### Fixed
 
@@ -62,6 +69,7 @@ version may change the API.
 [#11]: https://github.com/jorgieo/ins_sim/issues/11
 [#12]: https://github.com/jorgieo/ins_sim/issues/12
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
+[#16]: https://github.com/jorgieo/ins_sim/issues/16
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
 [#36]: https://github.com/jorgieo/ins_sim/issues/36
 [#41]: https://github.com/jorgieo/ins_sim/issues/41

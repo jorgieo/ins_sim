@@ -124,9 +124,12 @@ the trials; it takes a few seconds.
 ## Running
 
 **Run Simulation** starts the run in the background, so the window stays
-responsive. The controls are disabled until it finishes, and the button
-becomes **Cancel**: click it, or press Esc, to stop the run after the
-current trial. If at least two trials finished, the app asks whether to
+responsive. The trials fill the first 90% of the progress bar, and drawing
+the plots fills the rest, also in the background. Each result tab loads its
+plot the first time you open it. The controls are disabled until the run
+finishes, and the button becomes **Cancel**: click it, or press Esc, to stop
+the run after the current trial. Cancelling while the plots are drawn
+stops the run without results. If at least two trials finished, the app asks whether to
 show their results; otherwise, or if you decline, the previous results
 stay on screen. Closing the window during a run asks whether to stop it first.
 **Clear results** removes the result tabs, empties the log and resets the

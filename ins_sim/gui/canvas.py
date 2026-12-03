@@ -1,11 +1,13 @@
 """Tabbed plotly visualization panel for simulation results.
 
-VisualizationPanel is a QTabWidget that renders one interactive plotly
+VisualizationPanel is a QTabWidget that shows one interactive plotly
 page (hover, zoom, pan, modebar) per selected visualization, from the
-SimulationResult a SimulationWorker emits. Figures are built by the
-Qt-free ins_sim.gui.figures module, written as HTML into a per-session
-temp directory (plotly.js copied there once), and displayed in
-QWebEngineView pages. The directory is deleted when the app quits, and
+SimulationResult a SimulationWorker emits. The worker builds the pages
+off the GUI thread (ins_sim.gui.pages) into a ``run-*`` folder of a
+per-session temp directory, which a localhost server serves to the
+QWebEngineView of each tab. A tab creates its web view when it is first
+shown and keeps it for later runs, loading each run's page only when the
+tab is shown. The directory is deleted when the app quits, and
 directories left behind by earlier sessions (after a crash) are deleted
 when the panel is created; see ins_sim.gui.session_dir.
 
@@ -15,13 +17,13 @@ point imports this module (via main_window) before constructing the
 application object.
 """
 
+import shutil
+import tempfile
 import threading
-import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import numpy as np
 from PySide6.QtCore import QCoreApplication, Qt, QUrl
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -41,7 +43,7 @@ except ImportError as exc:   # pragma: no cover - no Qt WebEngine, or a
     QWebEngineView = None    # system library it needs is missing
     _WEBENGINE_ERROR = str(exc)
 
-from ins_sim.gui import figures
+from ins_sim.gui.pages import Page, Table, write_pages
 from ins_sim.gui.session_dir import SessionDir, remove_abandoned
 
 
@@ -67,22 +69,68 @@ def _centered_label(text: str) -> QLabel:
     return label
 
 
+class _Tab(QWidget):
+    """One result tab: a web view (created on first show) and an optional table.
+
+    The page to show is set with `set_page`; it loads when `load` is called,
+    which the panel does when the tab is shown.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.view = None
+        self.table: QTableWidget | None = None
+        self._pending: QUrl | None = None
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        if QWebEngineView is None:
+            layout.addWidget(_centered_label(
+                "Plots need Qt WebEngine, which failed to load:\n"
+                f"{_WEBENGINE_ERROR}\n\n"
+                "If this names a missing library, install the package that "
+                "provides it (see the download page). Otherwise reinstall "
+                "the full PySide6 package."))
+
+    def set_page(self, url: QUrl, table: Table | None) -> None:
+        """Sets the page to load next, and replaces the table."""
+        self._pending = url
+        if self.table is not None:
+            self.table.deleteLater()
+            self.table = None
+        if table is not None:
+            self.table = _table_widget(table)
+            self.layout().addWidget(self.table)
+
+    def load(self) -> None:
+        """Loads the pending page, creating the web view the first time."""
+        if self._pending is None or QWebEngineView is None:
+            return
+        if self.view is None:
+            self.view = QWebEngineView(self)
+            self.layout().insertWidget(0, self.view, stretch=1)
+        self.view.load(self._pending)
+        self._pending = None
+
+
 class VisualizationPanel(QTabWidget):
     """Holds one plotly web-view tab per selected visualization.
 
-    Call render(result) with a SimulationResult to (re)build the tabs;
-    only visualizations checked in result.config["visualizations"] are
-    generated. Shows a placeholder tab until the first render.
+    Call render(result) with a SimulationResult to show its pages; only
+    visualizations checked in result.config["visualizations"] get a tab.
+    Shows a placeholder tab until the first render.
     """
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._session: SessionDir | None = None
         self._server: ThreadingHTTPServer | None = None
+        self._tabs: dict[str, _Tab] = {}
+        self._run_dir: Path | None = None
         remove_abandoned()
         app = QCoreApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self.shutdown)
+        self.currentChanged.connect(self._load_current)
         self.show_placeholder()
 
     def shutdown(self) -> None:
@@ -98,6 +146,10 @@ class VisualizationPanel(QTabWidget):
             self._session.close()
             self._session = None
 
+    def pages_dir(self) -> Path:
+        """The session folder a worker writes each run's pages into."""
+        return self._ensure_html_dir()
+
     def show_placeholder(self) -> None:
         """Clears all tabs and shows the pre-run placeholder."""
         self._clear_pages()
@@ -105,57 +157,77 @@ class VisualizationPanel(QTabWidget):
                     "Results")
 
     def render(self, result) -> None:
-        """Rebuilds the tabs from a SimulationResult, honoring the checkboxes.
+        """Shows the pages of a SimulationResult, one tab each.
+
+        Tabs shown before keep their web view and load the new page when
+        they are next shown; the current tab loads it at once.
 
         Args:
-            result: SimulationResult from SimulationWorker; the
-                visualization selection rides in
-                result.config["visualizations"].
+            result: SimulationResult from SimulationWorker. When the worker
+                built no pages (``result.pages`` is None), they are built
+                here, on the GUI thread.
         """
-        builders = [
-            ("cep",             "CEP",             figures.figure_cep),
-            ("error_budget",    "Error Budget",    figures.figure_error_budget),
-            ("attitude_errors", "Attitude Errors", figures.figure_attitude),
-            ("velocity_errors", "Velocity Errors", figures.figure_velocity),
-            ("position_errors", "Position Errors", figures.figure_position),
-            ("trajectory_3d",   "3D Trajectory",   figures.figure_trajectory_3d),
-            ("map",             "Map",             figures.figure_map),
-        ]
-        self._clear_pages()
-        enabled = result.config.get("visualizations", {})
-        for slug, title, builder in builders:
-            if not enabled.get(slug, False):
-                continue
-            if slug == "error_budget" and getattr(result, "budget", None) is None:
-                continue
-            page = self._web_page(builder(result), f"{slug}.html")
-            table = {"cep": self._cep_table,
-                     "error_budget": self._budget_table}.get(slug, lambda _: None)(result)
-            if table is not None:
-                page.layout().addWidget(table) # pyright: ignore[reportOptionalMemberAccess]
-            self.addTab(page, title)
+        pages = result.pages if getattr(result, "pages", None) is not None \
+            else write_pages(result, self._new_run_dir())
+        previous_run = self._run_dir
+        self._run_dir = pages[0].path.parent if pages else None
+
+        self.blockSignals(True)          # load only the tab left current
+        while self.count():
+            page = self.widget(0)
+            self.removeTab(0)
+            if page not in self._tabs.values():
+                page.deleteLater()       # the placeholder
+        for page in pages:
+            tab = self._tabs.get(page.slug) or _Tab()
+            self._tabs[page.slug] = tab
+            tab.set_page(self._url(page), page.table)
+            self.addTab(tab, page.title)
+        for slug in set(self._tabs) - {page.slug for page in pages}:
+            self._tabs.pop(slug).deleteLater()
+        self.blockSignals(False)
+
+        if previous_run is not None and previous_run != self._run_dir:
+            shutil.rmtree(previous_run, ignore_errors=True)
         if self.count() == 0:
             self.show_placeholder()
+        else:
+            self._load_current()
 
     # ---- Tab plumbing ------------------------------------------------------
+
+    def _load_current(self, *_args) -> None:
+        tab = self.currentWidget()
+        if isinstance(tab, _Tab):
+            tab.load()
 
     def _clear_pages(self) -> None:
         """Removes and deletes all tab pages.
 
         QTabWidget.clear() only detaches pages; web views must be
-        deleted explicitly or their Chromium render processes leak
-        across re-renders.
+        deleted explicitly or their Chromium render processes leak.
         """
+        self.blockSignals(True)
         while self.count():
             page = self.widget(0)
             self.removeTab(0)
             page.deleteLater() # pyright: ignore[reportOptionalMemberAccess]
+        self.blockSignals(False)
+        self._tabs.clear()
 
     def _ensure_html_dir(self) -> Path:
         """Returns the per-session HTML output directory, creating it once."""
         if self._session is None:
             self._session = SessionDir()
         return self._session.path
+
+    def _new_run_dir(self) -> Path:
+        return Path(tempfile.mkdtemp(prefix="run-", dir=self._ensure_html_dir()))
+
+    def _url(self, page: Page) -> QUrl:
+        """The page's address on the local server."""
+        relative = page.path.relative_to(self._ensure_html_dir()).as_posix()
+        return QUrl(f"http://127.0.0.1:{self._server_port()}/{relative}")
 
     def _server_port(self) -> int:
         """Starts (once) a localhost HTTP server for the figure pages.
@@ -176,117 +248,21 @@ class VisualizationPanel(QTabWidget):
                              daemon=True).start()
         return self._server.server_address[1]
 
-    def _web_page(self, fig, filename: str) -> QWidget:
-        """Wraps a plotly figure in a QWebEngineView page widget.
 
-        The figure is written as HTML next to a shared plotly.js bundle
-        (include_plotlyjs="directory" copies it on first use), so pages
-        are small and work offline apart from map tiles.
-
-        Args:
-            fig: plotly.graph_objects.Figure to display.
-            filename: Output HTML file name inside the session dir.
-
-        Returns:
-            QWidget: Page containing the web view, or a fallback label
-                if QtWebEngine is unavailable.
-        """
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-
-        if QWebEngineView is None:
-            layout.addWidget(_centered_label(
-                "Plots need Qt WebEngine, which failed to load:\n"
-                f"{_WEBENGINE_ERROR}\n\n"
-                "If this names a missing library, install the package that "
-                "provides it (see the download page). Otherwise reinstall "
-                "the full PySide6 package."))
-            return page
-
-        path = self._ensure_html_dir() / filename
-        fig.write_html(str(path), include_plotlyjs="directory",
-                       config={"scrollZoom": True})
-        view = QWebEngineView(page)
-        view.load(QUrl(f"http://127.0.0.1:{self._server_port()}/{filename}"
-                       f"?v={time.monotonic_ns()}"))   # query busts the cache
-        layout.addWidget(view)
-        return page
-
-    # ---- CEP percentile table ---------------------------------------------
-
-    def _cep_table(self, result) -> QTableWidget | None:
-        """Ensemble percentiles at whole-hour marks, shown under the CEP plot.
-
-        One column per whole hour of flight; rows are the 50th (CEP) and
-        95th percentile of the runs' horizontal error at that instant.
-        Returns None when the flight is shorter than one hour.
-        """
-        truth = result.truth
-        horiz_err_nm = figures.horizontal_error_nm(result)
-        hours = range(1, int(truth.t[-1] // 3600.0) + 1)
-
-        budget = getattr(result, "budget", None)
-        labels = ["50th percentile (NM)", "95th percentile (NM)"]
-        if budget is not None:
-            labels.append("Predicted CEP (NM)")
-        table = QTableWidget(len(labels), len(hours))
-        if table.columnCount() == 0:
-            return None
-        table.setHorizontalHeaderLabels([str(h) for h in hours])
-        table.setVerticalHeaderLabels(labels)
-        for col, h in enumerate(hours):
-            idx = int(np.argmin(np.abs(truth.t - h * 3600.0)))
-            sample = horiz_err_nm[:, idx]
-            values = [np.percentile(sample, pct) for pct in (50, 95)]
-            if budget is not None:
-                k = int(np.argmin(np.abs(budget.total.t - h * 3600.0)))
-                values.append(budget.total.cep[k] / figures.NM)
-            for row, value in enumerate(values):
-                self._set_cell(table, row, col, f"{value:.2f}")
-        return self._fit_table(table)
-
-    def _budget_table(self, result) -> QTableWidget:
-        """Each source's predicted CEP on its own, and its share of the variance.
-
-        One column per whole hour of flight, or the end of the flight when it
-        is shorter than an hour; one row per error source, then the total.
-        """
-        budget = result.budget
-        t = budget.total.t
-        marks = [h * 3600.0 for h in range(1, int(t[-1] // 3600.0) + 1)] or [t[-1]]
-        cols = [int(np.argmin(np.abs(t - mark))) for mark in marks]
-        shares = figures.horizontal_shares(budget)
-        names = list(budget.by_source)
-        table = QTableWidget(len(names) + 1, len(cols))
-        table.setHorizontalHeaderLabels(
-            [f"{t[k] / 3600.0:g} h" if t[-1] >= 3600.0 else f"{t[k] / 60.0:.0f} min"
-             for k in cols])
-        table.setVerticalHeaderLabels(
-            [f"{name}: CEP alone (NM), share" for name in names]
-            + ["All sources: predicted CEP (NM)"])
-        for col, k in enumerate(cols):
-            for row, name in enumerate(names):
-                cep = budget.by_source[name].cep[k] / figures.NM
-                self._set_cell(table, row, col, f"{cep:.2f}  ({shares[row, k]:.0f}%)")
-            self._set_cell(table, len(names), col,
-                           f"{budget.total.cep[k] / figures.NM:.2f}")
-        return self._fit_table(table)
-
-    @staticmethod
-    def _set_cell(table: QTableWidget, row: int, col: int, text: str) -> None:
-        item = QTableWidgetItem(text)
-        item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-        table.setItem(row, col, item)
-
-    @staticmethod
-    def _fit_table(table: QTableWidget) -> QTableWidget:
-        """Makes a table read-only and exactly tall enough for its rows."""
-        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch)
-        table.setFixedHeight(
-            table.horizontalHeader().sizeHint().height()
-            + sum(table.rowHeight(r) for r in range(table.rowCount()))
-            + 2 * table.frameWidth())
-        return table
+def _table_widget(table: Table) -> QTableWidget:
+    """A read-only table exactly tall enough for its rows."""
+    widget = QTableWidget(len(table.rows), len(table.columns))
+    widget.setHorizontalHeaderLabels(table.columns)
+    widget.setVerticalHeaderLabels(table.rows)
+    for row, texts in enumerate(table.cells):
+        for col, text in enumerate(texts):
+            item = QTableWidgetItem(text)
+            item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            widget.setItem(row, col, item)
+    widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    widget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+    widget.setFixedHeight(
+        widget.horizontalHeader().sizeHint().height()
+        + sum(widget.rowHeight(r) for r in range(widget.rowCount()))
+        + 2 * widget.frameWidth())
+    return widget

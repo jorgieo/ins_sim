@@ -68,8 +68,9 @@ def _nan_join(rows):
         numpy.ndarray: Flat array of shape (N*(K+1),).
     """
     N, K = rows.shape
-    return np.concatenate(
-        [np.append(rows[i], np.nan) for i in range(N)])
+    joined = np.full((N, K + 1), np.nan)
+    joined[:, :K] = rows
+    return joined.ravel()
 
 
 def _bundle(x, ys):
@@ -93,26 +94,39 @@ def position_errors(result) -> np.ndarray:
                           truth.L_b, truth.lambda_b, truth.h_b)
 
 
-def horizontal_error_nm(result) -> np.ndarray:
-    """Per-run horizontal position error in NM, shape (n_trials, M)."""
-    return np.linalg.norm(position_errors(result)[:, :, :2], axis=2) / NM
+def horizontal_error_nm(result, delta_r_eb_n=None) -> np.ndarray:
+    """Per-run horizontal position error in NM, shape (n_trials, M).
+
+    Args:
+        result: The SimulationResult.
+        delta_r_eb_n: Its position errors, if already computed (see
+            `position_errors`).
+    """
+    if delta_r_eb_n is None:
+        delta_r_eb_n = position_errors(result)
+    return np.linalg.norm(delta_r_eb_n[:, :, :2], axis=2) / NM
 
 
 # =========================================================================
 # CEP
 # =========================================================================
 
-def figure_cep(result) -> go.Figure:
-    """Every run's horizontal error [NM] vs decimal hours, + CEP drift fit."""
+def figure_cep(result, horiz_err_nm=None) -> go.Figure:
+    """Every run's horizontal error [NM] vs decimal hours, + CEP drift fit.
+
+    The runs are drawn with WebGL (Scattergl): there can be 500k points.
+    Pass ``horiz_err_nm`` (from `horizontal_error_nm`) to reuse it.
+    """
     truth = result.truth
     t_hr = truth.t / 3600.0
-    horiz_err_nm = horizontal_error_nm(result)
+    if horiz_err_nm is None:
+        horiz_err_nm = horizontal_error_nm(result)
 
     fig = go.Figure()
 
     s = _trial_step(result.n_trials, len(t_hr))
     xb, yb = _bundle(t_hr[::s], horiz_err_nm[:, ::s])
-    fig.add_trace(go.Scatter(
+    fig.add_trace(go.Scattergl(
         x=xb, y=yb, mode="lines",
         line=dict(color=STEELBLUE_FAINT, width=1),
         name="Individual runs",
@@ -249,11 +263,16 @@ def figure_velocity(result) -> go.Figure:
         "m/s", _predicted(result, "sigma_delta_v_eb_n"))
 
 
-def figure_position(result) -> go.Figure:
-    """NED position errors with ±3σ bands [m]."""
+def figure_position(result, delta_r_eb_n=None) -> go.Figure:
+    """NED position errors with ±3σ bands [m].
+
+    Pass ``delta_r_eb_n`` (from `position_errors`) to reuse it.
+    """
     truth = result.truth
+    if delta_r_eb_n is None:
+        delta_r_eb_n = position_errors(result)
     return _bands_figure(
-        truth.t / 60.0, position_errors(result),
+        truth.t / 60.0, delta_r_eb_n,
         [(0, "North position error"), (1, "East position error"),
          (2, "Down position error")],
         "m", _predicted(result, "sigma_delta_r_eb_n"))
@@ -277,16 +296,18 @@ def horizontal_shares(budget) -> np.ndarray:
         return np.where(total > 0, 100.0 * parts / np.where(total > 0, total, 1.0), 0.0)
 
 
-def figure_error_budget(result) -> go.Figure:
+def figure_error_budget(result, shares=None) -> go.Figure:
     """Each error source's share of the predicted horizontal position variance over time.
 
     The covariance analysis is linear, so the sources' variances add up to
-    the total; the stacked areas always fill 100%.
+    the total; the stacked areas always fill 100%. Pass ``shares`` (from
+    `horizontal_shares`) to reuse them.
     """
     budget = result.budget
     t_min = budget.total.t / 60.0
     s = _line_step(len(t_min))
-    shares = horizontal_shares(budget)
+    if shares is None:
+        shares = horizontal_shares(budget)
     fig = go.Figure()
     for name, color, share in zip(ERROR_SOURCES, SOURCE_COLORS, shares):
         fig.add_trace(go.Scatter(
@@ -405,11 +426,12 @@ def figure_trajectory_3d(result) -> go.Figure:
 # Ground-track map
 # =========================================================================
 
-def figure_map(result) -> go.Figure:
+def figure_map(result, horiz_err_nm=None) -> go.Figure:
     """Interactive ground-track map: all trials, 95th-pct envelope, truth.
 
     MapLibre-based Scattermap on OpenStreetMap raster tiles (needs
-    network for the basemap; overlays render regardless).
+    network for the basemap; overlays render regardless). Pass
+    ``horiz_err_nm`` (from `horizontal_error_nm`) to reuse it.
     """
     truth = result.truth
     P = truth.r_lb_l
@@ -418,7 +440,9 @@ def figure_map(result) -> go.Figure:
     lon_deg = np.rad2deg(truth.lambda_b)
     t_min = truth.t / 60.0
 
-    horiz_err = np.linalg.norm(position_errors(result)[:, :, :2], axis=2)
+    if horiz_err_nm is None:
+        horiz_err_nm = horizontal_error_nm(result)
+    horiz_err = horiz_err_nm * NM
     p95_horiz = np.percentile(horiz_err, 95, axis=0)
 
     # Perpendicular envelope in geographic space: track gradient ->

@@ -179,6 +179,18 @@ def test_cep_figure_draws_the_predicted_cep_with_a_budget():
     assert any(t.name == "Predicted CEP (covariance)" for t in fig.data)
 
 
+def test_nan_join_puts_a_nan_after_each_row():
+    rows = np.arange(6.0).reshape(2, 3)
+    expected = np.concatenate([np.append(row, np.nan) for row in rows])
+    np.testing.assert_array_equal(figures._nan_join(rows), expected)
+
+
+def test_cep_runs_are_drawn_with_webgl():
+    fig = figures.figure_cep(_synthetic_result())
+    assert isinstance(fig.data[0], go.Scattergl)
+    assert fig.data[0].name == "Individual runs"
+
+
 def test_error_budget_shares_fill_one_hundred_percent():
     result = _with_budget(_synthetic_result())
     shares = figures.horizontal_shares(result.budget)
