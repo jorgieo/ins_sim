@@ -20,7 +20,7 @@ from PySide6.QtCore import QObject, Signal
 from ins_sim.config import default_imu_spec_path
 from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
-from ins_sim.gui.pages import Page, write_pages
+from ins_sim.gui.pages import Page, selected_pages, write_pages
 from ins_sim.evaluation.monte_carlo import (choose_n_workers, lower_process_priority,
                                            percentile_envelope, run_monte_carlo)
 from ins_sim.navigation.strapdown import PRECISION_WITHOUT_OVERSAMPLING
@@ -261,10 +261,14 @@ class SimulationWorker(QObject):
     def _write_pages(self, result: SimulationResult, delta_r_eb_n) -> list[Page]:
         """Builds the result pages into a new folder inside the pages folder.
 
+        Creates no folder when no page is selected.
+
         Raises:
             SimulationCancelled: When cancelled between two pages; the
                 folder is then deleted.
         """
+        if not selected_pages(result):
+            return []
         self.log_message.emit("Drawing the plots...")
         directory = Path(tempfile.mkdtemp(prefix="run-", dir=self._pages_dir))
 

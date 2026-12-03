@@ -105,3 +105,29 @@ def test_pages_build_off_the_gui_thread_and_tabs_reuse_their_views():
     assert second["views"][-1] == report["after_select"]["views"][-1]
     assert second["run_dir"] != first["run_dir"] and second["run_dir_exists"]
     assert report["first_dir_exists"] is False
+
+
+def test_worker_creates_no_run_folder_when_no_page_is_selected(tmp_path):
+    from ins_sim.config import default_imu_spec_path, default_trajectory_path
+    from ins_sim.gui.pages import PAGES
+    from ins_sim.gui.workers import SimulationWorker
+
+    def run(**visualizations):
+        config = {"trajectory_path": str(default_trajectory_path()),
+                  "imu_spec_path": str(default_imu_spec_path()),
+                  "n_iterations": 2, "dt_s": 5.0, "baro_aiding": True,
+                  "visualizations": {slug: False for slug, _ in PAGES} | visualizations}
+        worker = SimulationWorker(config, pages_dir=tmp_path)
+        results, errors = [], []
+        worker.simulation_finished.connect(results.append)
+        worker.error_occurred.connect(errors.append)
+        worker.run()
+        assert errors == []
+        return results[0]
+
+    assert run().pages == []
+    assert list(tmp_path.iterdir()) == []
+
+    pages = run(cep=True).pages
+    assert [p.slug for p in pages] == ["cep"]
+    assert [d.name.startswith("run-") for d in tmp_path.iterdir() if d.is_dir()] == [True]

@@ -43,7 +43,7 @@ except ImportError as exc:   # pragma: no cover - no Qt WebEngine, or a
     QWebEngineView = None    # system library it needs is missing
     _WEBENGINE_ERROR = str(exc)
 
-from ins_sim.gui.pages import Page, Table, write_pages
+from ins_sim.gui.pages import Page, Table, selected_pages, write_pages
 from ins_sim.gui.session_dir import SessionDir, remove_abandoned
 
 
@@ -167,8 +167,10 @@ class VisualizationPanel(QTabWidget):
                 built no pages (``result.pages`` is None), they are built
                 here, on the GUI thread.
         """
-        pages = result.pages if getattr(result, "pages", None) is not None \
-            else write_pages(result, self._new_run_dir())
+        pages = getattr(result, "pages", None)
+        if pages is None:                # no folder unless a page is selected
+            pages = (write_pages(result, self._new_run_dir())
+                     if selected_pages(result) else [])
         previous_run = self._run_dir
         self._run_dir = pages[0].path.parent if pages else None
 
