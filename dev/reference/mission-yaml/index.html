@@ -2492,9 +2492,14 @@ Give the final speed either in knots or as a Mach number.</p>
 </tbody>
 </table>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
-<p>A mistake in the file stops the run with a message that names it. The
+<p>The file is checked before it is used, against the rules on this page:
+the required sections and keys, numbers where numbers belong, the phase
+types and their order, <code>pitch_deg</code> not 0 in a <code>climb</code>, a whole number of
+loiter <code>n_turns</code> above 0, and <code>direction</code> <code>right</code> or <code>left</code>. A mistake
+stops the run with a message that names the file, the line and the
+problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>
-guide lists the common ones.</p>
+guide lists the common messages.</p>
 <h2 id="the-packaged-mission">The packaged mission<a class="headerlink" href="#the-packaged-mission" title="Permanent link">&para;</a></h2>
 <p>The app's default mission, <code>bqn_departure.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BQN Rafael Hernandez Departure</span>

@@ -2266,39 +2266,54 @@ explains how the flown plan becomes the truth and the perfect <abbr title="Inert
 <p>A mission that does not appear in the <strong>Trajectory</strong> list either has a
 <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> syntax error (often a tab, or a missing colon or dash) or has no
 <code>phases</code> section. <strong>Browse…</strong> says so when you pick it.</p>
-<p>A mission that appears but has a mistake stops the run with a
-<em>Simulation failed</em> message:</p>
+<p>A mission that appears but has a mistake doesn't run. <strong>Run Simulation</strong>
+checks the file first and shows the problem in a red bar above the
+results, starting with the file name and, where it can, the line. A
+script or <code>main.py</code> raises the same message as a <code>ConfigError</code>, a kind of
+<code>ValueError</code>. The common ones:</p>
 <table>
 <thead>
 <tr>
-<th>Message</th>
+<th>Message, after <code>mission.yaml, line N:</code></th>
 <th>Cause</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>ValueError: The first phase must be a 'ground_roll'...</code></td>
+<td><code>phase 3 (climb) has no `speed_kt`</code></td>
+<td>A phase lacks a required key, here <code>speed_kt</code>. When the phase has a key spelt nearly the same, such as <code>speed_kts</code>, the message asks whether that is a misspelling. The <a href="../../reference/mission-yaml/">reference</a> lists each phase's keys.</td>
+</tr>
+<tr>
+<td><code>phase 1 (ground_roll): `run_length_m` must be a number, not 'long'</code></td>
+<td>Text, or <code>true</code>/<code>false</code>, where a number belongs.</td>
+</tr>
+<tr>
+<td><code>the first phase must be a 'ground_roll'...</code></td>
 <td>The first phase is something else, or the phases are out of order.</td>
 </tr>
 <tr>
-<td><code>ValueError: Only the first phase can be a 'ground_roll'</code></td>
+<td><code>phase 5: only the first phase can be a 'ground_roll'</code></td>
 <td>A second <code>ground_roll</code>: there is only one take-off run.</td>
 </tr>
 <tr>
-<td><code>ValueError: Unknown phase type: 'clmb'</code></td>
+<td><code>phase 3 has an unknown type 'clmb'...</code></td>
 <td>A misspelt phase type.</td>
 </tr>
 <tr>
-<td><code>KeyError: 'speed_kt'</code></td>
-<td>A phase lacks a required key, here <code>speed_kt</code>. The <a href="../../reference/mission-yaml/">reference</a> lists each phase's keys.</td>
-</tr>
-<tr>
-<td><code>ValueError: speed_end_mach needs an earlier 'climb' or 'waypoint' phase...</code></td>
+<td><code>phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...</code></td>
 <td>A Mach <code>speed_ramp</code> before any phase has set the altitude.</td>
 </tr>
 <tr>
-<td><code>KeyError: 'simulation_time'</code></td>
-<td>The <code>simulation_time</code> section is missing.</td>
+<td><code>phase 3 (climb): `pitch_deg` must not be 0</code></td>
+<td>A climb needs a flight-path angle.</td>
+</tr>
+<tr>
+<td><code>YAML syntax error: ...</code></td>
+<td>The file isn't valid <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> at that line: often a tab, or a missing colon or dash.</td>
+</tr>
+<tr>
+<td><code>no `simulation_time:` section found</code></td>
+<td>The section is missing (no line number).</td>
 </tr>
 </tbody>
 </table>

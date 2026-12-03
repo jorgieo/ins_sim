@@ -3059,13 +3059,16 @@ positionally as <code>truth, v_sprint, R_turn = build_trajectory(...)</code>.</p
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><span title="ValueError">ValueError</span></code>
+              <code>ConfigError</code>
             –
           <div class="doc-md-description">
-            <p>If the first phase is not a <code>ground_roll</code> or a later
-phase is one, if a phase has an unrecognized <code>type</code>, or if a
-<code>speed_end_mach</code> speed_ramp phase comes before any <code>climb</code> or
-<code>waypoint</code> phase has set the altitude.</p>
+            <p>A ValueError naming the file and line, if the file
+can't be read or breaks a rule of the mission reference: for
+example a missing key, a first phase that is not a
+<code>ground_roll</code> or a later phase that is one, an unrecognized
+phase <code>type</code>, or a <code>speed_end_mach</code> speed_ramp phase before any
+<code>climb</code> or <code>waypoint</code> phase has set the altitude. See
+<code>ins_sim.config.checks.read_mission</code>.</p>
           </div>
         </li>
     </ul>
@@ -3311,15 +3314,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="normal">946</span>
 <span class="normal">947</span>
 <span class="normal">948</span>
-<span class="normal">949</span>
-<span class="normal">950</span>
-<span class="normal">951</span>
-<span class="normal">952</span>
-<span class="normal">953</span>
-<span class="normal">954</span>
-<span class="normal">955</span>
-<span class="normal">956</span>
-<span class="normal">957</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">949</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
 
@@ -3342,10 +3337,13 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="sd">            positionally as ``truth, v_sprint, R_turn = build_trajectory(...)``.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ValueError: If the first phase is not a `ground_roll` or a later</span>
-<span class="sd">            phase is one, if a phase has an unrecognized `type`, or if a</span>
-<span class="sd">            `speed_end_mach` speed_ramp phase comes before any `climb` or</span>
-<span class="sd">            `waypoint` phase has set the altitude.</span>
+<span class="sd">        ConfigError: A ValueError naming the file and line, if the file</span>
+<span class="sd">            can't be read or breaks a rule of the mission reference: for</span>
+<span class="sd">            example a missing key, a first phase that is not a</span>
+<span class="sd">            `ground_roll` or a later phase that is one, an unrecognized</span>
+<span class="sd">            phase `type`, or a `speed_end_mach` speed_ramp phase before any</span>
+<span class="sd">            `climb` or `waypoint` phase has set the altitude. See</span>
+<span class="sd">            `ins_sim.config.checks.read_mission`.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        The packaged mission at coarse 5 s steps (each phase is sampled on</span>
@@ -3357,8 +3355,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="sd">        &gt;&gt;&gt; round(float(truth.t[-1]) / 60)          # minutes of flight</span>
 <span class="sd">        79</span>
 <span class="sd">    """</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
-        <span class="n">cfg</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">fh</span><span class="p">)</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">read_mission</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
 
     <span class="n">FT</span> <span class="o">=</span> <span class="mf">0.3048</span>
     <span class="n">KT</span> <span class="o">=</span> <span class="mf">0.514444</span>
@@ -3369,14 +3366,9 @@ whole steps, so coarse sampling shortens it slightly):</p>
     <span class="n">sim</span>    <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"simulation_time"</span><span class="p">]</span>
     <span class="n">phases</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span>
 
-    <span class="c1"># Every mission starts from rest on the runway at the departure point,</span>
-    <span class="c1"># and only a ground roll starts from rest.</span>
-    <span class="n">phase_types</span> <span class="o">=</span> <span class="p">[</span><span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">phases</span><span class="p">]</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">phase_types</span> <span class="ow">or</span> <span class="n">phase_types</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"ground_roll"</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The first phase must be a 'ground_roll': a mission "</span>
-                         <span class="s2">"starts from rest at the departure point"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="s2">"ground_roll"</span> <span class="ow">in</span> <span class="n">phase_types</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Only the first phase can be a 'ground_roll'"</span><span class="p">)</span>
+    <span class="c1"># read_mission has checked the file: every mission starts from rest on</span>
+    <span class="c1"># the runway at the departure point (only the first phase is a ground</span>
+    <span class="c1"># roll), each phase has its keys, and a Mach speed follows an altitude.</span>
 
     <span class="n">lat0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">])</span>
     <span class="n">lon0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"lon_deg"</span><span class="p">])</span>
@@ -3503,11 +3495,6 @@ whole steps, so coarse sampling shortens it slightly):</p>
         <span class="k">elif</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"speed_ramp"</span><span class="p">:</span>
             <span class="n">v_start</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span>
             <span class="k">if</span> <span class="s2">"speed_end_mach"</span> <span class="ow">in</span> <span class="n">phase</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">ALT_CRUISE</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                        <span class="s2">"speed_end_mach needs an earlier 'climb' or "</span>
-                        <span class="s2">"'waypoint' phase to set the altitude that fixes "</span>
-                        <span class="s2">"the speed of sound"</span><span class="p">)</span>
                 <span class="n">v_end_val</span> <span class="o">=</span> <span class="n">_isa_speed</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"speed_end_mach"</span><span class="p">]),</span> <span class="n">ALT_CRUISE</span><span class="p">)</span>
                 <span class="n">v_sprint</span> <span class="o">=</span> <span class="n">v_end_val</span>
             <span class="k">else</span><span class="p">:</span>

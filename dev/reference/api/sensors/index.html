@@ -2794,6 +2794,20 @@ barometer is ideal.</p>
     </ul>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>ConfigError</code>
+            –
+          <div class="doc-md-description">
+            <p>A ValueError naming the file and line, if the file
+can't be read or breaks a rule of the <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>-spec reference; see
+<code>ins_sim.config.checks.read_imu_spec</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_imu_spec_path</span>
@@ -2850,7 +2864,11 @@ barometer is ideal.</p>
 <span class="normal">195</span>
 <span class="normal">196</span>
 <span class="normal">197</span>
-<span class="normal">198</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_imu_spec</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IMUSpec</span><span class="p">:</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_imu_spec</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IMUSpec</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Loads an IMUSpec from a YAML file expressed in datasheet units.</span>
 
 <span class="sd">    Args:</span>
@@ -2862,6 +2880,11 @@ barometer is ideal.</p>
 <span class="sd">    Returns:</span>
 <span class="sd">        IMUSpec: Equivalent error-parameter set converted to SI units.</span>
 
+<span class="sd">    Raises:</span>
+<span class="sd">        ConfigError: A ValueError naming the file and line, if the file</span>
+<span class="sd">            can't be read or breaks a rule of the IMU-spec reference; see</span>
+<span class="sd">            `ins_sim.config.checks.read_imu_spec`.</span>
+
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import numpy as np</span>
 <span class="sd">        &gt;&gt;&gt; from ins_sim.config import default_imu_spec_path</span>
@@ -2870,11 +2893,10 @@ barometer is ideal.</p>
 <span class="sd">        &gt;&gt;&gt; round(float(np.rad2deg(spec.gyro_arw) * 60), 4)   # back to °/√h</span>
 <span class="sd">        0.002</span>
 <span class="sd">    """</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
-        <span class="n">cfg</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">fh</span><span class="p">)</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">read_imu_spec</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">)</span>
     <span class="n">g</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"gyro"</span><span class="p">]</span>
     <span class="n">a</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"accel"</span><span class="p">]</span>
-    <span class="n">al</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"alignment"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">al</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"alignment"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>    <span class="c1"># an empty section: no alignment error</span>
     <span class="n">baro</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"baro"</span><span class="p">)</span>
     <span class="c1"># --8&lt;-- [start:datasheet_units]</span>
     <span class="n">DEG_HR</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span> <span class="o">/</span> <span class="mi">3600</span>
@@ -2978,11 +3000,7 @@ align_heading_std).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/sensors/imu.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">228</span>
 <span class="normal">229</span>
 <span class="normal">230</span>
 <span class="normal">231</span>
@@ -3007,7 +3025,11 @@ align_heading_std).</p>
 <span class="normal">250</span>
 <span class="normal">251</span>
 <span class="normal">252</span>
-<span class="normal">253</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">draw_initial_misalignment</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">draw_initial_misalignment</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
                               <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Draws a per-run initial-alignment attitude error delta_psi_nb^n.</span>
 
@@ -3145,11 +3167,7 @@ accelerometer outputs, each shape (M, 3).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/sensors/imu.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">317</span>
-<span class="normal">318</span>
-<span class="normal">319</span>
-<span class="normal">320</span>
-<span class="normal">321</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">321</span>
 <span class="normal">322</span>
 <span class="normal">323</span>
 <span class="normal">324</span>
@@ -3197,7 +3215,11 @@ accelerometer outputs, each shape (M, 3).</p>
 <span class="normal">366</span>
 <span class="normal">367</span>
 <span class="normal">368</span>
-<span class="normal">369</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">generate_imu_samples</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">generate_imu_samples</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
                          <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IMUSamples</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Generates noisy IMU samples from a truth trajectory and an error spec.</span>
 

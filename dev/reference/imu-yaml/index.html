@@ -2315,8 +2315,10 @@ or <code>None</code> when the file has no <code>baro</code> block.</p>
 <li>Every value must be 0 or more. Set a value to 0 to remove that error.</li>
 <li><code>bias_tau_s</code> must be above 0, even when its bias instability is 0, and
   so must <code>drift_tau_s</code> when it is given.</li>
-<li>A missing required key stops the run with a message naming it, such as
-  <code>KeyError: 'bias_tau_s'</code>.</li>
+<li>The file is checked before it is used. A missing required key, a value
+  that isn't a number or breaks these rules stops the run with a message
+  naming the file, the line and the key, such as
+  <code>imu.yaml, line 9: `gyro`: `bias_tau_s` must be above 0, not 0</code>.</li>
 </ul>
 <h2 id="the-packaged-spec">The packaged spec<a class="headerlink" href="#the-packaged-spec" title="Permanent link">&para;</a></h2>
 <p>The app's default <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec, <code>imu_spec.yaml</code>, a navigation-grade unit:</p>

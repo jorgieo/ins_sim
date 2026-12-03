@@ -2349,6 +2349,18 @@ version may change the API.</p>
   the Advanced section as soon as the settings match it, even with the
   section collapsed, and its <strong>Use ×10</strong> button turns oversampling on.
   (<a href="https://github.com/jorgieo/ins_sim/issues/36">#36</a>)</li>
+<li><strong>Mistakes in a mission or <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec name the file and line.</strong>
+  <strong>Run Simulation</strong> checks both files before the run, against the rules
+  of their references, and a problem shows in a red bar above the results
+  instead of a <em>Simulation failed</em> box, for example
+  <code>bqn_copy.yaml, line 23: phase 3 (climb) has no `speed_kt` (is `speed_kts` a misspelling of it?)</code>.
+  A run that fails for another reason uses the same bar. The rules that
+  were documented but not checked are now enforced: values 0 or more and
+  correlation times above 0 in an <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec, <code>pitch_deg</code> not 0 in a climb,
+  a whole number of loiter turns and a <code>right</code> or <code>left</code> direction. In
+  Python, <code>build_trajectory</code> and <code>load_imu_spec</code> raise the same messages
+  as a <code>ConfigError</code>, a <code>ValueError</code>, instead of a bare <code>KeyError</code>; the
+  checks are in the new <code>ins_sim.config.checks</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/23">#23</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
