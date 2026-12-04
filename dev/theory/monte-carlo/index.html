@@ -2383,8 +2383,7 @@ and the time in hours:</p>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">cep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">horiz_err_nm</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 <span class="n">mask</span> <span class="o">=</span> <span class="n">t_hr</span> <span class="o">&lt;=</span> <span class="mf">1.0</span>
-<span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
-    <span class="n">coeffs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">t_hr</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="n">cep</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">coeffs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">t_hr</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="n">cep</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="k">else</span> <span class="kc">None</span>
 </code></pre></div>
 </div>
 </div>
@@ -2467,7 +2466,7 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 <abbr title="Nautic
 <tr>
 <td>Bands and <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr></td>
 <td><span class="arithmatex">\(\bar x \pm 3s\)</span>, <span class="arithmatex">\(\mathrm{CEP}(t)\)</span></td>
-<td><code>_bands_figure</code> and <code>figure_cep</code> in <code>ins_sim/gui/figures.py</code></td>
+<td><code>_bands_figure</code>, <code>cep_fit</code> and <code>figure_cep</code> in <code>ins_sim/gui/figures.py</code></td>
 </tr>
 </tbody>
 </table>

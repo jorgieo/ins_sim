@@ -2111,6 +2111,44 @@ fails, a red bar above the results names the problem, with the file and
 line where there is one, and the log repeats it; close the bar with its
 <strong>✕</strong>. See <a href="missions/#when-a-mission-fails-to-load">Writing a mission</a>
 for the common mistakes.</p>
+<p>A row of cards above the tabs gives the run's headline numbers:</p>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> at 1 h</td>
+<td>The Monte Carlo <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> (50th percentile of the horizontal error) at 1 h, and the covariance analysis's predicted <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> beneath it</td>
+</tr>
+<tr>
+<td><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> at the end</td>
+<td>The same two at the end of the flight, and the flight time</td>
+</tr>
+<tr>
+<td><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> drift</td>
+<td>The slope of the dashed line on the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> plot: a straight-line fit to the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> over the first hour</td>
+</tr>
+<tr>
+<td>95% error at the end</td>
+<td>The 95th-percentile 3-D position error at the end, in <abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr> and in metres, as in the log</td>
+</tr>
+<tr>
+<td>Largest error source</td>
+<td>The source with the largest share of the predicted horizontal error at the end, as in the Error Budget table</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>The trials completed, the mechanization, the vertical channel and the run time</td>
+</tr>
+</tbody>
+</table>
+<p>The numbers match the tables under the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> and Error Budget tabs. A
+flight shorter than an hour has no value at 1 h and no drift. Before a
+run, and after <strong>Clear results</strong>, the cards show dashes.</p>
 <p>Every run uses the same random seed, 42, so the same files and settings
 always give the same results. On the same mission and time step, changing
 the <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec changes the results only through that change: see
