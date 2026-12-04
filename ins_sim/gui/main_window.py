@@ -31,6 +31,7 @@ from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission
 from ins_sim.gui.canvas import VisualizationPanel
 from ins_sim.gui.export import export_run
 from ins_sim.gui.paths import imu_specs_dir, trajectories_dir
+from ins_sim.gui.summary import summary_cards
 from ins_sim.gui.widgets import (
     AdvancedOptions,
     DEFAULT_IMU_SPEC_NAME,
@@ -38,6 +39,7 @@ from ins_sim.gui.widgets import (
     DtSpinBox,
     IterationsSpinBox,
     MessageBar,
+    SummaryCards,
     VisualizationOptions,
     YamlFileSelector,
     is_imu_spec_yaml,
@@ -161,7 +163,9 @@ class MainWindow(QMainWindow):
         self.message_bar = MessageBar()
         self.visualization_panel = VisualizationPanel()
         results_area = QVBoxLayout()
+        self.summary_cards = SummaryCards()
         results_area.addWidget(self.message_bar)
+        results_area.addWidget(self.summary_cards)
         results_area.addWidget(self.visualization_panel, stretch=1)
 
         central = QWidget()
@@ -302,6 +306,7 @@ class MainWindow(QMainWindow):
         if self._closing:
             return
         self.last_result = result
+        self.summary_cards.show_cards(result.summary or summary_cards(result))
         self.visualization_panel.render(result)
 
     # ---- Export -------------------------------------------------------------
@@ -464,6 +469,7 @@ class MainWindow(QMainWindow):
         self.last_result = None
         self._update_export_action()
         self.message_bar.clear()
+        self.summary_cards.clear()
         self.visualization_panel.show_placeholder()
         self.log_view.clear()
         self._set_progress(0)

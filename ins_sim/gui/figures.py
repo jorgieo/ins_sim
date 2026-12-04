@@ -111,6 +111,29 @@ def horizontal_error_nm(result, delta_r_eb_n=None) -> np.ndarray:
 # CEP
 # =========================================================================
 
+def cep_fit(t_hr, horiz_err_nm):
+    """The ensemble CEP over time, and its linear drift fit over the first hour.
+
+    The CEP is the pointwise 50th percentile of the runs' horizontal error.
+    The CEP plot draws the fit, and the summary cards show its slope.
+
+    Args:
+        t_hr: Sample times [h], shape (M,).
+        horiz_err_nm: The runs' horizontal errors [NM], shape (n_trials, M).
+
+    Returns:
+        tuple: The CEP [NM], shape (M,), and the fit's ``(slope [NM/h],
+            intercept [NM])``, or None when the first hour has fewer than
+            two samples.
+    """
+    # --8<-- [start:cep]
+    cep = np.percentile(horiz_err_nm, 50, axis=0)
+    mask = t_hr <= 1.0
+    coeffs = np.polyfit(t_hr[mask], cep[mask], 1) if mask.sum() >= 2 else None
+    # --8<-- [end:cep]
+    return cep, coeffs
+
+
 def figure_cep(result, horiz_err_nm=None) -> go.Figure:
     """Every run's horizontal error [NM] vs decimal hours, + CEP drift fit.
 
@@ -133,14 +156,8 @@ def figure_cep(result, horiz_err_nm=None) -> go.Figure:
         hovertemplate="t = %{x:.2f} hr<br>error = %{y:.2f} NM<extra></extra>",
     ))
 
-    # Drift-rate fit to the ensemble CEP (pointwise 50th percentile across
-    # trials) over the first hour; the CEP itself is tabulated separately.
-    # --8<-- [start:cep]
-    cep = np.percentile(horiz_err_nm, 50, axis=0)
-    mask = t_hr <= 1.0
-    if mask.sum() >= 2:
-        coeffs = np.polyfit(t_hr[mask], cep[mask], 1)
-    # --8<-- [end:cep]
+    _, coeffs = cep_fit(t_hr, horiz_err_nm)
+    if coeffs is not None:
         x_fit = np.array([t_hr[0], t_hr[-1]])
         fig.add_trace(go.Scatter(
             x=x_fit, y=np.polyval(coeffs, x_fit), mode="lines",

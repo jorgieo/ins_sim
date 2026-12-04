@@ -260,7 +260,7 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 nmi/h (see
 | The trials | One trial per stream | [`run_monte_carlo`][ins_sim.evaluation.monte_carlo.run_monte_carlo], [`MonteCarloResult`][ins_sim.evaluation.monte_carlo.MonteCarloResult] |
 | Errors | \(\delta\psivec{nb}{n}\), \(\delta\vvec{eb}{n}\), \(\delta\rvec{eb}{n}\) | [`attitude_error`][ins_sim.evaluation.errors.attitude_error], [`velocity_error`][ins_sim.evaluation.errors.velocity_error], [`position_error`][ins_sim.evaluation.errors.position_error] |
 | Percentile envelope | \(r_{95}(t)\) | [`percentile_envelope`][ins_sim.evaluation.monte_carlo.percentile_envelope] |
-| Bands and CEP | \(\bar x \pm 3s\), \(\mathrm{CEP}(t)\) | `_bands_figure` and `figure_cep` in `ins_sim/gui/figures.py` |
+| Bands and CEP | \(\bar x \pm 3s\), \(\mathrm{CEP}(t)\) | `_bands_figure`, `cep_fit` and `figure_cep` in `ins_sim/gui/figures.py` |
 
 This example runs 25 trials of a short flight and summarizes them the way
 the GUI does: mean and 3σ for each axis, the CEP and the 95th percentile.

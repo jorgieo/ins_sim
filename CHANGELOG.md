@@ -45,6 +45,10 @@ version may change the API.
   error budget in `results.npz`, the CEP and Error Budget tables as
   `summary.csv` and `budget.csv`, the settings, seed and version in
   `config.json`, and the result pages under `plots/`. ([#22])
+- **Summary cards above the result tabs** give the run's headline
+  numbers: the CEP at 1 h and at the end (with the predicted CEP beneath
+  each), the CEP drift, the 95% error at the end, the largest error source,
+  and the trials, settings and run time. ([#20])
 
 ### Changed
 
@@ -88,6 +92,7 @@ version may change the API.
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
 [#16]: https://github.com/jorgieo/ins_sim/issues/16
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
+[#20]: https://github.com/jorgieo/ins_sim/issues/20
 [#22]: https://github.com/jorgieo/ins_sim/issues/22
 [#23]: https://github.com/jorgieo/ins_sim/issues/23
 [#36]: https://github.com/jorgieo/ins_sim/issues/36

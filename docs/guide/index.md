@@ -144,6 +144,21 @@ line where there is one, and the log repeats it; close the bar with its
 **✕**. See [Writing a mission](missions.md#when-a-mission-fails-to-load)
 for the common mistakes.
 
+A row of cards above the tabs gives the run's headline numbers:
+
+| Card | Shows |
+| ---- | ----- |
+| CEP at 1 h | The Monte Carlo CEP (50th percentile of the horizontal error) at 1 h, and the covariance analysis's predicted CEP beneath it |
+| CEP at the end | The same two at the end of the flight, and the flight time |
+| CEP drift | The slope of the dashed line on the CEP plot: a straight-line fit to the CEP over the first hour |
+| 95% error at the end | The 95th-percentile 3-D position error at the end, in NM and in metres, as in the log |
+| Largest error source | The source with the largest share of the predicted horizontal error at the end, as in the Error Budget table |
+| Run | The trials completed, the mechanization, the vertical channel and the run time |
+
+The numbers match the tables under the CEP and Error Budget tabs. A
+flight shorter than an hour has no value at 1 h and no drift. Before a
+run, and after **Clear results**, the cards show dashes.
+
 Every run uses the same random seed, 42, so the same files and settings
 always give the same results. On the same mission and time step, changing
 the IMU spec changes the results only through that change: see

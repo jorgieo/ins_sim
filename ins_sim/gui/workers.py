@@ -21,7 +21,9 @@ from ins_sim.config import default_imu_spec_path
 from ins_sim.config.checks import ConfigError
 from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
+from ins_sim.gui.figures import horizontal_error_nm
 from ins_sim.gui.pages import Page, selected_pages, write_pages
+from ins_sim.gui.summary import Card, summary_cards
 from ins_sim.evaluation.monte_carlo import (choose_n_workers, lower_process_priority,
                                            percentile_envelope, run_monte_carlo)
 from ins_sim.navigation.strapdown import PRECISION_WITHOUT_OVERSAMPLING
@@ -53,6 +55,7 @@ class SimulationResult:
     budget: object = None     # ErrorBudget of the covariance analysis, or None
     pages: list[Page] | None = None   # the result pages, when the worker built them
     seed: int | None = None   # the run's random seed
+    summary: list[Card] | None = None   # the cards above the tabs
 
 
 @dataclass
@@ -263,6 +266,8 @@ class SimulationWorker(QObject):
             result.pages = self._write_pages(result, delta_r_eb_n)
             result.elapsed_s = run.elapsed_s + time.monotonic() - start
             self.log_message.emit(f"Plots ready after {result.elapsed_s:.1f} s.")
+        result.summary = summary_cards(
+            result, horizontal_error_nm(result, delta_r_eb_n))
         self.progress_updated.emit(100)
         return result
 

@@ -11,6 +11,7 @@ from importlib import resources
 
 import yaml
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -29,6 +30,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from ins_sim.gui import summary
 
 DEFAULT_TRAJECTORY_NAME = "bqn_departure.yaml"
 DEFAULT_IMU_SPEC_NAME = "imu_spec.yaml"
@@ -456,3 +459,59 @@ class MessageBar(QFrame):
         """Hides the bar."""
         self.text.clear()
         self.hide()
+
+
+class SummaryCards(QWidget):
+    """A row of cards with a run's headline numbers, above the result tabs.
+
+    Shows dashes until `show_cards` is called; `clear` brings them back.
+    Each card has a small title, a large value and a line of detail.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        # Numbers in a large font; a long text value, such as an error
+        # source's name, in bold at the normal size so it doesn't wrap.
+        self._long_font = self.font()
+        self._long_font.setBold(True)
+        self._big_font = self.font()
+        self._big_font.setBold(True)
+        self._big_font.setPointSizeF(self._big_font.pointSizeF() * 1.5)
+        self._cards = []
+        for _ in summary.TITLES:
+            frame = QFrame(self)
+            frame.setFrameShape(QFrame.Shape.StyledPanel)
+            labels = [QLabel(frame) for _ in range(3)]
+            title, value, detail = labels
+            for label in (title, detail):
+                label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+            for label in labels:
+                label.setWordWrap(True)
+                label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            box = QVBoxLayout(frame)
+            box.setContentsMargins(8, 4, 8, 4)
+            box.setSpacing(0)
+            for label in labels:
+                box.addWidget(label)
+            box.addStretch(1)
+            layout.addWidget(frame, stretch=1)
+            self._cards.append(labels)
+        self.clear()
+
+    def show_cards(self, cards) -> None:
+        """Shows these cards (a list of summary.Card, in TITLES order)."""
+        for (title, value, detail), card in zip(self._cards, cards):
+            title.setText(card.title)
+            value.setText(card.value)
+            value.setFont(self._big_font if len(card.value) <= 12 else self._long_font)
+            detail.setText(card.detail)
+
+    def clear(self) -> None:
+        """Shows the dashes again."""
+        self.show_cards(summary.empty_cards())
+
+    def values(self) -> list[list[str]]:
+        """The [title, value, detail] text of every card, for tests."""
+        return [[label.text() for label in labels] for labels in self._cards]
