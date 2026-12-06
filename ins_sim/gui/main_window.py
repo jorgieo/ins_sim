@@ -11,7 +11,8 @@ import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QObject, QSettings, QThread, Qt, Signal
+from PySide6.QtCore import (QByteArray, QElapsedTimer, QObject, QSettings, QThread,
+                            QTimer, Qt, Signal)
 from PySide6.QtGui import QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -151,6 +153,15 @@ class MainWindow(QMainWindow):
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(True)
+        self.progress_bar.setFixedWidth(220)
+        self.stage_label = QLabel()
+        self.elapsed_label = QLabel()
+        self.elapsed_label.setToolTip("Time since the run started")
+        self.elapsed_label.hide()
+        self._clock = QElapsedTimer()
+        self._clock_timer = QTimer(self)
+        self._clock_timer.setInterval(500)
+        self._clock_timer.timeout.connect(self._show_elapsed)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumHeight(140)
@@ -167,7 +178,6 @@ class MainWindow(QMainWindow):
         run_row.addWidget(self.run_button, stretch=2)
         run_row.addWidget(self.clear_button, stretch=1)
         control_layout.addLayout(run_row)
-        control_layout.addWidget(self.progress_bar)
         control_layout.addWidget(self.log_view)
         control_layout.addStretch()
 
@@ -185,6 +195,11 @@ class MainWindow(QMainWindow):
         central_layout.addWidget(control_panel)
         central_layout.addLayout(results_area, stretch=1)
         self.setCentralWidget(central)
+
+        # ---- Status bar: the run's stage, elapsed time and progress --------
+        self.statusBar().addWidget(self.stage_label, stretch=1)
+        self.statusBar().addPermanentWidget(self.elapsed_label)
+        self.statusBar().addPermanentWidget(self.progress_bar)
 
         # ---- Menu bar -----------------------------------------------------
         file_menu = self.menuBar().addMenu("&File")
@@ -263,8 +278,17 @@ class MainWindow(QMainWindow):
             self.show_error(problem)
             return
         self._set_progress(0)
+        self.stage_label.setText("Starting...")
+        self._clock.start()
+        self._show_elapsed()
+        self.elapsed_label.show()
+        self._clock_timer.start()
         self._start_worker(SimulationWorker(
             self.current_config(), pages_dir=self.visualization_panel.pages_dir()))
+
+    def _show_elapsed(self) -> None:
+        minutes, seconds = divmod(self._clock.elapsed() // 1000, 60)
+        self.elapsed_label.setText(f"{minutes}:{seconds:02d}")
 
     def check_files(self) -> str | None:
         """Checks the selected mission and IMU spec before a run.
@@ -302,6 +326,7 @@ class MainWindow(QMainWindow):
         self._thread.started.connect(self._worker.run)
         self._worker.progress_updated.connect(self.progress_bar.setValue)
         self._worker.log_message.connect(self.log_view.appendPlainText)
+        self._worker.stage_changed.connect(self.stage_label.setText)
         self._worker.simulation_finished.connect(self._on_finished)
         self._worker.error_occurred.connect(self._on_error)
         self._worker.simulation_cancelled.connect(self._on_cancelled)
@@ -319,6 +344,7 @@ class MainWindow(QMainWindow):
         if self._closing:
             return
         self.last_result = result
+        self.stage_label.setText(f"Finished in {result.elapsed_s:.1f} s")
         self.summary_cards.show_cards(result.summary or summary_cards(result))
         self.visualization_panel.render(result)
 
@@ -374,10 +400,12 @@ class MainWindow(QMainWindow):
     def _on_error(self, message: str) -> None:
         if self._closing:
             return
+        self.stage_label.setText("Failed")
         self.show_error(f"The run failed: {message}")
 
     def _on_cancelled(self, partial: PartialRun | None) -> None:
         self._set_progress(0, "Cancelled")
+        self.stage_label.setText("Cancelled")
         if not self._closing:
             self._pending_partial = partial     # offered once the thread ends
 
@@ -400,6 +428,8 @@ class MainWindow(QMainWindow):
                     partial.config, partial=partial,
                     pages_dir=self.visualization_panel.pages_dir()))
                 return
+        self._clock_timer.stop()             # the run is over
+        self.elapsed_label.hide()
         self._set_controls_enabled(True)
         self.run_button.setText(RUN_TEXT)
         self.run_button.setToolTip("")
@@ -550,6 +580,7 @@ class MainWindow(QMainWindow):
         self.visualization_panel.show_placeholder()
         self.log_view.clear()
         self._set_progress(0)
+        self.stage_label.clear()
 
     def _set_progress(self, value: int, text: str = "%p%") -> None:
         self.progress_bar.setValue(value)

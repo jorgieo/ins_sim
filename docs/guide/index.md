@@ -18,8 +18,9 @@ yet, start with [Your first simulation](../get-started/first-run.md).
 
 The **control panel** on the left holds the settings, from top to bottom:
 the mission, the simulation settings, the result tabs to build, the
-**Run Simulation** and **Clear results** buttons, and the progress bar
-and log. The **results area** on the right shows one tab per result once
+**Run Simulation** and **Clear results** buttons, and the log. The
+**status bar** along the bottom shows a run's stage, its elapsed time and
+the progress bar. The **results area** on the right shows one tab per result once
 a run finishes. **File → Export results…** saves the results on screen
 (see [Saving results](#saving-results)). **Settings → Reset settings to
 defaults** puts every
@@ -135,7 +136,10 @@ the trials; it takes a few seconds.
 
 **Run Simulation** starts the run in the background, so the window stays
 responsive. The trials fill the first 90% of the progress bar, and drawing
-the plots fills the rest, also in the background. Each result tab loads its
+the plots fills the rest, also in the background. Beside the progress
+bar, the status bar names the stage (building the truth, trial 37 of 50,
+the covariance analysis, drawing the plots) and counts the elapsed time;
+at the end it shows the run time. Each result tab loads its
 plot the first time you open it. The controls are disabled until the run
 finishes, and the button becomes **Cancel**: click it, or press Esc, to stop
 the run after the current trial. Cancelling while the plots are drawn
@@ -143,8 +147,9 @@ stops the run without results. If at least two trials finished, the app asks whe
 show their results; otherwise, or if you decline, the previous results
 stay on screen. Closing the window during a run asks whether to stop it first.
 **Clear results** removes the result tabs, empties the log and resets the
-progress bar, leaving the settings as they are. The log reports
-the mission's length and duration, each completed trial, and the run
+status bar, leaving the settings as they are. The log reports
+the mission's length and duration, the trials at every tenth of the run
+(every trial when there are ten or fewer), and the run
 time with the final 95th-percentile error. **Run Simulation** first
 checks the mission and the IMU spec. If either has a mistake, or a run
 fails, a red bar above the results names the problem, with the file and

@@ -57,6 +57,12 @@ version may change the API.
 
 ### Changed
 
+- **A status bar shows the run's progress.** Along the bottom of the
+  window it names the stage (building the truth, trial 37/50, the
+  covariance analysis, drawing the plots), counts the elapsed time and
+  holds the progress bar, which moves there from the side panel. The log
+  now writes a trial line only at every tenth of the run, so a 50-trial
+  run gives 10 lines instead of 50. ([#19])
 - **Simulations run 7 to 12 times faster.** The navigator now works on
   plain numbers instead of numpy arrays and scipy rotations at every step.
   A trial of the packaged mission at a 0.1 s step takes about 1 s instead
@@ -97,6 +103,7 @@ version may change the API.
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
 [#16]: https://github.com/jorgieo/ins_sim/issues/16
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
+[#19]: https://github.com/jorgieo/ins_sim/issues/19
 [#20]: https://github.com/jorgieo/ins_sim/issues/20
 [#21]: https://github.com/jorgieo/ins_sim/issues/21
 [#22]: https://github.com/jorgieo/ins_sim/issues/22

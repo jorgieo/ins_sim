@@ -98,6 +98,8 @@ class SimulationWorker(QObject):
     Signals:
         progress_updated (int): Percent complete, 0-100.
         log_message (str): Human-readable stage/progress lines.
+        stage_changed (str): The stage the run is in, for the status bar,
+            such as "Trial 37/50".
         simulation_finished (object): A SimulationResult on success.
         error_occurred (str): Error description on failure.
         simulation_cancelled (object): The run stopped after
@@ -108,6 +110,7 @@ class SimulationWorker(QObject):
 
     progress_updated = Signal(int)
     log_message = Signal(str)
+    stage_changed = Signal(str)
     simulation_finished = Signal(object)
     error_occurred = Signal(str)
     simulation_cancelled = Signal(object)
@@ -173,6 +176,7 @@ class SimulationWorker(QObject):
         mechanization = self._config.get("mechanization", "basic")
 
         sampling = "" if oversample is None else f", truth oversampled {oversample}x"
+        self.stage_changed.emit("Building the truth...")
         self.log_message.emit(f"Loading trajectory: {Path(trajectory_path).name} "
                               f"(dt = {dt} s{sampling})")
         truth, _, _ = build_trajectory(str(trajectory_path), tau_i=dt,
@@ -214,6 +218,7 @@ class SimulationWorker(QObject):
         self.log_message.emit(f"Running {n_trials} Monte Carlo trials "
                               f"({mechanization} mechanization, "
                               f"{vertical} vertical channel)...")
+        self.stage_changed.emit(f"Trial 0/{n_trials}")
         mc = run_monte_carlo(
             truth, spec, n_trials=n_trials, seed=self._seed,
             progress_callback=self._on_progress, baro_aiding=baro_aiding,
@@ -244,6 +249,7 @@ class SimulationWorker(QObject):
             self.log_message.emit("Cancelled before the covariance analysis.")
             raise SimulationCancelled(None)
         if run.budget is None:
+            self.stage_changed.emit("Covariance analysis...")
             self.log_message.emit("Running the covariance analysis...")
             budget = error_budget(truth, run.spec,
                                   baro_aiding=run.config.get("baro_aiding", True),
@@ -288,6 +294,11 @@ class SimulationWorker(QObject):
         def on_page(done: int, total: int) -> None:
             self.progress_updated.emit(
                 TRIALS_PERCENT + done * (100 - TRIALS_PERCENT) // total)
+            if done < total:
+                self.stage_changed.emit(f"Drawing the plots ({done + 1}/{total})...")
+
+        n_pages = len(selected_pages(result))
+        self.stage_changed.emit(f"Drawing the plots (1/{n_pages})...")
 
         try:
             pages = write_pages(result, directory, delta_r_eb_n, on_page=on_page,
@@ -307,6 +318,7 @@ class SimulationWorker(QObject):
             SimulationCancelled: When cancelled while waiting.
         """
         if not budget.done():
+            self.stage_changed.emit("Waiting for the covariance analysis...")
             self.log_message.emit("Waiting for the covariance analysis...")
         while True:
             try:
@@ -318,4 +330,16 @@ class SimulationWorker(QObject):
 
     def _on_progress(self, n_done: int, n_total: int) -> None:
         self.progress_updated.emit(n_done * TRIALS_PERCENT // n_total)
-        self.log_message.emit(f"Trial {n_done}/{n_total} complete")
+        self.stage_changed.emit(f"Trial {n_done}/{n_total}")
+        if logs_trial(n_done, n_total):
+            self.log_message.emit(f"Trial {n_done}/{n_total} complete")
+
+
+def logs_trial(n_done: int, n_total: int) -> bool:
+    """True when trial ``n_done`` of ``n_total`` gets a line in the log.
+
+    A line is written each time the count crosses another tenth of the run,
+    so a run logs at most 10 trial lines; a run of 10 trials or fewer logs
+    every trial.
+    """
+    return 10 * n_done // n_total > 10 * (n_done - 1) // n_total
