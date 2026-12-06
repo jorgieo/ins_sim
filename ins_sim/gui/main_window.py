@@ -6,10 +6,12 @@ tab per selected visualization after a run. Simulations run in a
 background QThread via SimulationWorker so the UI stays responsive.
 """
 
+import math
 import sys
 import threading
+from pathlib import Path
 
-from PySide6.QtCore import QObject, QThread, Qt, Signal
+from PySide6.QtCore import QByteArray, QObject, QSettings, QThread, Qt, Signal
 from PySide6.QtGui import QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -88,10 +90,20 @@ class MainWindow(QMainWindow):
 
     configChanged = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, settings: QSettings | None = None):
+        """Builds the window.
+
+        Args:
+            parent: The parent widget.
+            settings: Where to remember the settings between sessions (see
+                `user_settings`). They are restored here and saved when the
+                window closes. With None, the default, nothing is read or
+                written, so tests never touch the user's settings.
+        """
         super().__init__(parent)
         self.setWindowTitle("INS Monte Carlo Simulator")
         self.resize(1200, 700)
+        self._settings = settings
 
         self.last_result: SimulationResult | None = None
         self._thread: QThread | None = None
@@ -196,6 +208,7 @@ class MainWindow(QMainWindow):
         self.clear_button.clicked.connect(self.clear_results)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self,
                   activated=self.cancel_run)
+        self.restore_settings()
 
     def current_config(self) -> dict:
         """Returns the full configuration state in one dict.
@@ -412,6 +425,7 @@ class MainWindow(QMainWindow):
                     "The window closes when the export finishes...")
             return
         if self._thread is None:
+            self.save_settings()
             event.accept()
             return
         event.ignore()
@@ -458,6 +472,69 @@ class MainWindow(QMainWindow):
         self.advanced_options.reset()
         self.visualization_options.reset()
 
+    # ---- Remembered settings ----------------------------------------------
+
+    def save_settings(self) -> None:
+        """Saves the settings and the window geometry, for the next session.
+
+        Does nothing when the window has no settings store.
+        """
+        store = self._settings
+        if store is None:
+            return
+        config = self.current_config()
+        store.setValue("trajectory", config["trajectory_path"] or "")
+        store.setValue("imu_spec", config["imu_spec_path"] or "")
+        store.setValue("n_iterations", config["n_iterations"])
+        store.setValue("dt_s", config["dt_s"])
+        store.setValue("baro_aiding", config["baro_aiding"])
+        store.setValue("mechanization", config["mechanization"])
+        store.setValue("oversample", config["oversample"] or 0)
+        for key, checked in config["visualizations"].items():
+            store.setValue(f"visualizations/{key}", checked)
+        store.setValue("window/geometry", self.saveGeometry())
+        store.sync()
+
+    def restore_settings(self) -> None:
+        """Restores the settings saved when the window last closed.
+
+        Does nothing when the window has no settings store. A remembered
+        mission or IMU spec that no longer exists, or no longer passes its
+        check, leaves the default selected and is reported in the log. A
+        value that can't be read keeps its default.
+        """
+        store = self._settings
+        if store is None:
+            return
+        for key, selector, what in (
+                ("trajectory", self.file_selector, "mission"),
+                ("imu_spec", self.imu_spec_selector, "IMU spec")):
+            path = str(store.value(key) or "")
+            if path and not selector.select_path(path):
+                problem = ("no longer exists" if not Path(path).is_file()
+                           else f"is no longer a valid {what}")
+                self.log_view.appendPlainText(
+                    f"The last {what}, {Path(path).name}, {problem}; "
+                    f"using {selector.default_name()}.")
+        if (n := _as_int(store.value("n_iterations"))) is not None:
+            self.iterations_spinbox.setValue(n)          # clamped to its range
+        if (dt := _as_float(store.value("dt_s"))) is not None:
+            self.dt_spinbox.setValue(dt)
+        if (baro := _as_bool(store.value("baro_aiding"))) is not None:
+            self.baro_aiding_checkbox.setChecked(baro)
+        if (mechanization := store.value("mechanization")) is not None:
+            self.advanced_options.set_mechanization(str(mechanization))
+        if (oversample := _as_int(store.value("oversample"))) is not None:
+            self.advanced_options.set_oversample(oversample or None)
+        store.beginGroup("visualizations")
+        tabs = {key: _as_bool(store.value(key)) for key in store.childKeys()}
+        store.endGroup()
+        self.visualization_options.set_selected(
+            {key: checked for key, checked in tabs.items() if checked is not None})
+        geometry = store.value("window/geometry")
+        if isinstance(geometry, QByteArray):
+            self.restoreGeometry(geometry)
+
     def clear_results(self) -> None:
         """Removes the results, clears the log and resets the progress bar.
 
@@ -492,10 +569,40 @@ class MainWindow(QMainWindow):
         self.configChanged.emit()
 
 
+def _as_int(raw) -> int | None:
+    try:
+        return int(str(raw))
+    except ValueError:
+        return None
+
+
+def _as_float(raw) -> float | None:
+    try:
+        value = float(str(raw))
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _as_bool(raw) -> bool | None:
+    return {"true": True, "false": False}.get(str(raw).lower())
+
+
+def user_settings() -> QSettings:
+    """The user's settings file, ``ins_sim/ins_sim.ini``.
+
+    In the user's settings folder: ``%APPDATA%`` on Windows, ``~/.config``
+    on Linux and macOS. INI rather than the Windows registry, so the file
+    is easy to find and delete.
+    """
+    return QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope,
+                     "ins_sim", "ins_sim")
+
+
 def main() -> None:
     """Launches the GUI event loop (blocks until the window closes)."""
     app = QApplication(sys.argv)
-    window = MainWindow()
+    window = MainWindow(settings=user_settings())
     window.show()
     sys.exit(app.exec())
 

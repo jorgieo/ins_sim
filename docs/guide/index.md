@@ -27,6 +27,14 @@ setting back to its default (the packaged mission and IMU spec, 50 trials,
 a 0.1 s time step, baro aiding on, the Basic mechanization without
 oversampling, and every result tab) and leaves the results on screen.
 
+The app remembers its settings between sessions: the mission and IMU spec,
+the trials, the time step, baro aiding, the Advanced options, the result
+tabs, and the window's size and position. They are saved when the window
+closes, in `ins_sim/ins_sim.ini` in your settings folder (`%APPDATA%` on
+Windows, `~/.config` on Linux and macOS). If a remembered mission or IMU
+spec has since been deleted, the app selects the default and says so in
+the log. Delete the file to start afresh.
+
 ## Missions and IMU specs
 
 Every simulation needs two YAML files: a mission, chosen in the

@@ -49,6 +49,11 @@ version may change the API.
   numbers: the CEP at 1 h and at the end (with the predicted CEP beneath
   each), the CEP drift, the 95% error at the end, the largest error source,
   and the trials, settings and run time. ([#20])
+- **The app remembers its settings.** The mission, IMU spec, trials, time
+  step, baro aiding, Advanced options, result tabs and the window's size
+  and position are saved on close, in `ins_sim/ins_sim.ini` in the user's
+  settings folder, and restored at the next start. A remembered file that
+  no longer exists falls back to the default. ([#21])
 
 ### Changed
 
@@ -93,6 +98,7 @@ version may change the API.
 [#16]: https://github.com/jorgieo/ins_sim/issues/16
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
 [#20]: https://github.com/jorgieo/ins_sim/issues/20
+[#21]: https://github.com/jorgieo/ins_sim/issues/21
 [#22]: https://github.com/jorgieo/ins_sim/issues/22
 [#23]: https://github.com/jorgieo/ins_sim/issues/23
 [#36]: https://github.com/jorgieo/ins_sim/issues/36

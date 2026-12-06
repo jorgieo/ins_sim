@@ -151,6 +151,39 @@ class YamlFileSelector(QWidget):
         if idx >= 0:
             self._combo.setCurrentIndex(idx)
 
+    def default_name(self) -> str:
+        """The file name `reset` selects."""
+        return self._default_name
+
+    def select_path(self, path: str) -> bool:
+        """Selects a file by its path, adding it to the list if needed.
+
+        Used to restore the last session's file, which may have been added
+        with Browse... from another folder.
+
+        Returns:
+            bool: False, leaving the selection as it is, when the file
+                doesn't exist or fails the selector's check.
+        """
+        if not Path(path).is_file():
+            return False
+        path = str(Path(path).resolve())
+        if self._file_filter is not None and not self._file_filter(path):
+            return False
+        self._select(path)
+        return True
+
+    def _select(self, path: str) -> None:
+        """Selects a resolved path, appending it to the combo if missing."""
+        idx = self._combo.findData(path)
+        if idx < 0:
+            self._combo.addItem(Path(path).name, userData=path)
+            idx = self._combo.count() - 1
+        # setCurrentIndex fires currentIndexChanged -> fileSelected, but
+        # only if the index actually changes; re-picking the current file
+        # is a no-op by design.
+        self._combo.setCurrentIndex(idx)
+
     def _populate(self) -> None:
         """Adds any not-yet-listed config files, preserving the selection.
 
@@ -189,14 +222,7 @@ class YamlFileSelector(QWidget):
                 f"{Path(path).name} does not look like a valid file for "
                 f"this selector (wrong top-level YAML structure).")
             return
-        idx = self._combo.findData(path)
-        if idx < 0:
-            self._combo.addItem(Path(path).name, userData=path)
-            idx = self._combo.count() - 1
-        # setCurrentIndex fires currentIndexChanged -> fileSelected, but
-        # only if the index actually changes; re-picking the current file
-        # is a no-op by design.
-        self._combo.setCurrentIndex(idx)
+        self._select(path)
 
 
 class IterationsSpinBox(QSpinBox):
@@ -359,6 +385,19 @@ class AdvancedOptions(QWidget):
         value = self.oversample_spinbox.value()
         return None if value == self.oversample_spinbox.minimum() else value
 
+    def set_mechanization(self, value: str) -> bool:
+        """Selects "basic" or "precision"; returns False for any other value."""
+        labels = {v: label for label, v in self.MECHANIZATIONS.items()}
+        if value not in labels:
+            return False
+        self.mechanization_combo.setCurrentText(labels[value])
+        return True
+
+    def set_oversample(self, value: int | None) -> None:
+        """Sets the truth oversampling factor; None turns it off."""
+        self.oversample_spinbox.setValue(
+            self.oversample_spinbox.minimum() if value is None else value)
+
     def reset(self) -> None:
         """Selects the Basic mechanization and turns oversampling off.
 
@@ -406,6 +445,15 @@ class VisualizationOptions(QGroupBox):
     def selected_options(self) -> dict[str, bool]:
         """Returns the checked state of every visualization option."""
         return {key: box.isChecked() for key, box in self._checkboxes.items()}
+
+    def set_selected(self, options: dict[str, bool]) -> None:
+        """Checks or unchecks the visualizations named in ``options``.
+
+        Unknown keys are ignored; visualizations not named keep their state.
+        """
+        for key, checked in options.items():
+            if key in self._checkboxes:
+                self._checkboxes[key].setChecked(checked)
 
     def reset(self) -> None:
         """Checks every visualization, the default."""
