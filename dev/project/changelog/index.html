@@ -2370,6 +2370,11 @@ version may change the API.</p>
   numbers: the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> at 1 h and at the end (with the predicted <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> beneath
   each), the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> drift, the 95% error at the end, the largest error source,
   and the trials, settings and run time. (<a href="https://github.com/jorgieo/ins_sim/issues/20">#20</a>)</li>
+<li><strong>The app remembers its settings.</strong> The mission, <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec, trials, time
+  step, baro aiding, Advanced options, result tabs and the window's size
+  and position are saved on close, in <code>ins_sim/ins_sim.ini</code> in the user's
+  settings folder, and restored at the next start. A remembered file that
+  no longer exists falls back to the default. (<a href="https://github.com/jorgieo/ins_sim/issues/21">#21</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>

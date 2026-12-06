@@ -1975,6 +1975,13 @@ defaults</strong> puts every
 setting back to its default (the packaged mission and <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec, 50 trials,
 a 0.1 s time step, baro aiding on, the Basic mechanization without
 oversampling, and every result tab) and leaves the results on screen.</p>
+<p>The app remembers its settings between sessions: the mission and <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec,
+the trials, the time step, baro aiding, the Advanced options, the result
+tabs, and the window's size and position. They are saved when the window
+closes, in <code>ins_sim/ins_sim.ini</code> in your settings folder (<code>%APPDATA%</code> on
+Windows, <code>~/.config</code> on Linux and macOS). If a remembered mission or <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>
+spec has since been deleted, the app selects the default and says so in
+the log. Delete the file to start afresh.</p>
 <h2 id="missions-and-imu-specs">Missions and <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> specs<a class="headerlink" href="#missions-and-imu-specs" title="Permanent link">&para;</a></h2>
 <p>Every simulation needs two <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> files: a mission, chosen in the
 <strong>Trajectory</strong> list, and an <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec, chosen in the <strong><abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec</strong> list.</p>
