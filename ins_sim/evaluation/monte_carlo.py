@@ -323,3 +323,82 @@ def percentile_envelope(delta_r_eb_n: np.ndarray, q: float = 95) -> np.ndarray:
     # --8<-- [start:percentile]
     return np.percentile(np.linalg.norm(delta_r_eb_n, axis=2), q, axis=0)
     # --8<-- [end:percentile]
+
+
+def tube_envelopes(delta_r_eb_n: np.ndarray, q: float = 95) -> tuple[np.ndarray, np.ndarray]:
+    """Per-time-step q-th percentiles of the horizontal and the vertical error.
+
+    The 3D error tube is an ellipse with these half-axes: the horizontal
+    error (kilometres after an hour) and the vertical error (metres with
+    baro aiding) differ too much to share one radius.
+
+    Args:
+        delta_r_eb_n: Position error per trial, shape (n_trials, M, 3) [m].
+        q: Percentile to compute, in [0, 100]. Defaults to 95.
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: The horizontal and the
+            vertical envelope, each shape (M,) [m].
+
+    Examples:
+        >>> import numpy as np
+        >>> from ins_sim.evaluation.monte_carlo import tube_envelopes
+        >>> delta_r = np.zeros((5, 1, 3))
+        >>> delta_r[:, 0] = [[3.0, 4.0, -1.0]] * 5
+        >>> [float(e[0]) for e in tube_envelopes(delta_r)]
+        [5.0, 1.0]
+    """
+    horizontal = np.percentile(np.linalg.norm(delta_r_eb_n[:, :, :2], axis=2), q, axis=0)
+    vertical = np.percentile(np.abs(delta_r_eb_n[:, :, 2]), q, axis=0)
+    return horizontal, vertical
+
+
+def tube_rings(r_lb_l: np.ndarray, half_width: np.ndarray, half_height: np.ndarray,
+               n_circle: int = 24, closed: bool = False) -> np.ndarray:
+    """The elliptical cross-sections of the error tube around a track.
+
+    Each ring is an ellipse centred on the track: ``half_width`` along the
+    horizontal normal to the track, ``half_height`` along the local
+    vertical. Where the track has no horizontal direction (standing still
+    or climbing straight up), the last horizontal normal is kept.
+
+    Args:
+        r_lb_l: Track in local-level NED, shape (M, 3).
+        half_width: Horizontal half-axis per sample, shape (M,), in the
+            units of r_lb_l.
+        half_height: Vertical half-axis per sample, shape (M,), same units.
+        n_circle: Points per ring. Defaults to 24.
+        closed: Repeat the first point at the end of each ring, as a
+            surface plot needs. Defaults to False.
+
+    Returns:
+        numpy.ndarray: Ring points in NED, shape (M, n_circle, 3).
+
+    Examples:
+        A level track heading north, 2 wide and 0.5 high:
+
+        >>> import numpy as np
+        >>> from ins_sim.evaluation.monte_carlo import tube_rings
+        >>> track = np.array([[0.0, 0, 0], [1.0, 0, 0]])
+        >>> rings = tube_rings(track, np.full(2, 2.0), np.full(2, 0.5), n_circle=4)
+        >>> np.round(rings[0], 6).tolist()
+        [[0.0, 2.0, 0.0], [0.0, 0.0, -0.5], [0.0, -2.0, 0.0], [0.0, 0.0, 0.5]]
+    """
+    up = np.array([0.0, 0.0, -1.0])                      # NED: up is -D
+    normal = np.cross(np.gradient(r_lb_l, axis=0), up)   # horizontal, normal to the track
+    norm = np.linalg.norm(normal, axis=1)
+    valid = norm > 1e-9 * max(norm.max(), 1e-300)
+    if not valid.any():
+        normal = np.tile([0.0, 1.0, 0.0], (len(r_lb_l), 1))
+    else:
+        # Rows with no horizontal direction take the last valid normal
+        # (the first valid one before it).
+        idx = np.maximum.accumulate(np.where(valid, np.arange(len(valid)), 0))
+        idx[:np.argmax(valid)] = np.argmax(valid)
+        normal = normal[idx] / norm[idx, None]
+
+    th = np.linspace(0.0, 2 * np.pi, n_circle, endpoint=closed)
+    c, s = np.cos(th), np.sin(th)
+    return (r_lb_l[:, None, :]
+            + half_width[:, None, None] * c[None, :, None] * normal[:, None, :]
+            + half_height[:, None, None] * s[None, :, None] * up[None, None, :])

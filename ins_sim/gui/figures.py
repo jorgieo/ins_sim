@@ -25,6 +25,7 @@ from plotly.subplots import make_subplots
 
 from ins_sim.evaluation.covariance import ERROR_SOURCES
 from ins_sim.evaluation.errors import position_error, velocity_error
+from ins_sim.evaluation.monte_carlo import tube_envelopes, tube_rings
 
 NM = 1852.0
 
@@ -43,6 +44,8 @@ MAX_TRIAL_POINTS = 500_000
 MAX_LINE_POINTS = 4000
 #: Rings along the 3D error tube's length.
 MAX_TUBE_RINGS = 600
+#: Legend name of the 3D error tube.
+TUBE_NAME = "95th-pct error (horizontal × vertical)"
 
 LAYOUT_KW = dict(template="plotly_white", margin=dict(l=60, r=20, t=50, b=50))
 
@@ -138,6 +141,8 @@ def figure_cep(result, horiz_err_nm=None) -> go.Figure:
     """Every run's horizontal error [NM] vs decimal hours, + CEP drift fit.
 
     The runs are drawn with WebGL (Scattergl): there can be 500k points.
+    The fit and the predicted CEP are WebGL too: plotly draws WebGL
+    traces above SVG ones, so SVG lines would hide under the runs.
     Pass ``horiz_err_nm`` (from `horizontal_error_nm`) to reuse it.
     """
     truth = result.truth
@@ -159,7 +164,7 @@ def figure_cep(result, horiz_err_nm=None) -> go.Figure:
     _, coeffs = cep_fit(t_hr, horiz_err_nm)
     if coeffs is not None:
         x_fit = np.array([t_hr[0], t_hr[-1]])
-        fig.add_trace(go.Scatter(
+        fig.add_trace(go.Scattergl(
             x=x_fit, y=np.polyval(coeffs, x_fit), mode="lines",
             line=dict(color=ORANGE, width=2, dash="dash"),
             name=f"CEP linear fit  {coeffs[0]:.2f} NM/hr",
@@ -171,7 +176,7 @@ def figure_cep(result, horiz_err_nm=None) -> go.Figure:
     if budget is not None:
         cov = budget.total
         s = _line_step(len(cov.t))
-        fig.add_trace(go.Scatter(
+        fig.add_trace(go.Scattergl(
             x=cov.t[::s] / 3600.0, y=cov.cep[::s] / NM, mode="lines",
             line=dict(color=CRIMSON, width=2, dash="dash"),
             name="Predicted CEP (covariance)",
@@ -343,47 +348,25 @@ def figure_error_budget(result, shares=None) -> go.Figure:
 # 3D trajectory
 # =========================================================================
 
-def _tube_mesh(r_lb_l, r95, n_circle=24) -> go.Mesh3d:
-    """Builds the swept 95th-pct radial error tube as a crimson mesh.
+def _tube_mesh(r_lb_l, half_width, half_height, n_circle=24) -> go.Mesh3d:
+    """Builds the swept 95th-pct error tube as a crimson mesh.
 
-    Ports plot_error_tube's parallel-transport frame: unit tangents along
-    the track, a normal pair (N1, N2) propagated ring to ring, and a
-    circle of radius r95 swept around each ring.
+    Each cross-section is an ellipse (see
+    `ins_sim.evaluation.monte_carlo.tube_rings`): ``half_width`` across
+    the track horizontally, ``half_height`` vertically.
 
     Args:
         r_lb_l: Truth position relative to the start point (consistently
             scaled), shape (M, 3).
-        r95: Radial envelope per sample, shape (M,), same units.
-        n_circle: Points per circular cross-section. Defaults to 24.
+        half_width: Horizontal envelope per sample, shape (M,), same units.
+        half_height: Vertical envelope per sample, shape (M,), same units.
+        n_circle: Points per cross-section. Defaults to 24.
 
     Returns:
         plotly.graph_objects.Mesh3d: Tube mesh in (East, North, Up) axes.
     """
-    T = np.gradient(r_lb_l, axis=0)
-    T = T / np.linalg.norm(T, axis=1, keepdims=True)
-
-    seed = np.array([0.0, 0.0, 1.0])
-    if abs(T[0] @ seed) > 0.95:
-        seed = np.array([0.0, 1.0, 0.0])
-
-    N1 = np.zeros_like(T)
-    N2 = np.zeros_like(T)
-    n = seed - T[0] * (T[0] @ seed)
-    N1[0] = n / np.linalg.norm(n)
-    N2[0] = np.cross(T[0], N1[0])
-    for k in range(1, len(T)):
-        proj = N1[k-1] - T[k] * (T[k] @ N1[k-1])
-        nn = np.linalg.norm(proj)
-        N1[k] = proj / nn if nn > 1e-10 else N1[k-1]
-        N2[k] = np.cross(T[k], N1[k])
-
-    th = np.linspace(0.0, 2 * np.pi, n_circle, endpoint=False)
-    c, s = np.cos(th), np.sin(th)
-    tube = (r_lb_l[:, None, :]
-            + r95[:, None, None] * (c[None, :, None] * N1[:, None, :]
-                                    + s[None, :, None] * N2[:, None, :]))
     M = len(r_lb_l)
-    verts = tube.reshape(M * n_circle, 3)
+    verts = tube_rings(r_lb_l, half_width, half_height, n_circle).reshape(M * n_circle, 3)
 
     # Two triangles per quad between ring k and k+1, wrapping the circle.
     k_idx = np.repeat(np.arange(M - 1), n_circle)
@@ -400,13 +383,20 @@ def _tube_mesh(r_lb_l, r95, n_circle=24) -> go.Mesh3d:
     return go.Mesh3d(
         x=verts[:, 1], y=verts[:, 0], z=-verts[:, 2],   # East, North, Up
         i=tri_i, j=tri_j, k=tri_k,
-        color="crimson", opacity=0.25, name="95th-pct error tube",
+        color="crimson", opacity=0.25, name=TUBE_NAME,
         showlegend=True, hoverinfo="skip")
 
 
-def figure_trajectory_3d(result) -> go.Figure:
-    """3D track: truth vs all INS trials, with the 95th-pct error tube."""
+def figure_trajectory_3d(result, delta_r_eb_n=None) -> go.Figure:
+    """3D track: truth vs all INS trials, with the 95th-pct error tube.
+
+    The tube is as wide as the 95th-pct horizontal error and as tall as
+    the 95th-pct vertical error. Pass ``delta_r_eb_n`` (from
+    `position_errors`) to reuse it.
+    """
     truth = result.truth
+    if delta_r_eb_n is None:
+        delta_r_eb_n = position_errors(result)
     P_km = truth.r_lb_l / 1000.0
     M = len(P_km)
 
@@ -428,7 +418,8 @@ def figure_trajectory_3d(result) -> go.Figure:
                        "Up = %{z:.2f} km<extra></extra>")))
 
     s_tube = max(1, M // MAX_TUBE_RINGS)
-    fig.add_trace(_tube_mesh(P_km[::s_tube], result.r95[::s_tube] / 1000.0))
+    half_width, half_height = tube_envelopes(delta_r_eb_n[:, ::s_tube])
+    fig.add_trace(_tube_mesh(P_km[::s_tube], half_width / 1000.0, half_height / 1000.0))
 
     fig.update_layout(
         title=f"{result.n_trials}-trial Monte Carlo",

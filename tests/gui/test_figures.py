@@ -197,3 +197,47 @@ def test_error_budget_shares_fill_one_hundred_percent():
     np.testing.assert_allclose(shares[:, 1:].sum(axis=0), 100.0)
     fig = figures.figure_error_budget(result)
     assert [t.name for t in fig.data] == list(result.budget.by_source)
+
+
+def test_cep_lines_draw_above_the_runs():
+    """Plotly draws WebGL above SVG, so the dashed lines must be WebGL too (#58)."""
+    fig = figures.figure_cep(_with_budget(_synthetic_result()))
+    lines = [t for t in fig.data
+             if t.name.startswith("CEP linear fit") or t.name == "Predicted CEP (covariance)"]
+    assert len(lines) == 2
+    runs = [t.name for t in fig.data].index("Individual runs")
+    for line in lines:
+        assert isinstance(line, go.Scattergl)
+        assert list(fig.data).index(line) > runs
+
+
+def test_the_tube_is_as_wide_and_as_tall_as_the_errors():
+    """The tube's half-width is the 95th-pct horizontal error, its half-height
+    the 95th-pct vertical error, not one radius for both (#58)."""
+    result = _synthetic_result()
+    delta = figures.position_errors(result)
+    horizontal = np.percentile(np.linalg.norm(delta[:, :, :2], axis=2), 95, axis=0)
+    vertical = np.percentile(np.abs(delta[:, :, 2]), 95, axis=0)
+    assert np.all(horizontal > 3 * vertical)      # the case the circle got wrong
+
+    fig = figures.figure_trajectory_3d(result, delta)
+    tube = next(t for t in fig.data if t.name == figures.TUBE_NAME)
+    n = 24
+    up = np.asarray(tube.z).reshape(-1, n)                  # [km]
+    east = np.asarray(tube.x).reshape(-1, n)
+    north = np.asarray(tube.y).reshape(-1, n)
+    track = result.truth.r_lb_l / 1000.0
+    k = len(up) - 1                                          # last ring = last sample
+    half_height = (up[k].max() - up[k].min()) / 2
+    half_width = np.hypot(east[k] - track[-1, 1], north[k] - track[-1, 0]).max()
+    assert np.isclose(half_height, vertical[-1] / 1000.0, rtol=1e-6)
+    assert np.isclose(half_width, horizontal[-1] / 1000.0, rtol=1e-6)
+
+
+def test_tube_rings_keep_a_normal_where_the_track_stands_still():
+    from ins_sim.evaluation.monte_carlo import tube_rings
+    track = np.array([[0.0, 0, 0], [0.0, 0, 0], [1.0, 0, 0], [2.0, 0, 0]])
+    rings = tube_rings(track, np.ones(4), np.full(4, 0.1), n_circle=8)
+    assert np.all(np.isfinite(rings))
+    # The standing samples take the first moving sample's east normal.
+    np.testing.assert_allclose(rings[0, 0], [0.0, 1.0, 0.0], atol=1e-12)

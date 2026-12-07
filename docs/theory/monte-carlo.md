@@ -88,9 +88,11 @@ $$
 Half of the trials lie inside a circle of that radius. The *CEP* tab fits
 a straight line to the CEP over the first hour; its slope, in nautical
 miles per hour, is the usual one-number figure of merit for an INS. The
-95th percentile of the 3-D error \(|\delta\rvec{eb}{n}|\) draws the error
-tube of the *3D Trajectory* tab, and that of the horizontal error the
-envelope on the *Map*.
+95th percentiles of the horizontal and the vertical error draw the error
+tube of the *3D Trajectory* tab, an ellipse around the track as wide as
+the first and as tall as the second; the horizontal one also draws the
+envelope on the *Map*. The 95th percentile of the 3-D error
+\(|\delta\rvec{eb}{n}|\) is the summary's "95% error at the end".
 
 For a circular normal distribution with spread \(\sigma\) on each axis,
 \(\mathrm{CEP} = \sigma\sqrt{2\ln 2} \approx 1.18\,\sigma\). ins_sim takes
@@ -260,6 +262,7 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 nmi/h (see
 | The trials | One trial per stream | [`run_monte_carlo`][ins_sim.evaluation.monte_carlo.run_monte_carlo], [`MonteCarloResult`][ins_sim.evaluation.monte_carlo.MonteCarloResult] |
 | Errors | \(\delta\psivec{nb}{n}\), \(\delta\vvec{eb}{n}\), \(\delta\rvec{eb}{n}\) | [`attitude_error`][ins_sim.evaluation.errors.attitude_error], [`velocity_error`][ins_sim.evaluation.errors.velocity_error], [`position_error`][ins_sim.evaluation.errors.position_error] |
 | Percentile envelope | \(r_{95}(t)\) | [`percentile_envelope`][ins_sim.evaluation.monte_carlo.percentile_envelope] |
+| Error tube | Horizontal and vertical 95th percentiles | [`tube_envelopes`][ins_sim.evaluation.monte_carlo.tube_envelopes], [`tube_rings`][ins_sim.evaluation.monte_carlo.tube_rings] |
 | Bands and CEP | \(\bar x \pm 3s\), \(\mathrm{CEP}(t)\) | `_bands_figure`, `cep_fit` and `figure_cep` in `ins_sim/gui/figures.py` |
 
 This example runs 25 trials of a short flight and summarizes them the way

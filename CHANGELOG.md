@@ -100,6 +100,16 @@ version may change the API.
 - **Closing the window during a run no longer crashes the app.** The app
   asks whether to stop the simulation; if you agree, it stops after the
   current trial and then closes. ([#10])
+- **The CEP lines stay visible over many runs.** With hundreds of trials,
+  the runs hid the CEP linear fit and the predicted CEP; both now draw on
+  top. ([#58])
+- **The 3D error tube shows the vertical error as it is.** The tube was a
+  circle sized by the 3D error, which is almost all horizontal, so it
+  showed kilometres of vertical error where the barometer holds it to
+  metres. Its cross-section is now an ellipse: as wide as the 95th
+  percentile of the horizontal error and as tall as that of the vertical
+  error. The command line's summary figure draws it the same way, and
+  `plot_error_tube` takes the vertical envelope as `r95_vertical`. ([#58])
 
 [#10]: https://github.com/jorgieo/ins_sim/issues/10
 [#11]: https://github.com/jorgieo/ins_sim/issues/11
@@ -116,6 +126,7 @@ version may change the API.
 [#36]: https://github.com/jorgieo/ins_sim/issues/36
 [#41]: https://github.com/jorgieo/ins_sim/issues/41
 [#42]: https://github.com/jorgieo/ins_sim/issues/42
+[#58]: https://github.com/jorgieo/ins_sim/issues/58
 
 ## [0.4.0] - 2026-11-23
 

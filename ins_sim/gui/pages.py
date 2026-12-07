@@ -106,7 +106,7 @@ def write_pages(result, directory: Path, delta_r_eb_n=None,
     selected = selected_pages(result)
     slugs = {slug for slug, _ in selected}
     budget = getattr(result, "budget", None)
-    if slugs & {"cep", "position_errors", "map"} and delta_r_eb_n is None:
+    if slugs & {"cep", "position_errors", "trajectory_3d", "map"} and delta_r_eb_n is None:
         delta_r_eb_n = figures.position_errors(result)
     horiz_err_nm = (figures.horizontal_error_nm(result, delta_r_eb_n)
                     if slugs & {"cep", "map"} else None)
@@ -118,7 +118,7 @@ def write_pages(result, directory: Path, delta_r_eb_n=None,
         "attitude_errors": lambda: figures.figure_attitude(result),
         "velocity_errors": lambda: figures.figure_velocity(result),
         "position_errors": lambda: figures.figure_position(result, delta_r_eb_n),
-        "trajectory_3d": lambda: figures.figure_trajectory_3d(result),
+        "trajectory_3d": lambda: figures.figure_trajectory_3d(result, delta_r_eb_n),
         "map": lambda: figures.figure_map(result, horiz_err_nm),
     }
     tables = {

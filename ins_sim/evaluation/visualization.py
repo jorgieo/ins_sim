@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 from ins_sim.evaluation.errors import position_error
+from ins_sim.evaluation.monte_carlo import tube_envelopes, tube_rings
 
 if TYPE_CHECKING:
     from mpl_toolkits.mplot3d.axes3d import Axes3D
@@ -22,45 +23,34 @@ NM = 1852.0
 
 
 def plot_error_tube(ax: "Axes3D", r_lb_l: np.ndarray, r95: np.ndarray, color: str = "crimson",
-                    alpha: float = 0.20, n_circle: int = 24) -> None:
-    """Draws the swept-volume tube of the radial error envelope around the truth track.
+                    alpha: float = 0.20, n_circle: int = 24,
+                    r95_vertical: np.ndarray | None = None) -> None:
+    """Draws the swept-volume tube of the error envelope around the truth track.
+
+    Each cross-section is an ellipse (see
+    `ins_sim.evaluation.monte_carlo.tube_rings`): ``r95`` across the track
+    horizontally and ``r95_vertical`` vertically. Without
+    ``r95_vertical``, the cross-section is a circle of radius ``r95``.
 
     Args:
         ax: Matplotlib 3D axes to draw on.
         r_lb_l: Truth position relative to the start point (or a
             consistently scaled copy), shape (M, 3).
-        r95: Radial error envelope at each time step, shape (M,), in
+        r95: Horizontal error envelope at each time step, shape (M,), in
             the same units as r_lb_l.
         color: Surface color. Defaults to "crimson".
         alpha: Surface opacity. Defaults to 0.20.
-        n_circle: Number of points approximating the tube's circular
-            cross-section. Defaults to 24.
+        n_circle: Number of points around each cross-section. Defaults
+            to 24.
+        r95_vertical: Vertical error envelope, shape (M,), same units.
+            Defaults to ``r95``.
 
     Returns:
         None: Draws directly onto `ax`.
     """
-    T = np.gradient(r_lb_l, axis=0)
-    T = T / np.linalg.norm(T, axis=1, keepdims=True)
-
-    seed = np.array([0.0, 0.0, 1.0])
-    if abs(T[0] @ seed) > 0.95:
-        seed = np.array([0.0, 1.0, 0.0])
-
-    N1 = np.zeros_like(T); N2 = np.zeros_like(T)
-    n  = seed - T[0] * (T[0] @ seed)
-    N1[0] = n / np.linalg.norm(n)
-    N2[0] = np.cross(T[0], N1[0])
-    for k in range(1, len(T)):
-        proj = N1[k-1] - T[k] * (T[k] @ N1[k-1])
-        nn   = np.linalg.norm(proj)
-        N1[k] = proj / nn if nn > 1e-10 else N1[k-1]
-        N2[k] = np.cross(T[k], N1[k])
-
-    th = np.linspace(0.0, 2*np.pi, n_circle)
-    c, s = np.cos(th), np.sin(th)
-    tube = (r_lb_l[:, None, :]
-            + r95[:, None, None] * (c[None, :, None] * N1[:, None, :]
-                                  + s[None, :, None] * N2[:, None, :]))
+    if r95_vertical is None:
+        r95_vertical = r95
+    tube = tube_rings(r_lb_l, r95, r95_vertical, n_circle, closed=True)
 
     X = tube[..., 1]      # East
     Y = tube[..., 0]      # North
@@ -125,19 +115,21 @@ def build_summary_figure(truth: "TruthTrajectory", mc: "MonteCarloResult",
 
     # ---- 3-D ground track + 95th-pct error tube ---------------------------
     # Isotropic km units (not the nm/kft mix used elsewhere) so the tube's
-    # circular cross-section and tangent direction stay geometrically
-    # correct: plot_error_tube offsets by a scalar radius (r95, in meters)
-    # along normals derived from the track's own tangent, so all three axes
-    # must share one linear scale factor.
+    # elliptical cross-section stays geometrically correct: plot_error_tube
+    # offsets by the horizontal and vertical envelopes along the track's
+    # horizontal normal and the local vertical, so all three axes must
+    # share one linear scale factor. The two envelopes differ by orders of
+    # magnitude with baro aiding, so one radius would overstate the
+    # vertical error.
     P_km = P / 1000.0
-    r95_km = r95 / 1000.0
+    half_width_km, half_height_km = (e / 1000.0 for e in tube_envelopes(delta_r_eb_n))
     ax.plot(P_km[::step, 1], P_km[::step, 0], -P_km[::step, 2],
             'k-', lw=1.5, label='Truth')
     for i in range(min(6, n_trials)):
         Q_km = mc.est_r_lb_l[i] / 1000.0
         ax.plot(Q_km[::step, 1], Q_km[::step, 0], -Q_km[::step, 2],
                 '-', color='steelblue', alpha=0.35, lw=0.5)
-    plot_error_tube(ax, P_km, r95_km)
+    plot_error_tube(ax, P_km, half_width_km, r95_vertical=half_height_km)
     ax.set_xlabel('East (km)')
     ax.set_ylabel('North (km)')
     ax.set_zlabel('Up (km)')

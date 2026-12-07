@@ -118,14 +118,15 @@ matters for one flight is the spread.
 ![The truth track, every trial's estimated track, and the 95th-percentile error tube in 3D](../assets/plots/3d_trajectory.png)
 
 The truth track (black), every trial's estimated track (faint blue), and a
-red tube around the truth whose radius is the 95th percentile of the 3D
-position error. Distances are in kilometres from the starting point, East,
+red tube around the truth. The tube is as wide as the 95th percentile of
+the horizontal error and as tall as the 95th percentile of the vertical
+error, so with baro aiding it is a flat ribbon: kilometres wide but only
+metres tall. Distances are in kilometres from the starting point, East,
 North and Up.
 
 The axes are not to the same scale: the plot stretches the 4.5 km of
 climb to the same size as the 450 km the track spans from north to south.
-The tube, a circle around the track at every point, therefore looks like a
-tall, flat fin. Drag to rotate the view, or scroll to zoom into the climb.
+Drag to rotate the view, or scroll to zoom into the climb.
 
 ## Map
 
