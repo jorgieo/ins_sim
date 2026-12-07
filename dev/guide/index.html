@@ -2123,6 +2123,12 @@ fails, a red bar above the results names the problem, with the file and
 line where there is one, and the log repeats it; close the bar with its
 <strong>✕</strong>. See <a href="missions/#when-a-mission-fails-to-load">Writing a mission</a>
 for the common mistakes.</p>
+<p>A run keeps 15 numbers per sample for every trial, so its memory grows
+with trials × samples: the default run needs about 0.3 GB, but 1000 trials
+at a 0.01 s time step would need about 58 GB. Before a run whose results
+would need more than half of the computer's memory, <strong>Run Simulation</strong>
+says how much it needs and asks whether to go ahead; fewer trials or a
+larger time step need less.</p>
 <p>A row of cards above the tabs gives the run's headline numbers:</p>
 <table>
 <thead>
