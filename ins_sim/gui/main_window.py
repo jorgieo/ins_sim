@@ -116,10 +116,6 @@ class MainWindow(QMainWindow):
         self.resize(1200, 700)
         self._settings = settings
 
-        help_menu = self.menuBar().addMenu("Help")
-        about_action = help_menu.addAction("About…")
-        about_action.triggered.connect(self._show_about)
-
         self.last_result: SimulationResult | None = None
         self._thread: QThread | None = None
         self._worker: SimulationWorker | None = None
@@ -224,6 +220,9 @@ class MainWindow(QMainWindow):
         self.reset_settings_action = settings_menu.addAction(
             "&Reset settings to defaults")
         self.reset_settings_action.triggered.connect(self.reset_settings)
+        help_menu = self.menuBar().addMenu("&Help")
+        self.about_action = help_menu.addAction("&About…")
+        self.about_action.triggered.connect(self._show_about)
 
         self.file_selector.fileSelected.connect(self._on_config_changed)
         self.imu_spec_selector.fileSelected.connect(self._on_config_changed)

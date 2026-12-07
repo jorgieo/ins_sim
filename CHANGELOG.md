@@ -61,6 +61,11 @@ version may change the API.
 - **An application icon.** The window, the taskbar and the packaged
   Windows `.exe` show the app's own icon. Contributed by
   [@AbdallahZarif](https://github.com/AbdallahZarif). ([#28])
+- **Help → About** shows the versions of ins_sim, Python, Qt, PySide6,
+  NumPy, SciPy and Plotly, links to the documentation and the source, and
+  the full third-party notices, in the packaged app as well as from source.
+  Contributed by [@AbdallahZarif](https://github.com/AbdallahZarif).
+  ([#27])
 
 ### Changed
 
@@ -126,6 +131,7 @@ version may change the API.
 [#21]: https://github.com/jorgieo/ins_sim/issues/21
 [#22]: https://github.com/jorgieo/ins_sim/issues/22
 [#23]: https://github.com/jorgieo/ins_sim/issues/23
+[#27]: https://github.com/jorgieo/ins_sim/issues/27
 [#28]: https://github.com/jorgieo/ins_sim/issues/28
 [#36]: https://github.com/jorgieo/ins_sim/issues/36
 [#41]: https://github.com/jorgieo/ins_sim/issues/41
