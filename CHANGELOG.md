@@ -54,6 +54,10 @@ version may change the API.
   and position are saved on close, in `ins_sim/ins_sim.ini` in the user's
   settings folder, and restored at the next start. A remembered file that
   no longer exists falls back to the default. ([#21])
+- **A warning before a run that needs too much memory.** When a run's
+  results would need more than half of the computer's memory (for example
+  1000 trials at a 0.01 s time step, about 58 GB), **Run Simulation** says
+  how much and asks before anything is allocated. ([#17])
 
 ### Changed
 
@@ -102,6 +106,7 @@ version may change the API.
 [#12]: https://github.com/jorgieo/ins_sim/issues/12
 [#14]: https://github.com/jorgieo/ins_sim/issues/14
 [#16]: https://github.com/jorgieo/ins_sim/issues/16
+[#17]: https://github.com/jorgieo/ins_sim/issues/17
 [#18]: https://github.com/jorgieo/ins_sim/issues/18
 [#19]: https://github.com/jorgieo/ins_sim/issues/19
 [#20]: https://github.com/jorgieo/ins_sim/issues/20

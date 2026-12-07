@@ -4,7 +4,8 @@
 `ins_sim/` to collect doctests. The modules below need PySide6, which is an
 optional extra, and `ins_sim/gui/__main__.py` launches the application when
 imported, so they are excluded from collection. The GUI's Qt-free modules
-(`export.py`, `figures.py`, `pages.py`, `paths.py`, `summary.py`) are still collected and tested.
+(`export.py`, `figures.py`, `memory.py`, `pages.py`, `paths.py`,
+`summary.py`) are still collected and tested.
 """
 
 collect_ignore = [

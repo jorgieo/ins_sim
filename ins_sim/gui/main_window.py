@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 
 from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission
 from ins_sim.gui.canvas import VisualizationPanel
+from ins_sim.gui import memory
 from ins_sim.gui.export import export_run
 from ins_sim.gui.paths import imu_specs_dir, trajectories_dir
 from ins_sim.gui.summary import summary_cards
@@ -277,6 +278,8 @@ class MainWindow(QMainWindow):
         if problem is not None:
             self.show_error(problem)
             return
+        if not self.check_memory():
+            return
         self._set_progress(0)
         self.stage_label.setText("Starting...")
         self._clock.start()
@@ -307,6 +310,36 @@ class MainWindow(QMainWindow):
         except ConfigError as error:
             return str(error)
         return None
+
+    def check_memory(self) -> bool:
+        """Asks before a run whose results need over half of the memory.
+
+        The estimate is trials x samples x 15 values x 8 bytes, from the
+        mission's duration at the chosen time step. Nothing is asked when
+        the computer's memory can't be read or the estimate fails.
+
+        Returns:
+            bool: True to start the run.
+        """
+        config = self.current_config()
+        try:
+            n_samples = memory.mission_samples(config["trajectory_path"], config["dt_s"])
+        except Exception:            # the run itself will report the problem
+            return True
+        needed = memory.result_bytes(config["n_iterations"], n_samples)
+        total = memory.physical_memory()
+        if not memory.needs_confirmation(needed, total):
+            return True
+        return self._confirm_memory(needed, total)
+
+    def _confirm_memory(self, needed: int, total: int) -> bool:
+        answer = QMessageBox.question(
+            self, "Not enough memory",
+            f"This run needs about {memory.format_gb(needed)} of memory for its "
+            f"results, more than half of this computer's {memory.format_gb(total)}. "
+            "Run it anyway?\n\nFewer trials or a larger time step need less.",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        return answer == QMessageBox.Yes
 
     def show_error(self, message: str) -> None:
         """Shows a problem in the message bar above the results, and logs it."""
