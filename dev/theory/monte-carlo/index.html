@@ -2238,9 +2238,11 @@ trials is the <strong>circular error probable</strong>:</p>
 <p>Half of the trials lie inside a circle of that radius. The <em><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr></em> tab fits
 a straight line to the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> over the first hour; its slope, in nautical
 miles per hour, is the usual one-number figure of merit for an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>. The
-95th percentile of the 3-D error <span class="arithmatex">\(|\delta\rvec{eb}{n}|\)</span> draws the error
-tube of the <em>3D Trajectory</em> tab, and that of the horizontal error the
-envelope on the <em>Map</em>.</p>
+95th percentiles of the horizontal and the vertical error draw the error
+tube of the <em>3D Trajectory</em> tab, an ellipse around the track as wide as
+the first and as tall as the second; the horizontal one also draws the
+envelope on the <em>Map</em>. The 95th percentile of the 3-D error
+<span class="arithmatex">\(|\delta\rvec{eb}{n}|\)</span> is the summary's "95% error at the end".</p>
 <p>For a circular normal distribution with spread <span class="arithmatex">\(\sigma\)</span> on each axis,
 <span class="arithmatex">\(\mathrm{CEP} = \sigma\sqrt{2\ln 2} \approx 1.18\,\sigma\)</span>. ins_sim takes
 the median of the trials instead, which assumes nothing about the
@@ -2462,6 +2464,11 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 <abbr title="Nautic
 <td>Percentile envelope</td>
 <td><span class="arithmatex">\(r_{95}(t)\)</span></td>
 <td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;percentile_envelope&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.monte_carlo.percentile_envelope"><code>percentile_envelope</code></a></td>
+</tr>
+<tr>
+<td>Error tube</td>
+<td>Horizontal and vertical 95th percentiles</td>
+<td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;tube_envelopes&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.monte_carlo.tube_envelopes"><code>tube_envelopes</code></a>, <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;tube_rings&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.monte_carlo.tube_rings"><code>tube_rings</code></a></td>
 </tr>
 <tr>
 <td>Bands and <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr></td>
