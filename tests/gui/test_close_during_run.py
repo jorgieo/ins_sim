@@ -15,9 +15,12 @@ pytest.importorskip("PySide6.QtWebEngineWidgets")
 
 from ins_sim.gui.workers import SimulationWorker  # noqa: E402
 
-# Starts a 5-trial run at dt = 1 s and closes the window 1.5 s later, during
-# the first trial. ANSWERS lists the replies to the "Stop it and quit?"
-# question, one per close attempt; a refusal is followed by another close.
+# Starts a 100-trial run at dt = 1 s and closes the window 1.5 s later. The
+# run is long enough (about 10 s) that every close attempt lands during it,
+# even on a fast machine; it stays serial (under PARALLEL_MIN_SAMPLES), and a
+# confirmed close stops it after the current trial. ANSWERS lists the
+# replies to the "Stop it and quit?" question, one per close attempt; a
+# refusal is followed by another close.
 _SCRIPT = textwrap.dedent("""
     import sys
     from PySide6.QtCore import QTimer
@@ -37,7 +40,7 @@ _SCRIPT = textwrap.dedent("""
         return asked[-1]
 
     w._confirm_stop = confirm
-    w.iterations_spinbox.setValue(5)
+    w.iterations_spinbox.setValue(100)
     w.dt_spinbox.setValue(1.0)
     QTimer.singleShot(0, w.run_button.click)
     QTimer.singleShot(1500, w.close)
