@@ -8,6 +8,7 @@ position-error percentile over time. See the
 [Monte Carlo evaluation][monte-carlo-evaluation] theory page.
 """
 
+import multiprocessing
 import os
 import sys
 from collections.abc import Callable
@@ -149,7 +150,8 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
                 break
             completed(i, _run_trial(truth, spec, trial_seed, **options))
     else:
-        with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker,
+        with ProcessPoolExecutor(max_workers=n_workers, mp_context=WORKER_CONTEXT,
+                                 initializer=_init_worker,
                                  initargs=(truth, spec, options)) as pool:
             # At most n_workers trials in flight: the executor marks queued
             # trials as running once they reach its call queue, where they can
@@ -208,6 +210,15 @@ def choose_n_workers(n_trials: int, n_samples: int) -> int:
         return 1
     return max(1, min(os.cpu_count() or 1, n_trials, _MAX_WORKERS))
 
+
+#: How worker processes start, on every platform: each is a fresh
+#: interpreter that receives the truth, the spec and the options pickled
+#: (#124). Linux's default, ``fork``, copies the parent mid-flight, and the
+#: app starts its pools from a worker thread while Qt's threads run, so a
+#: forked child could inherit a lock no thread will release and deadlock.
+#: In the frozen app, `multiprocessing.freeze_support()` in launcher.py
+#: turns a started copy of the executable into a worker.
+WORKER_CONTEXT = multiprocessing.get_context("spawn")
 
 # ProcessPoolExecutor accepts at most 61 workers on Windows.
 _MAX_WORKERS = 61 if sys.platform == "win32" else 1_000_000
