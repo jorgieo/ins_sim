@@ -31,10 +31,14 @@ def _run():
     return results[0], log
 
 
-def test_parallel_worker_matches_the_serial_worker(monkeypatch):
+def test_parallel_worker_matches_the_serial_worker(monkeypatch, recwarn):
     serial, serial_log = _run()
     monkeypatch.setattr(monte_carlo, "PARALLEL_MIN_SAMPLES", 0)
     parallel, parallel_log = _run()
+
+    # Both pools (trials and covariance) start workers by spawn: on Linux,
+    # forking this multi-threaded process warns and can deadlock (#124).
+    assert not [w for w in recwarn if "fork()" in str(w.message)]
 
     assert not any("processes" in line for line in serial_log)
     assert any("covariance analysis alongside" in line for line in parallel_log)
@@ -42,3 +46,7 @@ def test_parallel_worker_matches_the_serial_worker(monkeypatch):
                  "est_v_eb_n", "est_h_b", "delta_psi_nb_n", "r95"):
         np.testing.assert_array_equal(getattr(parallel, name), getattr(serial, name))
     np.testing.assert_array_equal(parallel.budget.total.cep, serial.budget.total.cep)
+
+
+def test_workers_are_spawned_on_every_platform():
+    assert monte_carlo.WORKER_CONTEXT.get_start_method() == "spawn"

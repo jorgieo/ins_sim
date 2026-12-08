@@ -24,8 +24,9 @@ from ins_sim.evaluation.errors import position_error
 from ins_sim.gui.figures import horizontal_error_nm
 from ins_sim.gui.pages import Page, selected_pages, write_pages
 from ins_sim.gui.summary import Card, summary_cards
-from ins_sim.evaluation.monte_carlo import (choose_n_workers, lower_process_priority,
-                                           percentile_envelope, run_monte_carlo)
+from ins_sim.evaluation.monte_carlo import (WORKER_CONTEXT, choose_n_workers,
+                                           lower_process_priority, percentile_envelope,
+                                           run_monte_carlo)
 from ins_sim.navigation.strapdown import PRECISION_WITHOUT_OVERSAMPLING
 from ins_sim.sensors.imu import load_imu_spec
 from ins_sim.trajectory.kinematics import build_trajectory
@@ -208,7 +209,7 @@ class SimulationWorker(QObject):
             # The covariance analysis needs only the truth and the spec, so
             # it runs in a process of its own while the trials run. Shutting
             # the pool down at once still lets the submitted analysis finish.
-            budget_pool = ProcessPoolExecutor(max_workers=1,
+            budget_pool = ProcessPoolExecutor(max_workers=1, mp_context=WORKER_CONTEXT,
                                               initializer=lower_process_priority)
             budget = budget_pool.submit(error_budget, truth, spec, baro_aiding=baro_aiding,
                                         step_s=max(dt, 1.0))
