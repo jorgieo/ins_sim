@@ -28,13 +28,49 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      # The Qt GUI modules are excluded from collection (conftest.py), so
-      # the optional gui extra is not needed here.
+      # The Qt GUI modules are excluded from collection (conftest.py) and
+      # the GUI tests skip without PySide6, so the optional gui extra is not
+      # needed here; the gui-tests job below covers them.
       - name: Install package and test runner
         run: pip install -e . pytest
 
       - name: Run tests
         run: python -m pytest -q
+
+  # The GUI's offscreen tests (tests/gui) skip themselves without PySide6,
+  # so the pytest job above skips them. This job installs the gui extra,
+  # pinned to the versions the release bundles, and the system libraries
+  # Qt WebEngine needs (the same ones release.yml installs), then runs the
+  # whole suite with the Qt modules collected too (see conftest.py).
+  gui-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Qt WebEngine runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libnss3 libasound2t64
+
+      - name: Install package with the gui extra and test runner
+        run: pip install -e ".[gui]" pytest -c .github/release-constraints.txt
+
+      # The GUI tests skip when Qt WebEngine cannot be imported; fail here
+      # instead, so a missing library cannot turn the job into a no-op.
+      - name: Check that Qt WebEngine loads
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -c "import PySide6.QtWebEngineWidgets"
+
+      - name: Run tests with the GUI
+        env:
+          INS_SIM_GUI_TESTS: "1"
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -rs
 
   docs:
     runs-on: ubuntu-latest

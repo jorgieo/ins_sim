@@ -9,6 +9,7 @@ with each other.
 ```bash
 pip install -e ".[dev,gui,docs]"   # editable install with every extra
 python -m pytest                   # unit tests, doctests and the docs notation lint
+INS_SIM_GUI_TESTS=1 python -m pytest   # also collect the Qt modules (needs the gui extra)
 mkdocs serve                       # documentation preview at http://127.0.0.1:8000
 ```
 
