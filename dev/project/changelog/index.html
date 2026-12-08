@@ -2387,6 +2387,12 @@ version may change the API.</p>
   the full third-party notices, in the packaged app as well as from source.
   Contributed by <a href="https://github.com/AbdallahZarif">@AbdallahZarif</a>.
   (<a href="https://github.com/jorgieo/ins_sim/issues/27">#27</a>)</li>
+<li><strong>The GUI is tested on every push.</strong> A new <code>gui-tests</code> CI job installs
+  the gui extra and Qt WebEngine's system libraries and runs the offscreen
+  window tests (runs, cancelling, closing mid-run, settings, plots, About),
+  which the existing job skips without PySide6. Setting
+  <code>INS_SIM_GUI_TESTS=1</code> also collects the Qt modules, so one that no longer
+  imports fails the run. (<a href="https://github.com/jorgieo/ins_sim/issues/29">#29</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
