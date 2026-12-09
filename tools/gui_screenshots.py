@@ -13,12 +13,13 @@ needs an internet connection for its basemap tiles. Run it through
 ``python tools/generate_doc_plots.py --guide``.
 """
 
+import json
 import os
 import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtWidgets import QApplication
 
 from ins_sim.gui.main_window import MainWindow
@@ -26,10 +27,32 @@ from ins_sim.gui.main_window import MainWindow
 WINDOW_SIZE = (1500, 900)    # logical pixels
 TRIALS = 10
 TIME_STEP_S = 1.0
-PLOT_SETTLE_MS = 5_000       # time for a plotly page to finish drawing
-MAP_SETTLE_MS = 10_000       # basemap tiles come over the network
+PLOT_TIMEOUT_MS = 30_000     # for a plotly page to draw
+MAP_TIMEOUT_MS = 60_000      # basemap tiles come over the network
+PAINT_MS = 500               # after the page has drawn, for the paint
 POLL_MS = 250
 TIMEOUT_MS = 300_000
+
+# Returns [the page's URL, whether it has drawn] as a JSON string, because
+# PySide6 hands a JavaScript array back as an empty string. A page has drawn
+# when it has loaded, has at least one plotly graph, and every graph has
+# laid out and drawn its SVG. With tiles=true, every map subplot's MapLibre
+# map must also have loaded its style and basemap tiles.
+_DRAWN_JS = """
+(() => {
+  const plots = [...document.querySelectorAll('.js-plotly-plot')];
+  const drawn = document.readyState === 'complete' && plots.length > 0 &&
+    plots.every(gd => gd._fullLayout && gd.querySelector('.main-svg'));
+  const tiles = %s;
+  const mapsReady = !tiles || plots.every(gd =>
+    (gd._fullLayout._subplots.map || []).every(id => {
+      const map = gd._fullLayout[id] && gd._fullLayout[id]._subplot &&
+                  gd._fullLayout[id]._subplot.map;
+      return map && map.loaded() && map.areTilesLoaded();
+    }) && (gd._fullLayout._subplots.map || []).length > 0);
+  return JSON.stringify([location.href, drawn && mapsReady]);
+})()
+"""
 
 
 def take_screenshots(out_dir: Path) -> None:
@@ -73,6 +96,37 @@ def _run_tutorial(out_dir: Path) -> None:
         titles = [tabs.tabText(i) for i in range(tabs.count())]
         tabs.setCurrentIndex(titles.index(title))
 
+    def drawn(title: str, timeout_ms: int, tiles: bool = False):
+        """Shows a tab and waits until its page has drawn.
+
+        Polls the page until it is the one the tab's web view was asked to
+        load (not the previous run's) and every plotly graph on it has
+        drawn, then waits `PAINT_MS` for the paint.
+
+        Raises:
+            TimeoutError: The page did not draw within `timeout_ms`.
+        """
+        select_tab(title)
+        tab = tabs.currentWidget()
+        state = {"drawn": False}
+
+        def report(result) -> None:
+            if result and tab.view is not None:
+                href, done = json.loads(result)
+                state["drawn"] = bool(done) and QUrl(href) == tab.view.url()
+
+        waited = 0
+        while not state["drawn"]:
+            if waited >= timeout_ms:
+                raise TimeoutError(f"The {title} tab did not draw within "
+                                   f"{timeout_ms // 1000} s")
+            if tab.view is not None:
+                tab.view.page().runJavaScript(
+                    _DRAWN_JS % ("true" if tiles else "false"), 0, report)
+            yield POLL_MS
+            waited += POLL_MS
+        yield PAINT_MS
+
     def run():
         """Clicks Run and waits until the results are shown."""
         previous = window.last_result
@@ -82,15 +136,13 @@ def _run_tutorial(out_dir: Path) -> None:
 
     def steps():
         yield from run()
-        yield PLOT_SETTLE_MS
+        yield from drawn("CEP", PLOT_TIMEOUT_MS)
         save("main_window.png")
-        select_tab("Map")
-        yield MAP_SETTLE_MS
+        yield from drawn("Map", MAP_TIMEOUT_MS, tiles=True)
         save("map_tab.png")
         window.baro_aiding_checkbox.setChecked(False)
         yield from run()
-        select_tab("Position Errors")
-        yield PLOT_SETTLE_MS
+        yield from drawn("Position Errors", PLOT_TIMEOUT_MS)
         save("free_inertial.png")
 
     sequence = steps()
