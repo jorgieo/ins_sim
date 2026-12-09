@@ -2393,6 +2393,12 @@ version may change the API.</p>
   which the existing job skips without PySide6. Setting
   <code>INS_SIM_GUI_TESTS=1</code> also collects the Qt modules, so one that no longer
   imports fails the run. (<a href="https://github.com/jorgieo/ins_sim/issues/29">#29</a>)</li>
+<li><strong>A splash screen while the app starts.</strong> The app's icon, name and
+  version appear as soon as Qt has started, with the loading stage
+  below, instead of nothing for the several seconds (over ten on a first
+  launch) the libraries take to load. <code>python -m ins_sim.gui</code> and the
+  packaged app start through the new <code>ins_sim.gui.startup</code> module, which
+  needs only Qt. (<a href="https://github.com/jorgieo/ins_sim/issues/26">#26</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
