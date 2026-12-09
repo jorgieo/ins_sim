@@ -2445,6 +2445,11 @@ version may change the API.</p>
   percentile of the horizontal error and as tall as that of the vertical
   error. The command line's summary figure draws it the same way, and
   <code>plot_error_tube</code> takes the vertical envelope as <code>r95_vertical</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/58">#58</a>)</li>
+<li><strong>Parallel runs can no longer hang on Linux.</strong> The worker processes
+  were started by <code>fork</code>, Linux's default, which copies the app while
+  Qt's threads run, so a worker could inherit a lock nothing would
+  release. They now start by <code>spawn</code> on every platform, as they always
+  did on Windows. (<a href="https://github.com/jorgieo/ins_sim/issues/124">#124</a>)</li>
 </ul>
 <h2 id="040-2026-11-23"><a href="https://github.com/jorgieo/ins_sim/compare/v0.3.0...v0.4.0">0.4.0</a> - 2026-11-23<a class="headerlink" href="#040-2026-11-23" title="Permanent link">&para;</a></h2>
 <p>Version 0.4.0 makes the simulation more realistic and adds a second way
