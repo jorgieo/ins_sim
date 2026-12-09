@@ -17,7 +17,8 @@ pytest.importorskip("PySide6.QtWebEngineWidgets")
 _SCRIPT = textwrap.dedent("""
     import json, sys
     from PySide6.QtWidgets import QApplication
-    from ins_sim.gui.main_window import MainWindow, app_icon
+    from ins_sim.gui.main_window import MainWindow
+    from ins_sim.gui.startup import app_icon
 
     app = QApplication(sys.argv)
     icon = app_icon()
