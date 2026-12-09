@@ -13,15 +13,13 @@ import sys
 
 def _smoke_test() -> int:
     from PySide6.QtCore import QTimer
+
+    from ins_sim.gui.startup import start
+
+    # The same start-up as a normal launch, splash screen included, so the
+    # late load of Qt WebEngine is tested too.
+    app, window = start(sys.argv, remember_settings=False)
     from PySide6.QtWebEngineWidgets import QWebEngineView
-    from PySide6.QtWidgets import QApplication
-
-    from ins_sim.gui.main_window import MainWindow, app_icon
-
-    app = QApplication(sys.argv)
-    app.setWindowIcon(app_icon())
-    window = MainWindow()
-    window.show()
 
     # The packaged YAMLs must be discoverable inside the bundle.
     config = window.current_config()
@@ -73,5 +71,5 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
     if os.environ.get("INS_SIM_SMOKE") == "1":
         sys.exit(_smoke_test())
-    from ins_sim.gui.main_window import main
+    from ins_sim.gui.startup import main
     main()

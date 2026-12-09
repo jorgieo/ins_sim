@@ -10,7 +10,9 @@ map in step 6 also needs an internet connection, for its background tiles.
 ## 1. Open the app
 
 Start the app: `ins_sim.exe` on Windows, `./ins_sim/ins_sim` on Linux, or
-`python -m ins_sim.gui` if you run it from a source checkout.
+`python -m ins_sim.gui` if you run it from a source checkout. A splash
+screen shows while it loads its libraries. That takes a few seconds, and
+can take ten or more the first time after you download or restart.
 
 The window has two parts. The **control panel** on the left holds every
 setting. The **results area** on the right says *Run a simulation to see

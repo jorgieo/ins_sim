@@ -7,16 +7,13 @@ background QThread via SimulationWorker so the UI stays responsive.
 """
 
 import math
-import sys
 import threading
-from importlib.resources import files
 from pathlib import Path
 
 from PySide6.QtCore import (QByteArray, QElapsedTimer, QObject, QSettings, QThread,
                             QTimer, Qt, Signal)
-from PySide6.QtGui import QFontDatabase, QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication,
     QCheckBox,
     QFileDialog,
     QFormLayout,
@@ -38,6 +35,7 @@ from ins_sim.gui import memory
 from ins_sim.gui.about_dialog import AboutDialog
 from ins_sim.gui.export import export_run
 from ins_sim.gui.paths import imu_specs_dir, trajectories_dir
+from ins_sim.gui.startup import app_icon
 from ins_sim.gui.summary import summary_cards
 from ins_sim.gui.widgets import (
     AdvancedOptions,
@@ -83,11 +81,6 @@ class _ExportJob(QObject):
             self.failed.emit(f"{type(error).__name__}: {error}")
         else:
             self.finished.emit(str(out))
-
-
-def app_icon() -> QIcon:
-    """Load the packaged raster icon for the window and taskbar."""
-    return QIcon(str(files("ins_sim.gui").joinpath("assets/app.png")))
 
 
 class MainWindow(QMainWindow):
@@ -675,16 +668,3 @@ def user_settings() -> QSettings:
     """
     return QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope,
                      "ins_sim", "ins_sim")
-
-
-def main() -> None:
-    """Launches the GUI event loop (blocks until the window closes)."""
-    app = QApplication(sys.argv)
-    app.setWindowIcon(app_icon())
-    window = MainWindow(settings=user_settings())
-    window.show()
-    sys.exit(app.exec())
-
-
-if __name__ == "__main__":
-    main()

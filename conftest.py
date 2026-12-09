@@ -21,6 +21,7 @@ if os.environ.get("INS_SIM_GUI_TESTS") != "1":
         "ins_sim/gui/about_dialog.py",
         "ins_sim/gui/canvas.py",
         "ins_sim/gui/main_window.py",
+        "ins_sim/gui/startup.py",
         "ins_sim/gui/widgets.py",
         "ins_sim/gui/workers.py",
     ]
