@@ -1,0 +1,156 @@
+# Gemini code review of pull requests, posted as one COMMENT review from
+# github-actions[bot] (a summary plus inline comments). Uses the
+# GEMINI_API_KEY repository secret.
+#
+# When it runs:
+# - Automatically when a PR is opened or marked ready for review. Pushes to
+#   an open PR do not trigger it, because a PR often gets many small commits.
+# - On request: an owner, member or collaborator comments
+#   "@gemini-cli /review" on the PR.
+# - By hand: "Run workflow" in the Actions tab, with the PR number.
+# The comment and manual triggers use the copy of this file on main, so they
+# only work once it has been merged.
+#
+# Fork PRs are never reviewed automatically: GitHub gives no secrets to the
+# pull_request event from a fork, and pull_request_target is deliberately
+# not used. A maintainer's "@gemini-cli /review" comment in the PR
+# conversation reviews them instead. That run uses main's workflow and
+# scripts, reads the diff through the API, and never checks out the fork's
+# code. (Inline review-thread comments on fork PRs get no secrets either,
+# so they are ignored.)
+#
+# To save tokens, .github/gemini/filter_diff.py drops lockfiles, build
+# output and test fixtures from the diff and caps its size before Gemini
+# sees it; a PR that only touches those files is not reviewed. Gemini gets
+# no tool that can fetch the full diff.
+#
+# Optional repository variables (Settings > Secrets and variables >
+# Actions > Variables, or `gh variable set NAME --body VALUE`):
+# - GEMINI_MODEL: the model that does the review. Empty means Gemini CLI's
+#   default model.
+# - GEMINI_CLI_VERSION: pin the Gemini CLI version. Empty means latest.
+
+name: Gemini PR review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Number of the pull request to review
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemini-pr-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Each || branch is in parentheses so the author_association gate covers
+    # both comment events.
+    if: >-
+      (
+        github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository
+        && !github.event.pull_request.draft
+      ) || (
+        (
+          (github.event_name == 'issue_comment' && github.event.issue.pull_request)
+          || (
+            github.event_name == 'pull_request_review_comment'
+            && github.event.pull_request.head.repo.full_name == github.repository
+          )
+        )
+        && contains(github.event.comment.body, '@gemini-cli /review')
+        && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      ) || (
+        github.event_name == 'workflow_dispatch'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Everything Gemini reads goes in gemini-input/, which is not
+      # gitignored: Gemini CLI's read_file refuses gitignored paths.
+      - name: Prepare the diff and prompt
+        id: inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p gemini-input
+          gh pr diff "$PR_NUMBER" --repo "$REPOSITORY" > gemini-input/full.diff
+          python3 .github/gemini/filter_diff.py gemini-input/full.diff gemini-input
+          # Leave only the filtered diff where Gemini can read it.
+          rm gemini-input/full.diff
+          jq -n --arg repo "$REPOSITORY" --arg pr "$PR_NUMBER" \
+            '{repository: $repo, pull_request_number: $pr}' > gemini-input/context.json
+          {
+            echo 'prompt<<GEMINI_PROMPT_EOF'
+            cat .github/gemini/pr-review-prompt.md
+            echo 'GEMINI_PROMPT_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run the Gemini review
+        if: steps.inputs.outputs.reviewable == 'true'
+        uses: google-github-actions/run-gemini-cli@v0.1.22
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: ${{ vars.GEMINI_MODEL }}
+          gemini_cli_version: ${{ vars.GEMINI_CLI_VERSION }}
+          workflow_name: gemini-pr-review
+          github_pr_number: ${{ env.PR_NUMBER }}
+          prompt: ${{ steps.inputs.outputs.prompt }}
+          # Only read_file among the built-in tools (no shell, no writes),
+          # and only the GitHub tools that write a review: none of them can
+          # fetch the unfiltered diff.
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 25
+              },
+              "mcpServers": {
+                "github": {
+                  "command": "docker",
+                  "args": [
+                    "run",
+                    "-i",
+                    "--rm",
+                    "-e",
+                    "GITHUB_PERSONAL_ACCESS_TOKEN",
+                    "ghcr.io/github/github-mcp-server:v0.27.0"
+                  ],
+                  "includeTools": [
+                    "pull_request_review_write",
+                    "add_comment_to_pending_review"
+                  ],
+                  "env": {
+                    "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+                  }
+                }
+              },
+              "tools": {
+                "core": ["read_file"]
+              }
+            }
