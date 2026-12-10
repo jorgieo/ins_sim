@@ -119,6 +119,9 @@ jobs:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           gemini_model: ${{ vars.GEMINI_MODEL }}
           gemini_cli_version: ${{ vars.GEMINI_CLI_VERSION }}
+          # The action hides the CLI's output unless debug is on: re-run the
+          # job with "Enable debug logging" (gh run rerun --debug) to see it.
+          gemini_debug: ${{ runner.debug == '1' }}
           workflow_name: gemini-pr-review
           github_pr_number: ${{ env.PR_NUMBER }}
           prompt: ${{ steps.inputs.outputs.prompt }}
