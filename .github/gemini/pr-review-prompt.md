@@ -46,7 +46,10 @@ Use the GitHub MCP tools, with `owner` and `repo` taken from
 `repository` and `pullNumber` from `pull_request_number`.
 
 1. Call `pull_request_review_write` with `method: "create"` and no `body`
-   and no `event`. This opens a pending review.
+   and no `event`. This opens a pending review. If it fails because a
+   pending review already exists (left by an earlier run that stopped
+   early), call `pull_request_review_write` with `method: "delete_pending"`,
+   then call `create` again.
 2. For each finding, call `add_comment_to_pending_review` with:
    - `path`: the file path as it appears after `+++ b/` in the diff.
    - `subjectType: "LINE"` and `side: "RIGHT"`.
