@@ -44,12 +44,14 @@ _DRAWN_JS = """
   const drawn = document.readyState === 'complete' && plots.length > 0 &&
     plots.every(gd => gd._fullLayout && gd.querySelector('.main-svg'));
   const tiles = %s;
-  const mapsReady = !tiles || plots.every(gd =>
-    (gd._fullLayout._subplots.map || []).every(id => {
+  const mapsReady = !tiles || (drawn && plots.every(gd => {
+    const ids = (gd._fullLayout._subplots && gd._fullLayout._subplots.map) || [];
+    return ids.length > 0 && ids.every(id => {
       const map = gd._fullLayout[id] && gd._fullLayout[id]._subplot &&
                   gd._fullLayout[id]._subplot.map;
       return map && map.loaded() && map.areTilesLoaded();
-    }) && (gd._fullLayout._subplots.map || []).length > 0);
+    });
+  }));
   return JSON.stringify([location.href, drawn && mapsReady]);
 })()
 """
@@ -99,9 +101,12 @@ def _run_tutorial(out_dir: Path) -> None:
     def drawn(title: str, timeout_ms: int, tiles: bool = False):
         """Shows a tab and waits until its page has drawn.
 
-        Polls the page until it is the one the tab's web view was asked to
-        load (not the previous run's) and every plotly graph on it has
-        drawn, then waits `PAINT_MS` for the paint.
+        Polls the page until it belongs to the current run and every
+        plotly graph on it has drawn, then waits `PAINT_MS` for the paint.
+        A tab that showed the previous run keeps that page until the new
+        one starts loading, and the web view's URL changes only then too,
+        so the check compares the page's URL with the current run's folder
+        (set by `render` before any page loads).
 
         Raises:
             TimeoutError: The page did not draw within `timeout_ms`.
@@ -111,9 +116,11 @@ def _run_tutorial(out_dir: Path) -> None:
         state = {"drawn": False}
 
         def report(result) -> None:
-            if result and tab.view is not None:
+            if result:
                 href, done = json.loads(result)
-                state["drawn"] = bool(done) and QUrl(href) == tab.view.url()
+                run_dir = tabs._run_dir
+                state["drawn"] = (bool(done) and run_dir is not None and
+                                  QUrl(href).path().startswith(f"/{run_dir.name}/"))
 
         waited = 0
         while not state["drawn"]:
