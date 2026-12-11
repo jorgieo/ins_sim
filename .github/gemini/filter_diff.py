@@ -12,6 +12,7 @@ line per file left out, with the reason). When GITHUB_OUTPUT is set, also
 writes `reviewable=true|false` there.
 """
 
+import codecs
 import os
 import re
 import sys
@@ -22,12 +23,28 @@ EXCLUDED_PREFIXES = ("tests/fixtures/",)
 DEFAULT_MAX_BYTES = 200_000
 
 # Lines inside a file section that name a path, besides its header.
-PATH_LINES = re.compile(r"^(?:--- a/|\+\+\+ b/|rename from |rename to |copy from |copy to )(.+)$")
+PATH_LINES = re.compile(r"^(--- |\+\+\+ |rename from |rename to |copy from |copy to )(.+)$")
+QUOTED_OR_BARE = re.compile(r'"(?:[^"\\]|\\.)*"|\S+')
+
+
+def unquote(path):
+    """Undo git's C-style quoting of unusual paths ("a/caf\\303\\251")."""
+    path = path.strip()
+    if len(path) >= 2 and path[0] == path[-1] == '"':
+        raw = codecs.escape_decode(path[1:-1].encode("utf-8"))[0]
+        return raw.decode("utf-8", "replace")
+    return path
+
+
+def strip_prefix(path):
+    """Drop the a/ or b/ of a diff path; None for /dev/null."""
+    if path == "/dev/null":
+        return None
+    return path[2:] if path[:2] in ("a/", "b/") else path
 
 
 def exclusion_reason(path):
     """Return why `path` is excluded, or None to keep it."""
-    path = path.strip().strip('"')
     name = path.rsplit("/", 1)[-1]
     if name in LOCKFILE_NAMES or name.endswith(".lock"):
         return "lockfile"
@@ -41,16 +58,37 @@ def exclusion_reason(path):
 def header_paths(header):
     """Both paths of a `diff --git a/X b/Y` line.
 
-    Paths may contain spaces, so ` b/` is ambiguous; try every split and
-    return them all. The other path lines in the section settle it anyway.
+    Git quotes unusual paths; unquoted paths may contain spaces, so ` b/` is
+    ambiguous: then try every split and return them all. The other path
+    lines in the section settle it anyway.
     """
     rest = header[len("diff --git "):].rstrip("\n")
+    if '"' in rest:
+        tokens = QUOTED_OR_BARE.findall(rest)
+        if len(tokens) == 2:
+            return [strip_prefix(unquote(t)) for t in tokens]
     paths = []
     for m in re.finditer(r" b/", rest):
         a, b = rest[: m.start()], rest[m.end():]
         if a.startswith("a/"):
             paths += [a[2:], b]
     return paths or [rest]
+
+
+def labelled_paths(section):
+    """(label, path) for each path line before the first hunk."""
+    found = []
+    for line in section.splitlines()[1:]:
+        if line.startswith("@@"):
+            break
+        m = PATH_LINES.match(line)
+        if m:
+            label, path = m.group(1).strip(), unquote(m.group(2))
+            if label in ("---", "+++"):
+                path = strip_prefix(path)
+            if path:
+                found.append((label, path))
+    return found
 
 
 def split_sections(text):
@@ -67,29 +105,17 @@ def split_sections(text):
 
 
 def section_paths(section):
-    lines = section.splitlines()
-    paths = header_paths(lines[0])
-    for line in lines[1:]:
-        if line.startswith("@@"):
-            break
-        m = PATH_LINES.match(line)
-        if m:
-            paths.append(m.group(1))
-    return paths
+    first = section.splitlines()[0]
+    return header_paths(first) + [p for _, p in labelled_paths(section)]
 
 
 def display_path(section):
     """The new path of a section (the old one for a deletion)."""
-    lines = section.splitlines()
-    for line in lines[1:]:
-        if line.startswith("@@"):
-            break
-        if line.startswith("+++ b/"):
-            return line[6:]
-        if line.startswith("rename to "):
-            return line[10:]
-    paths = header_paths(lines[0])
-    return paths[-1]
+    found = dict(labelled_paths(section))
+    for label in ("+++", "rename to", "copy to", "---"):
+        if label in found:
+            return found[label]
+    return header_paths(section.splitlines()[0])[-1]
 
 
 def filter_diff(text, max_bytes):

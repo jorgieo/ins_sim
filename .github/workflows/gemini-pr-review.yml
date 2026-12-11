@@ -8,8 +8,9 @@
 # - On request: an owner, member or collaborator comments
 #   "@gemini-cli /review" on the PR.
 # - By hand: "Run workflow" in the Actions tab, with the PR number.
-# The comment and manual triggers use the copy of this file on main, so they
-# only work once it has been merged.
+# A comment in the PR conversation and the manual trigger use the copy of
+# this file on main, so they only work once it has been merged. (A comment
+# in an inline review thread runs the PR's own copy, like pull_request.)
 #
 # Fork PRs are never reviewed automatically: GitHub gives no secrets to the
 # pull_request event from a fork, and pull_request_target is deliberately
@@ -49,10 +50,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: gemini-pr-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     # Each || branch is in parentheses so the author_association gate covers
@@ -77,9 +74,13 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # At job level, not workflow level: a skipped run (any ordinary comment)
+    # must not join the group and cancel a review in progress.
+    concurrency:
+      group: gemini-pr-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+      cancel-in-progress: true
     permissions:
       contents: read
-      issues: write
       pull-requests: write
     env:
       PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
@@ -102,7 +103,7 @@ jobs:
           # Leave only the filtered diff where Gemini can read it.
           rm gemini-input/full.diff
           jq -n --arg repo "$REPOSITORY" --arg pr "$PR_NUMBER" \
-            '{repository: $repo, pull_request_number: $pr}' > gemini-input/context.json
+            '{repository: $repo, pull_request_number: ($pr | tonumber)}' > gemini-input/context.json
           {
             echo 'prompt<<GEMINI_PROMPT_EOF'
             cat .github/gemini/pr-review-prompt.md
@@ -125,9 +126,11 @@ jobs:
           workflow_name: gemini-pr-review
           github_pr_number: ${{ env.PR_NUMBER }}
           prompt: ${{ steps.inputs.outputs.prompt }}
-          # Only read_file among the built-in tools (no shell, no writes),
-          # and only the GitHub tools that write a review: none of them can
-          # fetch the unfiltered diff.
+          # The action runs the CLI in YOLO mode (every tool call is
+          # approved), so the built-in tools that run commands, write files
+          # or reach the web are excluded. (An allowlist in tools.core would
+          # also hide the MCP tools.) From GitHub, only the tools that write
+          # a review are included: none of them can fetch the unfiltered diff.
           settings: |-
             {
               "model": {
@@ -154,6 +157,13 @@ jobs:
                 }
               },
               "tools": {
-                "core": ["read_file"]
+                "exclude": [
+                  "run_shell_command",
+                  "write_file",
+                  "replace",
+                  "web_fetch",
+                  "google_web_search",
+                  "save_memory"
+                ]
               }
             }
