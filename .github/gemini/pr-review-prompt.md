@@ -9,8 +9,8 @@ will answer questions, so finish the review with the information you have.
 
 Read these files with `read_file`:
 
-- `gemini-input/context.json`: `repository` (`owner/name`) and
-  `pull_request_number`.
+- `gemini-input/context.json`: `repository` (`owner/name`),
+  `pull_request_number`, and `head_sha`, the commit whose diff you review.
 - `gemini-input/pr.diff`: the unified diff to review. This is the only
   code you review.
 - `gemini-input/skipped.txt`: files that were left out of the diff on
@@ -45,8 +45,10 @@ improvement. A short review with no inline comments is a valid outcome.
 Use the GitHub MCP tools, with `owner` and `repo` taken from
 `repository` and `pullNumber` from `pull_request_number`.
 
-1. Call `pull_request_review_write` with `method: "create"` and no `body`
-   and no `event`. This opens a pending review. If it fails because a
+1. Call `pull_request_review_write` with `method: "create"`,
+   `commitID` set to `head_sha`, and no `body` and no `event`. This opens a
+   pending review on the commit you reviewed, so your line numbers stay
+   right even if more commits were pushed since. If it fails because a
    pending review already exists (left by an earlier run that stopped
    early), call `pull_request_review_write` with `method: "delete_pending"`,
    then call `create` again.
