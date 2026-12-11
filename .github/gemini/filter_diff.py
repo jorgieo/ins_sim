@@ -109,8 +109,10 @@ def split_sections(text):
 
 
 def section_paths(section):
-    first = section.split("\n")[0]
-    return header_paths(first) + [p for _, p in labelled_paths(section)]
+    """The paths a section touches: from its ---/+++/rename/copy lines when
+    it has any, else (binary files, mode-only changes) from its header."""
+    labelled = [p for _, p in labelled_paths(section)]
+    return labelled or header_paths(section.split("\n")[0])
 
 
 def display_path(section):
@@ -127,9 +129,12 @@ def filter_diff(text, max_bytes):
     kept, skipped, size = [], [], 0
     for section in split_sections(text):
         path = display_path(section)
-        reasons = [r for r in map(exclusion_reason, section_paths(section)) if r]
-        if reasons:
-            skipped.append(f"{path}: {reasons[0]}")
+        # Skip only when every path is excluded: a file moved out of an
+        # excluded folder into reviewed code (or the reverse) is reviewed,
+        # so a rename cannot hide new code from the review.
+        reasons = [exclusion_reason(p) for p in section_paths(section)]
+        if reasons and all(reasons):
+            skipped.append(f"{path}: {exclusion_reason(path) or reasons[0]}")
             continue
         n = len(section.encode("utf-8"))
         if size + n > max_bytes:
