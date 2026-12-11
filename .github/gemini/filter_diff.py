@@ -78,7 +78,7 @@ def header_paths(header):
 def labelled_paths(section):
     """(label, path) for each path line before the first hunk."""
     found = []
-    for line in section.splitlines()[1:]:
+    for line in section.split("\n")[1:]:
         if line.startswith("@@"):
             break
         m = PATH_LINES.match(line)
@@ -94,18 +94,22 @@ def labelled_paths(section):
 def split_sections(text):
     """Split a diff into one chunk per file, each starting at `diff --git`."""
     sections, current = [], []
-    for line in text.splitlines(keepends=True):
+    # Split on \n only: str.splitlines() also breaks on \r, \f, \v and
+    # Unicode separators, which can appear inside changed lines.
+    for line in text.split("\n"):
+        line += "\n"
         if line.startswith("diff --git ") and current:
             sections.append(current)
             current = []
         current.append(line)
     if current:
+        current[-1] = current[-1][:-1]  # the last piece had no newline
         sections.append(current)
     return ["".join(s) for s in sections if s[0].startswith("diff --git ")]
 
 
 def section_paths(section):
-    first = section.splitlines()[0]
+    first = section.split("\n")[0]
     return header_paths(first) + [p for _, p in labelled_paths(section)]
 
 
@@ -115,7 +119,7 @@ def display_path(section):
     for label in ("+++", "rename to", "copy to", "---"):
         if label in found:
             return found[label]
-    return header_paths(section.splitlines()[0])[-1]
+    return header_paths(section.split("\n")[0])[-1]
 
 
 def filter_diff(text, max_bytes):
@@ -142,12 +146,12 @@ def main(argv):
     full_diff, out_dir = argv[1], argv[2]
     max_bytes = int(argv[3]) if len(argv) == 4 else DEFAULT_MAX_BYTES
 
-    with open(full_diff, encoding="utf-8", errors="replace") as f:
+    with open(full_diff, encoding="utf-8", errors="replace", newline="") as f:
         text = f.read()
     kept, skipped = filter_diff(text, max_bytes)
 
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "pr.diff"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out_dir, "pr.diff"), "w", encoding="utf-8", newline="") as f:
         f.write(kept)
     with open(os.path.join(out_dir, "skipped.txt"), "w", encoding="utf-8") as f:
         f.write("".join(line + "\n" for line in skipped))
