@@ -98,12 +98,29 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           mkdir -p gemini-input
-          gh pr diff "$PR_NUMBER" --repo "$REPOSITORY" > gemini-input/full.diff
+          # Pin the review to the commit whose diff Gemini reads: without a
+          # commit, GitHub attaches the review to the PR's head at posting
+          # time, and a push during the review would shift the comments.
+          # Re-read the head after fetching, in case a push landed between.
+          head_sha() {
+            gh pr view "$PR_NUMBER" --repo "$REPOSITORY" --json headRefOid -q .headRefOid
+          }
+          for attempt in 1 2 3; do
+            HEAD_SHA=$(head_sha)
+            gh pr diff "$PR_NUMBER" --repo "$REPOSITORY" > gemini-input/full.diff
+            [ "$(head_sha)" = "$HEAD_SHA" ] && break
+            if [ "$attempt" = 3 ]; then
+              echo "::error::The PR head kept moving while its diff was fetched."
+              exit 1
+            fi
+          done
+          echo "Reviewing commit $HEAD_SHA"
           python3 .github/gemini/filter_diff.py gemini-input/full.diff gemini-input
           # Leave only the filtered diff where Gemini can read it.
           rm gemini-input/full.diff
-          jq -n --arg repo "$REPOSITORY" --arg pr "$PR_NUMBER" \
-            '{repository: $repo, pull_request_number: ($pr | tonumber)}' > gemini-input/context.json
+          jq -n --arg repo "$REPOSITORY" --arg pr "$PR_NUMBER" --arg sha "$HEAD_SHA" \
+            '{repository: $repo, pull_request_number: ($pr | tonumber), head_sha: $sha}' \
+            > gemini-input/context.json
           {
             echo 'prompt<<GEMINI_PROMPT_EOF'
             cat .github/gemini/pr-review-prompt.md
