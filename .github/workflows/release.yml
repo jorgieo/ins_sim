@@ -64,21 +64,22 @@ jobs:
       - name: Install dependencies
         run: pip install ".[gui]" pyinstaller pytest -c .github/release-constraints.txt
 
-      # python -m puts the repo root on sys.path, which
-      # tests/test_integration.py needs to import the root main.py
-      - name: Run test suite
-        run: python -m pytest -q
-
       # The bundle uses the system's own libraries, so the runner needs the
       # ones Qt WebEngine loads; docs/download.md lists the same packages.
       # On ARM64, Qt WebEngine also links the system's Opus, minizip and
       # snappy. Without them it fails to load, and the smoke test fails
-      # because no plot is drawn.
+      # because no plot is drawn. They come before the tests, because
+      # the GUI tests load Qt WebEngine too.
       - name: Install QtWebEngine runtime libraries (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libnss3 libasound2t64 libopus0 libminizip1t64 libsnappy1v5
+
+      # python -m puts the repo root on sys.path, which
+      # tests/test_integration.py needs to import the root main.py
+      - name: Run test suite
+        run: python -m pytest -q
 
       - name: Build bundle
         run: pyinstaller ins_sim.spec --noconfirm
