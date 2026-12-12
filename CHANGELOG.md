@@ -7,6 +7,17 @@ version may change the API.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+Version 0.5.0 makes the app faster and easier to use. A default run
+takes about 35 s instead of about 10 minutes: the navigator is about ten
+times faster, and long runs use every CPU core. The window stays
+responsive during a run, which can now be cancelled, and while its plots
+are drawn. The app also explains mistakes in a mission or IMU spec,
+remembers its settings and exports a run's results, and the GUI is now
+tested on every push. The Python API only grows: code written for 0.4.0
+runs unchanged, and results differ from 0.4.0 only by rounding.
+
 ### Added
 
 - **A running simulation can be cancelled.** While a run is active, the
@@ -318,7 +329,8 @@ The first release.
 - A command-line run with a summary figure and an interactive map.
 - Downloadable apps for Windows and Linux.
 
-[Unreleased]: https://github.com/jorgieo/ins_sim/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/jorgieo/ins_sim/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/jorgieo/ins_sim/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/jorgieo/ins_sim/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/jorgieo/ins_sim/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jorgieo/ins_sim/compare/v0.1.1...v0.2.0
