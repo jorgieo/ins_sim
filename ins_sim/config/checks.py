@@ -227,7 +227,7 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         check.fail(None, "no `phases:` list found")
 
     fmt = data.get("format", 1)
-    if isinstance(fmt, bool) or fmt not in MISSION_FORMATS:
+    if isinstance(fmt, bool) or not isinstance(fmt, int) or fmt not in MISSION_FORMATS:
         check.fail(data.key_lines["format"],
                    f"`format` must be 1 or 2, not {fmt!r}")
     check.text(data, "description", "the mission")
@@ -259,8 +259,10 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
             check.fail(type_line, f"phase {i} has an unknown type {ptype!r}; the types "
                                   "are ground_roll, takeoff, climb, waypoint and speed_ramp")
         check.text(phase, "label", f"phase {i} ({ptype})")
-        label = phase.get("label")
-        where = f"phase {i} ({ptype})" if label is None else f'phase {i} ({ptype} "{label}")'
+        # On one line, so a folded or multi-line label keeps the message
+        # whole; a blank label names nothing.
+        label = " ".join(phase.get("label", "").split())
+        where = f'phase {i} ({ptype} "{label}")' if label else f"phase {i} ({ptype})"
         if i == 1 and ptype != "ground_roll":
             check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
                                   "starts from rest at the departure point")

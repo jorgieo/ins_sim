@@ -99,7 +99,13 @@ def test_a_file_without_format_is_format_1(tmp_path):
     assert read_mission(_write(tmp_path, MISSION)).get("format", 1) == 1
 
 
-@pytest.mark.parametrize("value", ["3", "0", "two", "true", "1.5"])
+@pytest.mark.parametrize("value", ["1", "2"])
+def test_format_1_and_2_are_read(tmp_path, value):
+    text = re.sub(r"^name:", f"format: {value}\nname:", MISSION, count=1, flags=re.M)
+    assert read_mission(_write(tmp_path, text))["format"] == int(value)
+
+
+@pytest.mark.parametrize("value", ["3", "0", "two", "true", "1.5", "1.0", "2.0"])
 def test_an_unknown_format_gives_its_line(tmp_path, value):
     text = re.sub(r"^name:", f"format: {value}\nname:", MISSION, count=1, flags=re.M)
     error = _error(read_mission, tmp_path, text)
@@ -128,6 +134,19 @@ def test_an_error_quotes_the_phase_label(tmp_path):
     assert error.line == _line_of(text, r"type:\s+climb")
     assert error.reason == ('phase 3 (climb "Hold") has no `speed_kt` '
                             "(is `speed_kts` a misspelling of it?)")
+
+
+@pytest.mark.parametrize("label, named", [
+    ('""', "phase 3 (climb)"),
+    ('"   "', "phase 3 (climb)"),
+    ("|\n      Up to\n      cruise", 'phase 3 (climb "Up to cruise")'),
+])
+def test_a_blank_or_multiline_label_keeps_the_message_on_one_line(tmp_path, label, named):
+    text = re.sub(r"type:(\s+)climb([\s\S]*?)speed_kt", rf"type:\1climb\n    label: {label}\2speed_kts",
+                  MISSION, count=1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.reason.startswith(f"{named} has no `speed_kt`")
+    assert "\n" not in str(error)
 
 
 def test_the_time_step_is_required_only_without_one_of_its_own(tmp_path):
