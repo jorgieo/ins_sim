@@ -2458,10 +2458,10 @@ way.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">76</span>
-<span class="normal">77</span>
-<span class="normal">78</span>
-<span class="normal">79</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">78</span>
+<span class="normal">79</span>
+<span class="normal">80</span>
+<span class="normal">81</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">file</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reason</span> <span class="o">=</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">reason</span>
     <span class="n">where</span> <span class="o">=</span> <span class="n">file</span> <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file</span><span class="si">}</span><span class="s2">, line </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">"</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -2536,7 +2536,11 @@ way.</p>
 <b><code>dict</code></b> (              <code><span title="dict">dict</span></code>
 )          –
           <div class="doc-md-description">
-            <p>The parsed mission.</p>
+            <p>The parsed mission, in format 2. A format 1 file is converted:
+its <code>departure</code> becomes an on-ground <code>start</code> with the ground
+roll's heading, and <code>nav_bank_angle_deg</code> becomes
+<code>defaults.bank_angle_deg</code>. <code>defaults</code> holds every default, given
+or not.</p>
           </div>
         </li>
     </ul>
@@ -2557,11 +2561,7 @@ mission reference.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">221</span>
 <span class="normal">222</span>
 <span class="normal">223</span>
 <span class="normal">224</span>
@@ -2665,7 +2665,32 @@ mission reference.</p>
 <span class="normal">322</span>
 <span class="normal">323</span>
 <span class="normal">324</span>
-<span class="normal">325</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks a mission YAML file.</span>
 
 <span class="sd">    Args:</span>
@@ -2674,7 +2699,11 @@ mission reference.</p>
 <span class="sd">            ``simulation_time.dt_s`` is required.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        dict: The parsed mission.</span>
+<span class="sd">        dict: The parsed mission, in format 2. A format 1 file is converted:</span>
+<span class="sd">            its `departure` becomes an on-ground `start` with the ground</span>
+<span class="sd">            roll's heading, and `nav_bank_angle_deg` becomes</span>
+<span class="sd">            `defaults.bank_angle_deg`. `defaults` holds every default, given</span>
+<span class="sd">            or not.</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ConfigError: If the file can't be read or breaks a rule of the</span>
@@ -2695,13 +2724,21 @@ mission reference.</p>
         <span class="k">if</span> <span class="s2">"start"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
             <span class="n">check</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">key_lines</span><span class="p">[</span><span class="s2">"start"</span><span class="p">],</span> <span class="s2">"`start:` needs `format: 2`; a format 1 "</span>
                                                 <span class="s2">"mission starts at `departure:`"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">"defaults"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+            <span class="n">check</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">key_lines</span><span class="p">[</span><span class="s2">"defaults"</span><span class="p">],</span> <span class="s2">"`defaults:` needs `format: 2`; a format 1 "</span>
+                                                   <span class="s2">"mission sets its bank angle in `departure:`"</span><span class="p">)</span>
         <span class="n">dep</span> <span class="o">=</span> <span class="n">check</span><span class="o">.</span><span class="n">section</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"departure"</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"lat_deg"</span><span class="p">,</span> <span class="s2">"lon_deg"</span><span class="p">,</span> <span class="s2">"alt_ft"</span><span class="p">):</span>
             <span class="n">check</span><span class="o">.</span><span class="n">number</span><span class="p">(</span><span class="n">dep</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="s2">"`departure`"</span><span class="p">,</span> <span class="n">known</span><span class="o">=</span><span class="p">(</span><span class="s2">"nav_bank_angle_deg"</span><span class="p">,))</span>
-        <span class="n">check</span><span class="o">.</span><span class="n">number</span><span class="p">(</span><span class="n">dep</span><span class="p">,</span> <span class="s2">"nav_bank_angle_deg"</span><span class="p">,</span> <span class="s2">"`departure`"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">check</span><span class="o">.</span><span class="n">number</span><span class="p">(</span><span class="n">dep</span><span class="p">,</span> <span class="s2">"nav_bank_angle_deg"</span><span class="p">,</span> <span class="s2">"`departure`"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                     <span class="n">above</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">below</span><span class="o">=</span><span class="mi">90</span><span class="p">)</span>          <span class="c1"># as defaults.bank_angle_deg, which it becomes</span>
         <span class="n">start_kind</span> <span class="o">=</span> <span class="s2">"on_ground"</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">start_kind</span> <span class="o">=</span> <span class="n">_check_start</span><span class="p">(</span><span class="n">check</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="n">defaults</span> <span class="o">=</span> <span class="n">check</span><span class="o">.</span><span class="n">section</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"defaults"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">DEFAULTS</span><span class="p">:</span>
+            <span class="n">check</span><span class="o">.</span><span class="n">number</span><span class="p">(</span><span class="n">defaults</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="s2">"`defaults`"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">known</span><span class="o">=</span><span class="n">DEFAULTS</span><span class="p">,</span>
+                         <span class="n">above</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">below</span><span class="o">=</span><span class="mi">90</span><span class="p">)</span>
 
     <span class="n">sim</span> <span class="o">=</span> <span class="n">check</span><span class="o">.</span><span class="n">section</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"simulation_time"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">need_dt</span><span class="p">:</span>                          <span class="c1"># otherwise dt_s is never read</span>
@@ -2737,7 +2774,7 @@ mission reference.</p>
                                   <span class="s2">"have a 'ground_roll'; start it `on_ground` instead"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"ground_roll"</span><span class="p">:</span>
             <span class="n">check</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="n">type_line</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: only the first phase can be a 'ground_roll'"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"takeoff"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">phases</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"ground_roll"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"takeoff"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">phases</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"ground_roll"</span><span class="p">):</span>
             <span class="n">check</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="n">type_line</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: a 'takeoff' must come straight after a "</span>
                                   <span class="s2">"'ground_roll'"</span><span class="p">)</span>
 
@@ -2772,7 +2809,16 @@ mission reference.</p>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">check</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">line</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2"> has neither `speed_end_kt` nor "</span>
                                        <span class="sa">f</span><span class="s2">"`speed_end_mach`</span><span class="si">{</span><span class="n">check</span><span class="o">.</span><span class="n">_hint</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="s1">'speed_end_kt'</span><span class="p">,</span><span class="w"> </span><span class="n">known</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"takeoff"</span> <span class="ow">and</span> <span class="n">phase</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">phases</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"heading_deg"</span><span class="p">]:</span>
+            <span class="n">check</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">key_lines</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">],</span>
+                       <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: `heading_deg` </span><span class="si">{</span><span class="n">phase</span><span class="p">[</span><span class="s1">'heading_deg'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> differs from the "</span>
+                       <span class="sa">f</span><span class="s2">"ground roll's </span><span class="si">{</span><span class="n">phases</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'heading_deg'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">; a takeoff holds the "</span>
+                       <span class="s2">"runway heading, so give both the same"</span><span class="p">)</span>
         <span class="n">altitude_set</span> <span class="o">=</span> <span class="n">altitude_set</span> <span class="ow">or</span> <span class="n">ptype</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"climb"</span><span class="p">,</span> <span class="s2">"waypoint"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">_convert_format_1</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="n">data</span><span class="p">[</span><span class="s2">"defaults"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">DEFAULTS</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"defaults"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})}</span>
     <span class="k">return</span> <span class="n">data</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -2837,33 +2883,33 @@ a number or is below 0, or a correlation time that is not above 0.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">369</span>
-<span class="normal">370</span>
-<span class="normal">371</span>
-<span class="normal">372</span>
-<span class="normal">373</span>
-<span class="normal">374</span>
-<span class="normal">375</span>
-<span class="normal">376</span>
-<span class="normal">377</span>
-<span class="normal">378</span>
-<span class="normal">379</span>
-<span class="normal">380</span>
-<span class="normal">381</span>
-<span class="normal">382</span>
-<span class="normal">383</span>
-<span class="normal">384</span>
-<span class="normal">385</span>
-<span class="normal">386</span>
-<span class="normal">387</span>
-<span class="normal">388</span>
-<span class="normal">389</span>
-<span class="normal">390</span>
-<span class="normal">391</span>
-<span class="normal">392</span>
-<span class="normal">393</span>
-<span class="normal">394</span>
-<span class="normal">395</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_imu_spec</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">409</span>
+<span class="normal">410</span>
+<span class="normal">411</span>
+<span class="normal">412</span>
+<span class="normal">413</span>
+<span class="normal">414</span>
+<span class="normal">415</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_imu_spec</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks an IMU-spec YAML file.</span>
 
 <span class="sd">    Args:</span>

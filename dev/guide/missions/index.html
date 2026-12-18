@@ -2068,11 +2068,17 @@ of phase:</p>
 <span class="c1"># to 8,000 ft, two turns in a holding pattern off the north coast, then a</span>
 <span class="c1"># descent to 3,000 ft and a low-level leg east along the coast.</span>
 
-<span class="nt">departure</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
-<span class="w">  </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
-<span class="w">  </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">237.0</span><span class="w">              </span><span class="c1"># runway elevation</span>
-<span class="w">  </span><span class="nt">nav_bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">     </span><span class="c1"># bank angle for the turns onto each leg</span>
+<span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+
+<span class="nt">start</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
+<span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span><span class="w">        </span><span class="c1"># runway elevation</span>
+<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">82.0</span><span class="w">         </span><span class="c1"># runway heading, flown by the ground roll and takeoff</span>
+
+<span class="nt">defaults</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">         </span><span class="c1"># bank angle for the turns onto each leg</span>
 
 <span class="nt">simulation_time</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">dt_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1</span><span class="w">                    </span><span class="c1"># used only when a script gives no time step</span>
@@ -2080,12 +2086,10 @@ of phase:</p>
 <span class="nt">phases</span><span class="p">:</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">ground_roll</span><span class="w">  </span><span class="c1"># from rest to lift-off speed</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
 <span class="w">    </span><span class="nt">run_length_m</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">1800.0</span>
 <span class="w">    </span><span class="nt">speed_final_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150.0</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">takeoff</span><span class="w">         </span><span class="c1"># rotate to 10° pitch while accelerating</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
 <span class="w">    </span><span class="nt">pitch_deg</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">10.0</span>
 <span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">220.0</span>
 <span class="w">    </span><span class="nt">duration_s</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">20.0</span>
@@ -2119,12 +2123,18 @@ of phase:</p>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-65.80</span>
 <span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">3000.0</span>
 </code></pre></div>
-<p>The file has four parts:</p>
+<p>The file has these parts:</p>
 <ul>
 <li><strong><code>name</code></strong> is for your reference; the app lists missions by file name.</li>
-<li><strong><code>departure</code></strong> is the starting point, on the runway, and the bank angle
-  for the turns onto each leg. The runway elevation is in feet above mean
-  sea level.</li>
+<li><strong><code>format: 2</code></strong> says which version of the mission format the file
+  follows. Files written before 0.6.0, without it, still load; the
+  <a href="../../reference/mission-yaml/#format-1">reference</a> explains the
+  differences.</li>
+<li><strong><code>start</code></strong> is the starting point: here <code>on_ground</code>, on the runway, with
+  its elevation in feet above mean sea level and the runway heading that
+  the ground roll and takeoff fly.</li>
+<li><strong><code>defaults</code></strong> holds settings that several phases share, here the bank
+  angle for the turns onto each leg.</li>
 <li><strong><code>simulation_time</code></strong> holds a time step that only a Python script uses,
   and only when it gives no time step of its own. The app and the command
   line always use their own setting.</li>
@@ -2142,11 +2152,11 @@ of phase:</p>
 <tbody>
 <tr>
 <td><code>ground_roll</code></td>
-<td>Accelerates from rest along the runway heading, reaching <code>speed_final_kt</code> after <code>run_length_m</code> metres. Every mission starts with one, and only one.</td>
+<td>Accelerates from rest along the runway heading, reaching <code>speed_final_kt</code> after <code>run_length_m</code> metres. A mission that starts on the ground starts with one, and only one.</td>
 </tr>
 <tr>
 <td><code>takeoff</code></td>
-<td>Pitches up from level to <code>pitch_deg</code> over <code>duration_s</code> seconds, on <code>heading_deg</code>, while the speed changes to <code>speed_kt</code>. Give it the runway heading.</td>
+<td>Pitches up from level to <code>pitch_deg</code> over <code>duration_s</code> seconds, on the runway heading, while the speed changes to <code>speed_kt</code>. It comes straight after the <code>ground_roll</code>.</td>
 </tr>
 <tr>
 <td><code>climb</code></td>
@@ -2228,8 +2238,8 @@ the end of the descent.</p>
 <p>The simulator turns the plan into a smooth flight that obeys the laws of
 motion, rather than one that passes exactly through every point:</p>
 <ul>
-<li><strong>Turns.</strong> The aircraft turns onto each leg at the departure's
-  <code>nav_bank_angle_deg</code>, in a coordinated turn: the bank angle follows from
+<li><strong>Turns.</strong> The aircraft turns onto each leg at
+  <code>defaults.bank_angle_deg</code>, in a coordinated turn: the bank angle follows from
   the speed and the turn rate, and there is no sideslip.</li>
 <li><strong>Legs end on their waypoints.</strong> After the turn onto a leg, the
   aircraft flies a constant heading from where the turn ended to the
@@ -2255,7 +2265,7 @@ motion, rather than one that passes exactly through every point:</p>
   0.8 s: 20 ft for a 3° descent at 280 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>.</li>
 <li><strong>What is not modelled.</strong> There is no wind, no angle of attack (the
   pitch equals the flight-path angle) and no sideslip. Heights are
-  measured from the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid, and the departure elevation is used
+  measured from the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid, and the start's elevation is used
   as such, since ins_sim has no geoid model.</li>
 </ul>
 <p>The <a href="../../theory/truth-kinematics/">Truth trajectory &amp; ideal <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr></a> page
@@ -2296,6 +2306,14 @@ script or <code>main.py</code> raises the same message as a <code>ConfigError</c
 <tr>
 <td><code>phase 3 has an unknown type 'clmb'...</code></td>
 <td>A misspelt phase type.</td>
+</tr>
+<tr>
+<td><code>phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'</code></td>
+<td>Another phase between the ground roll and the takeoff.</td>
+</tr>
+<tr>
+<td><code>phase 1 (ground_roll): format 2 takes the heading from `start`...</code></td>
+<td>A <code>heading_deg</code> left on the ground roll or takeoff after updating a format 1 file: the runway heading belongs in <code>start</code>.</td>
 </tr>
 <tr>
 <td><code>phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...</code></td>

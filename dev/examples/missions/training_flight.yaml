@@ -4,11 +4,17 @@ name: BQN Training Flight
 # to 8,000 ft, two turns in a holding pattern off the north coast, then a
 # descent to 3,000 ft and a low-level leg east along the coast.
 
-departure:
-  lat_deg:  18.4949
-  lon_deg: -67.1294
-  alt_ft:   237.0              # runway elevation
-  nav_bank_angle_deg: 25.0     # bank angle for the turns onto each leg
+format: 2
+
+start:
+  on_ground:
+    lat_deg:      18.4949
+    lon_deg:     -67.1294
+    elevation_ft: 237.0        # runway elevation
+    heading_deg:  82.0         # runway heading, flown by the ground roll and takeoff
+
+defaults:
+  bank_angle_deg: 25.0         # bank angle for the turns onto each leg
 
 simulation_time:
   dt_s: 0.1                    # used only when a script gives no time step
@@ -16,12 +22,10 @@ simulation_time:
 phases:
 
   - type:           ground_roll  # from rest to lift-off speed
-    heading_deg:    82.0
     run_length_m:   1800.0
     speed_final_kt: 150.0
 
   - type:        takeoff         # rotate to 10° pitch while accelerating
-    heading_deg: 82.0
     pitch_deg:   10.0
     speed_kt:    220.0
     duration_s:  20.0

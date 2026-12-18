@@ -1631,10 +1631,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#departure" class="md-nav__link">
+  <a href="#start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        departure
+        start
       
     </span>
   </a>
@@ -1642,10 +1642,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#start" class="md-nav__link">
+  <a href="#defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        start
+        defaults
       
     </span>
   </a>
@@ -1740,6 +1740,17 @@
     <span class="md-ellipsis">
       
         Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#format-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Format 1
       
     </span>
   </a>
@@ -2042,10 +2053,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#departure" class="md-nav__link">
+  <a href="#start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        departure
+        start
       
     </span>
   </a>
@@ -2053,10 +2064,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#start" class="md-nav__link">
+  <a href="#defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        start
+        defaults
       
     </span>
   </a>
@@ -2158,6 +2169,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#format-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Format 1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-packaged-mission" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2208,8 +2230,8 @@ them all to SI units when it reads the file; the
 <tbody>
 <tr>
 <td><code>format</code></td>
-<td>no, default 1</td>
-<td>The version of this format the file follows, 1 or 2. Format 2 starts at <a href="#start"><code>start</code></a> instead of <code>departure</code>, and its ground roll and takeoff take their heading from the start. Format 2 is still being extended with new keys.</td>
+<td>write <code>2</code></td>
+<td>The version of this format the file follows. This page describes format 2. A file without <code>format</code> is read as <a href="#format-1">format 1</a>, the format before 0.6.0, and still loads.</td>
 </tr>
 <tr>
 <td><code>name</code></td>
@@ -2222,14 +2244,14 @@ them all to SI units when it reads the file; the
 <td>Free text describing the mission, kept with it. Must be text.</td>
 </tr>
 <tr>
-<td><code>departure</code></td>
-<td>format 1</td>
-<td>The starting point: see <a href="#departure">departure</a>.</td>
+<td><code>start</code></td>
+<td>yes</td>
+<td>The starting point, on the ground or in the air: see <a href="#start">start</a>.</td>
 </tr>
 <tr>
-<td><code>start</code></td>
-<td>format 2</td>
-<td>The starting point, on the ground or in the air: see <a href="#start">start</a>.</td>
+<td><code>defaults</code></td>
+<td>no</td>
+<td>Settings that several phases share: see <a href="#defaults">defaults</a>.</td>
 </tr>
 <tr>
 <td><code>simulation_time</code></td>
@@ -2244,45 +2266,8 @@ them all to SI units when it reads the file; the
 </tbody>
 </table>
 <p>The app lists a file as a mission only if it has a <code>phases</code> key.</p>
-<h2 id="departure">departure<a class="headerlink" href="#departure" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Key</th>
-<th>Required</th>
-<th>Unit</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>lat_deg</code></td>
-<td>yes</td>
-<td>°</td>
-<td>Latitude of the starting point, positive north</td>
-</tr>
-<tr>
-<td><code>lon_deg</code></td>
-<td>yes</td>
-<td>°</td>
-<td>Longitude, positive east</td>
-</tr>
-<tr>
-<td><code>alt_ft</code></td>
-<td>yes</td>
-<td>ft</td>
-<td>Elevation of the starting point above mean sea level. With no geoid model, ins_sim uses it as the height above the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid.</td>
-</tr>
-<tr>
-<td><code>nav_bank_angle_deg</code></td>
-<td>no, default 25</td>
-<td>°</td>
-<td>Bank angle of the turn onto each waypoint leg</td>
-</tr>
-</tbody>
-</table>
 <h2 id="start">start<a class="headerlink" href="#start" title="Permanent link">&para;</a></h2>
-<p>Format 2 only, in place of <code>departure</code>. It holds exactly one of these:</p>
+<p>It holds exactly one of these:</p>
 <p><strong><code>on_ground</code></strong>: the mission starts from rest, and its first phase must be
 a <code>ground_roll</code>.</p>
 <table>
@@ -2311,7 +2296,7 @@ a <code>ground_roll</code>.</p>
 <td><code>elevation_ft</code></td>
 <td>yes</td>
 <td>ft</td>
-<td>Elevation of the starting point above mean sea level, used as the height above the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid</td>
+<td>Elevation of the starting point above mean sea level. With no geoid model, ins_sim uses it as the height above the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid.</td>
 </tr>
 <tr>
 <td><code>heading_deg</code></td>
@@ -2374,7 +2359,38 @@ and checked, but not yet flown.</p>
 <span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span>
 <span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
 </code></pre></div>
-<p>The bank angle of the turns onto waypoint legs is 25° in format 2.</p>
+<h2 id="defaults">defaults<a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h2>
+<p>Each key is optional, and must be above 0 and below 90.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bank_angle_deg</code></td>
+<td>25</td>
+<td>°</td>
+<td>Bank angle of the turn onto each waypoint leg</td>
+</tr>
+<tr>
+<td><code>max_climb_angle_deg</code></td>
+<td>15</td>
+<td>°</td>
+<td>Steepest climb a phase may fly. Checked, but not yet used by any phase.</td>
+</tr>
+<tr>
+<td><code>max_descent_angle_deg</code></td>
+<td>6</td>
+<td>°</td>
+<td>Steepest descent a phase may fly. Checked, but not yet used by any phase.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="simulation_time">simulation_time<a class="headerlink" href="#simulation_time" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2403,14 +2419,15 @@ are flown in the order listed, and each starts from the position, heading,
 speed and altitude where the previous one ended.</p>
 <ul>
 <li>When the mission starts on the ground, the <strong>first phase must be a
-  <code>ground_roll</code></strong>. No other phase can be one, and a mission that starts in
-  the air has none.</li>
+  <code>ground_roll</code></strong>, and a <code>takeoff</code> must come straight after it. No other
+  phase can be a <code>ground_roll</code>, and a mission that starts in the air has
+  neither.</li>
 <li>Headings are measured clockwise from true north.</li>
 <li>Any phase can have a <strong><code>label</code></strong>, a short text such as <code>Hold</code> that names
   it. An error in the phase quotes it: <code>phase 4 (waypoint "Hold")</code>.</li>
 </ul>
 <h3 id="ground_roll">ground_roll<a class="headerlink" href="#ground_roll" title="Permanent link">&para;</a></h3>
-<p>Accelerates steadily from rest at the departure point, along the runway.</p>
+<p>Accelerates steadily from rest at the start, along the runway heading.</p>
 <table>
 <thead>
 <tr>
@@ -2421,12 +2438,6 @@ speed and altitude where the previous one ended.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>heading_deg</code></td>
-<td>format 1</td>
-<td>°</td>
-<td>Runway heading. Format 2 takes it from the start.</td>
-</tr>
 <tr>
 <td><code>run_length_m</code></td>
 <td>yes</td>
@@ -2443,8 +2454,7 @@ speed and altitude where the previous one ended.</p>
 </table>
 <h3 id="takeoff">takeoff<a class="headerlink" href="#takeoff" title="Permanent link">&para;</a></h3>
 <p>Rotates for lift-off: the pitch rises steadily from level, and the speed
-changes steadily, over the phase. In format 2 it must come straight after
-the <code>ground_roll</code>.</p>
+changes steadily, over the phase, on the runway heading.</p>
 <table>
 <thead>
 <tr>
@@ -2455,12 +2465,6 @@ the <code>ground_roll</code>.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>heading_deg</code></td>
-<td>format 1</td>
-<td>°</td>
-<td>Heading, held throughout: normally the runway heading. Format 2 holds the ground roll's heading.</td>
-</tr>
 <tr>
 <td><code>pitch_deg</code></td>
 <td>yes</td>
@@ -2515,7 +2519,7 @@ speed and flight-path angle, until it reaches the target altitude.</p>
 </tbody>
 </table>
 <h3 id="waypoint">waypoint<a class="headerlink" href="#waypoint" title="Permanent link">&para;</a></h3>
-<p>Turns toward the fix at the departure's <code>nav_bank_angle_deg</code>, the shorter
+<p>Turns toward the fix at <code>defaults.bank_angle_deg</code>, the shorter
 way round, then flies straight toward it, changing altitude at a constant
 angle. The leg is the rhumb line, a line of constant heading, from the
 end of the turn to the fix: see
@@ -2635,15 +2639,37 @@ stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>
 guide lists the common messages.</p>
+<h2 id="format-1">Format 1<a class="headerlink" href="#format-1" title="Permanent link">&para;</a></h2>
+<p>A file without <code>format</code>, or with <code>format: 1</code>, is format 1, the format of
+ins_sim before 0.6.0. It still loads: ins_sim converts it to format 2 when
+it reads it. Format 1 differs in three places:</p>
+<ul>
+<li><strong><code>departure</code></strong> in place of <code>start</code> and <code>defaults</code>, with <code>lat_deg</code>,
+  <code>lon_deg</code>, <code>alt_ft</code> (the elevation) and, optionally,
+  <code>nav_bank_angle_deg</code> (the bank angle, default 25).</li>
+<li><strong><code>heading_deg</code></strong> is required on the <code>ground_roll</code> and the <code>takeoff</code>.
+  It becomes the start's heading, so the takeoff's must equal the ground
+  roll's.</li>
+<li>Every mission starts on the ground.</li>
+</ul>
+<p>To update a format 1 file, add <code>format: 2</code>, replace <code>departure</code> with
+<code>start: {on_ground: ...}</code> and <code>defaults</code>, and move the ground roll's
+heading into the start.</p>
 <h2 id="the-packaged-mission">The packaged mission<a class="headerlink" href="#the-packaged-mission" title="Permanent link">&para;</a></h2>
 <p>The app's default mission, <code>bqn_departure.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BQN Rafael Hernandez Departure</span>
 
-<span class="nt">departure</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
-<span class="w">  </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
-<span class="w">  </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">237.0</span><span class="w">        </span><span class="c1"># MSL elevation of runway threshold</span>
-<span class="w">  </span><span class="nt">nav_bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">   </span><span class="c1"># bank angle for inter-waypoint turns</span>
+<span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+
+<span class="nt">start</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
+<span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span><span class="w">  </span><span class="c1"># MSL elevation of runway threshold</span>
+<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">82.0</span><span class="w">   </span><span class="c1"># runway heading, flown by the ground roll and takeoff</span>
+
+<span class="nt">defaults</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">   </span><span class="c1"># bank angle for inter-waypoint turns</span>
 
 <span class="nt">simulation_time</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">dt_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1</span><span class="w">              </span><span class="c1"># 10 Hz; overridden by dt argument to build_trajectory()</span>
@@ -2651,12 +2677,10 @@ guide lists the common messages.</p>
 <span class="nt">phases</span><span class="p">:</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">ground_roll</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
 <span class="w">    </span><span class="nt">run_length_m</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">1800.0</span>
 <span class="w">    </span><span class="nt">speed_final_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150.0</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">takeoff</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
 <span class="w">    </span><span class="nt">pitch_deg</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">10.0</span>
 <span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">250.0</span>
 <span class="w">    </span><span class="nt">duration_s</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">20.0</span>
