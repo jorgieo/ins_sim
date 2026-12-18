@@ -13,6 +13,13 @@ version may change the API.
   say which format it follows (`format: 1` or `2`; without it, 1), carry a
   `description`, and give any phase a `label`. Errors in a labelled phase
   quote it, as in `phase 4 (waypoint "Hold")`. ([#139])
+- **A format 2 mission starts at `start`.** In place of `departure`, a
+  format 2 file gives `start: {on_ground: ...}`, with the runway heading
+  that its ground roll and takeoff fly, or `start: {airborne: ...}` with an
+  altitude, heading and speed. An on-ground start must be followed by a
+  `ground_roll`, a takeoff must come straight after the ground roll, and
+  an airborne start has neither. Airborne starts are read and checked but
+  not yet flown. ([#140])
 
 ### Fixed
 
@@ -204,6 +211,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#136]: https://github.com/jorgieo/ins_sim/issues/136
 [#137]: https://github.com/jorgieo/ins_sim/issues/137
 [#139]: https://github.com/jorgieo/ins_sim/issues/139
+[#140]: https://github.com/jorgieo/ins_sim/issues/140
 
 ## [0.4.0] - 2026-11-23
 

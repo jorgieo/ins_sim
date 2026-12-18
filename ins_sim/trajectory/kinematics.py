@@ -865,6 +865,8 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             phase `type`, or a `speed_end_mach` speed_ramp phase before any
             `climb` or `waypoint` phase has set the altitude. See
             `ins_sim.config.checks.read_mission`.
+        NotImplementedError: If the mission starts in the air: such a
+            mission can be read but not yet flown.
 
     Examples:
         The packaged mission at coarse 5 s steps (each phase is sampled on
@@ -883,7 +885,6 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     NM = 1852.0
     g0 = 9.80665
 
-    dep    = cfg["departure"]
     sim    = cfg["simulation_time"]
     phases = cfg["phases"]
 
@@ -891,10 +892,21 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     # the runway at the departure point (only the first phase is a ground
     # roll), each phase has its keys, and a Mach speed follows an altitude.
 
+    if cfg.get("format", 1) == 1:
+        dep          = cfg["departure"]
+        alt0_msl     = float(dep["alt_ft"]) * FT
+        nav_bank_deg = float(dep.get("nav_bank_angle_deg", 25.0))
+        hdg0_deg     = None                 # each ground roll and takeoff gives its own
+    else:
+        if "airborne" in cfg["start"]:
+            raise NotImplementedError("a mission with an airborne start can be read "
+                                      "but not yet flown")
+        dep          = cfg["start"]["on_ground"]
+        alt0_msl     = float(dep["elevation_ft"]) * FT
+        nav_bank_deg = 25.0
+        hdg0_deg     = float(dep["heading_deg"])
     lat0_deg     = float(dep["lat_deg"])
     lon0_deg     = float(dep["lon_deg"])
-    alt0_msl     = float(dep["alt_ft"]) * FT
-    nav_bank_deg = float(dep.get("nav_bank_angle_deg", 25.0))
 
     if tau_i is None:
         tau_i = float(sim["dt_s"])
@@ -927,19 +939,19 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
-            pos, vel = _ground_roll(
-                float(phase["heading_deg"]), v_final,
-                float(phase["run_length_m"]), tau_i)
-            state["hdg_deg"] = float(phase["heading_deg"])
+            hdg_deg = float(phase.get("heading_deg", hdg0_deg))
+            pos, vel = _ground_roll(hdg_deg, v_final, float(phase["run_length_m"]), tau_i)
+            state["hdg_deg"] = hdg_deg
             state["speed"]   = v_final
 
         elif ptype == "takeoff":
             v_end_val = float(phase["speed_kt"]) * KT
+            hdg_deg = float(phase.get("heading_deg", state["hdg_deg"]))
             pos, vel = _takeoff(
-                state["pos_last"], float(phase["heading_deg"]), state["speed"],
+                state["pos_last"], hdg_deg, state["speed"],
                 float(phase["pitch_deg"]), v_end_val,
                 float(phase["duration_s"]), tau_i)
-            state["hdg_deg"] = float(phase["heading_deg"])
+            state["hdg_deg"] = hdg_deg
             state["speed"]   = v_end_val
 
         elif ptype == "climb":

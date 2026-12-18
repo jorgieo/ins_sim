@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from ins_sim.config import default_imu_spec_path, default_trajectory_path
@@ -12,6 +13,21 @@ from ins_sim.trajectory.kinematics import build_trajectory
 
 MISSION = Path(default_trajectory_path()).read_text(encoding="utf-8")
 IMU = Path(default_imu_spec_path()).read_text(encoding="utf-8")
+
+# The packaged mission in format 2: a `start` in place of `departure`, and
+# no heading on the ground roll and takeoff, which take the start's.
+_DEPARTURE = re.search(r"^departure:\n(?:[ \t]+.*\n)+", MISSION, re.M).group(0)
+_HEADING = re.search(r"type:\s+ground_roll\s+heading_deg:\s+([\d.]+)", MISSION).group(1)
+_START = (
+    "format: 2\n"
+    "start:\n"
+    "  on_ground:\n"
+    f"    lat_deg: {re.search(r'lat_deg:\s+(\S+)', _DEPARTURE).group(1)}\n"
+    f"    lon_deg: {re.search(r'lon_deg:\s+(\S+)', _DEPARTURE).group(1)}\n"
+    f"    elevation_ft: {re.search(r'alt_ft:\s+(\S+)', _DEPARTURE).group(1)}\n"
+    f"    heading_deg: {_HEADING}\n"
+)
+MISSION_2 = re.sub(r"^[ \t]+heading_deg:.*\n", "", MISSION, flags=re.M).replace(_DEPARTURE, _START)
 
 
 def _write(tmp_path, text, name="bqn_copy.yaml"):
@@ -85,7 +101,7 @@ def test_mission_rules(tmp_path, edit, reason):
 
 
 def test_format_description_and_labels_are_read(tmp_path):
-    text = re.sub(r"^name:", "format: 2\ndescription: >\n  A short sortie.\nname:", MISSION,
+    text = re.sub(r"^name:", "description: >\n  A short sortie.\nname:", MISSION_2,
                   count=1, flags=re.M)
     text = re.sub(r"type:(\s+)climb", r"type:\1climb\n    label: Up to cruise", text, count=1)
     data = read_mission(_write(tmp_path, text))
@@ -99,10 +115,10 @@ def test_a_file_without_format_is_format_1(tmp_path):
     assert read_mission(_write(tmp_path, MISSION)).get("format", 1) == 1
 
 
-@pytest.mark.parametrize("value", ["1", "2"])
-def test_format_1_and_2_are_read(tmp_path, value):
-    text = re.sub(r"^name:", f"format: {value}\nname:", MISSION, count=1, flags=re.M)
-    assert read_mission(_write(tmp_path, text))["format"] == int(value)
+def test_format_1_and_2_are_read(tmp_path):
+    text = re.sub(r"^name:", "format: 1\nname:", MISSION, count=1, flags=re.M)
+    assert read_mission(_write(tmp_path, text))["format"] == 1
+    assert read_mission(_write(tmp_path, MISSION_2))["format"] == 2
 
 
 @pytest.mark.parametrize("value", ["3", "0", "two", "true", "1.5", "1.0", "2.0"])
@@ -147,6 +163,93 @@ def test_a_blank_or_multiline_label_keeps_the_message_on_one_line(tmp_path, labe
     error = _error(read_mission, tmp_path, text)
     assert error.reason.startswith(f"{named} has no `speed_kt`")
     assert "\n" not in str(error)
+
+
+AIRBORNE = """format: 2
+start:
+  airborne:
+    lat_deg: 18.5
+    lon_deg: -67.0
+    alt_ft: 5000.0
+    heading_deg: 90.0
+    speed_kt: 250.0
+simulation_time:
+  dt_s: 0.1
+phases:
+  - type: waypoint
+    lat_deg: 18.5
+    lon_deg: -66.8
+    alt_ft: 5000.0
+"""
+
+
+def test_an_airborne_start_is_read(tmp_path):
+    data = read_mission(_write(tmp_path, AIRBORNE))
+    assert data["start"]["airborne"]["speed_kt"] == 250.0
+
+
+@pytest.mark.parametrize("edit, at, reason", [
+    (lambda t: t.replace("start:", "departure: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 0}\nstart:"),
+     r"^departure:", "format 2 starts at `start:`, not `departure:`"),
+    (lambda t: t.replace("  on_ground:\n", "  airborne: {}\n  on_ground:\n"),
+     r"^start:", "`start:` must hold one of `on_ground` or `airborne`, not `on_ground` and `airborne`"),
+    (lambda t: t.replace("  on_ground:\n", "  on_groud:\n"),
+     r"^start:", "`start:` must hold one of `on_ground` or `airborne`, not neither "
+                 "(is `on_groud` a misspelling of it?)"),
+    (lambda t: re.sub(r"^    elevation_ft:.*\n", "", t, flags=re.M),
+     r"^  on_ground:", "`start`, `on_ground` has no `elevation_ft`"),
+    (lambda t: re.sub(r"(type:\s+ground_roll\n)", r"\1    heading_deg: 83.0\n", t, count=1),
+     r"heading_deg: 83.0", "phase 1 (ground_roll): format 2 takes the heading from `start`"),
+    (lambda t: re.sub(r"(type:\s+takeoff\n)", r"\1    heading_deg: 83.0\n", t, count=1),
+     r"heading_deg: 83.0", "phase 2 (takeoff): format 2 takes the heading from `start`"),
+    (lambda t: re.sub(r"type:(\s+)ground_roll", r"type:\1takeoff", t, count=1),
+     r"type:\s+takeoff", "the first phase must be a 'ground_roll'"),
+    (lambda t: re.sub(r"(  - type:\s+takeoff)", r"  - {type: speed_ramp, duration_s: 5, speed_end_kt: 160}\n\n\1",
+                      t, count=1),
+     r"type:\s+takeoff", "phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'"),
+])
+def test_format_2_start_rules(tmp_path, edit, at, reason):
+    text = edit(MISSION_2)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason)
+
+
+def test_format_1_has_no_start(tmp_path):
+    text = MISSION.replace("simulation_time:", "start: {}\nsimulation_time:", 1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"^start:")
+    assert error.reason == "`start:` needs `format: 2`; a format 1 mission starts at `departure:`"
+
+
+@pytest.mark.parametrize("edit, at, reason", [
+    (lambda t: t.replace("  - type: waypoint", "  - {type: ground_roll, run_length_m: 1800, "
+                                               "speed_final_kt: 150}\n  - type: waypoint"),
+     r"type: ground_roll", "phase 1 (ground_roll): a mission with an airborne start can't "
+                           "begin with a 'ground_roll'"),
+    (lambda t: t.replace("speed_kt: 250.0", "speed_kt: 0"),
+     r"speed_kt: 0", "`start`, `airborne`: `speed_kt` must be above 0, not 0"),
+    (lambda t: t.replace("  - type: waypoint", "  - {type: takeoff, pitch_deg: 10, speed_kt: 250, "
+                                               "duration_s: 20}\n  - type: waypoint"),
+     r"type: takeoff", "phase 1 (takeoff): a 'takeoff' must come straight after a 'ground_roll'"),
+])
+def test_airborne_start_rules(tmp_path, edit, at, reason):
+    text = edit(AIRBORNE)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason)
+
+
+def test_format_2_flies_the_same_truth_as_format_1(tmp_path):
+    one = build_trajectory(str(_write(tmp_path, MISSION, "one.yaml")), tau_i=1.0).truth
+    two = build_trajectory(str(_write(tmp_path, MISSION_2, "two.yaml")), tau_i=1.0).truth
+    for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
+        np.testing.assert_array_equal(getattr(two, name), getattr(one, name))
+
+
+def test_an_airborne_start_is_not_flown_yet(tmp_path):
+    with pytest.raises(NotImplementedError, match="airborne start"):
+        build_trajectory(str(_write(tmp_path, AIRBORNE)))
 
 
 def test_the_time_step_is_required_only_without_one_of_its_own(tmp_path):

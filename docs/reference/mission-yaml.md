@@ -13,10 +13,11 @@ them all to SI units when it reads the file; the
 
 | Key | Required | Contents |
 | --- | -------- | -------- |
-| `format` | no, default 1 | The version of this format the file follows, 1 or 2. Format 2 is being extended with new keys; until it is complete, both formats take the keys on this page. |
+| `format` | no, default 1 | The version of this format the file follows, 1 or 2. Format 2 starts at [`start`](#start) instead of `departure`, and its ground roll and takeoff take their heading from the start. Format 2 is still being extended with new keys. |
 | `name` | no | Free text for your reference. ins_sim does not read it. |
 | `description` | no | Free text describing the mission, kept with it. Must be text. |
-| `departure` | yes | The starting point: see [departure](#departure). |
+| `departure` | format 1 | The starting point: see [departure](#departure). |
+| `start` | format 2 | The starting point, on the ground or in the air: see [start](#start). |
 | `simulation_time` | yes | A default time step: see [simulation_time](#simulation_time). |
 | `phases` | yes | The flight, as a list of phases flown in order: see [Phases](#phases). |
 
@@ -30,6 +31,44 @@ The app lists a file as a mission only if it has a `phases` key.
 | `lon_deg` | yes | ° | Longitude, positive east |
 | `alt_ft` | yes | ft | Elevation of the starting point above mean sea level. With no geoid model, ins_sim uses it as the height above the WGS-84 ellipsoid. |
 | `nav_bank_angle_deg` | no, default 25 | ° | Bank angle of the turn onto each waypoint leg |
+
+## start
+
+Format 2 only, in place of `departure`. It holds exactly one of these:
+
+**`on_ground`**: the mission starts from rest, and its first phase must be
+a `ground_roll`.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `lat_deg` | yes | ° | Latitude of the starting point, positive north |
+| `lon_deg` | yes | ° | Longitude, positive east |
+| `elevation_ft` | yes | ft | Elevation of the starting point above mean sea level, used as the height above the WGS-84 ellipsoid |
+| `heading_deg` | yes | ° | Runway heading, flown by the ground roll and the takeoff |
+
+**`airborne`**: the mission starts in flight, and no phase can be a
+`ground_roll` or `takeoff`. A mission that starts in the air can be read
+and checked, but not yet flown.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `lat_deg` | yes | ° | Latitude of the starting point, positive north |
+| `lon_deg` | yes | ° | Longitude, positive east |
+| `alt_ft` | yes | ft | Altitude above mean sea level |
+| `heading_deg` | yes | ° | Heading |
+| `speed_kt` | yes | kt | Speed, above 0 |
+
+```yaml
+format: 2
+start:
+  on_ground:
+    lat_deg: 18.4949
+    lon_deg: -67.1294
+    elevation_ft: 237.0
+    heading_deg: 82.0
+```
+
+The bank angle of the turns onto waypoint legs is 25° in format 2.
 
 ## simulation_time
 
@@ -47,8 +86,9 @@ Each phase is a mapping with a `type` key and the keys of its type. Phases
 are flown in the order listed, and each starts from the position, heading,
 speed and altitude where the previous one ended.
 
-- The **first phase must be a `ground_roll`**, and no other phase can be
-  one: every mission starts from rest on the runway.
+- When the mission starts on the ground, the **first phase must be a
+  `ground_roll`**. No other phase can be one, and a mission that starts in
+  the air has none.
 - Headings are measured clockwise from true north.
 - Any phase can have a **`label`**, a short text such as `Hold` that names
   it. An error in the phase quotes it: `phase 4 (waypoint "Hold")`.
@@ -59,18 +99,19 @@ Accelerates steadily from rest at the departure point, along the runway.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
-| `heading_deg` | yes | ° | Runway heading |
+| `heading_deg` | format 1 | ° | Runway heading. Format 2 takes it from the start. |
 | `run_length_m` | yes | m | Distance covered while accelerating |
 | `speed_final_kt` | yes | kt | Speed at the end of the roll |
 
 ### takeoff
 
 Rotates for lift-off: the pitch rises steadily from level, and the speed
-changes steadily, over the phase.
+changes steadily, over the phase. In format 2 it must come straight after
+the `ground_roll`.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
-| `heading_deg` | yes | ° | Heading, held throughout: normally the runway heading |
+| `heading_deg` | format 1 | ° | Heading, held throughout: normally the runway heading. Format 2 holds the ground roll's heading. |
 | `pitch_deg` | yes | ° | Pitch at the end of the phase |
 | `speed_kt` | yes | kt | Speed at the end of the phase |
 | `duration_s` | yes | s | Duration |

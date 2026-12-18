@@ -52,6 +52,14 @@ _IMU_OPTIONAL = {
 }
 _ABOVE_ZERO = {"bias_tau_s", "drift_tau_s"}
 
+#: The keys of each kind of format 2 `start`, all required.
+START_KEYS = {
+    "on_ground": ("lat_deg", "lon_deg", "elevation_ft", "heading_deg"),
+    "airborne": ("lat_deg", "lon_deg", "alt_ft", "heading_deg", "speed_kt"),
+}
+#: Phases that take their heading from the format 2 start, not a key of their own.
+_HEADING_FROM_START = ("ground_roll", "takeoff")
+
 #: The mission formats `read_mission` reads; a file without `format` is format 1.
 MISSION_FORMATS = (1, 2)
 
@@ -232,10 +240,17 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
                    f"`format` must be 1 or 2, not {fmt!r}")
     check.text(data, "description", "the mission")
 
-    dep = check.section(data, "departure")
-    for key in ("lat_deg", "lon_deg", "alt_ft"):
-        check.number(dep, key, "`departure`", known=("nav_bank_angle_deg",))
-    check.number(dep, "nav_bank_angle_deg", "`departure`", required=False)
+    if fmt == 1:
+        if "start" in data:
+            check.fail(data.key_lines["start"], "`start:` needs `format: 2`; a format 1 "
+                                                "mission starts at `departure:`")
+        dep = check.section(data, "departure")
+        for key in ("lat_deg", "lon_deg", "alt_ft"):
+            check.number(dep, key, "`departure`", known=("nav_bank_angle_deg",))
+        check.number(dep, "nav_bank_angle_deg", "`departure`", required=False)
+        start_kind = "on_ground"
+    else:
+        start_kind = _check_start(check, data)
 
     sim = check.section(data, "simulation_time")
     if need_dt:                          # otherwise dt_s is never read
@@ -263,16 +278,29 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         # whole; a blank label names nothing.
         label = " ".join(phase.get("label", "").split())
         where = f'phase {i} ({ptype} "{label}")' if label else f"phase {i} ({ptype})"
-        if i == 1 and ptype != "ground_roll":
+        if i == 1 and ptype != "ground_roll" and start_kind == "on_ground":
             check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
                                   "starts from rest at the departure point")
+        if i == 1 and ptype == "ground_roll" and start_kind == "airborne":
+            check.fail(type_line, f"{where}: a mission with an airborne start can't "
+                                  "begin with a 'ground_roll'; start it `on_ground` instead")
         if i > 1 and ptype == "ground_roll":
             check.fail(type_line, f"{where}: only the first phase can be a 'ground_roll'")
+        if fmt == 2 and ptype == "takeoff" and (i == 1 or phases[i - 2].get("type") != "ground_roll"):
+            check.fail(type_line, f"{where}: a 'takeoff' must come straight after a "
+                                  "'ground_roll'")
 
         optional = {"waypoint": ("speed_kt", "loiter"),
                     "speed_ramp": ("speed_end_kt", "speed_end_mach")}.get(ptype, ())
-        known = PHASE_KEYS[ptype] + optional
-        for key in PHASE_KEYS[ptype]:
+        required = PHASE_KEYS[ptype]
+        if fmt == 2 and ptype in _HEADING_FROM_START:
+            if "heading_deg" in phase:
+                check.fail(phase.key_lines["heading_deg"],
+                           f"{where}: format 2 takes the heading from `start`, so "
+                           "remove `heading_deg` here")
+            required = tuple(k for k in required if k != "heading_deg")
+        known = required + optional
+        for key in required:
             check.number(phase, key, where, known=known,
                          nonzero=(ptype == "climb" and key == "pitch_deg"))
 
@@ -295,6 +323,30 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
                                        f"`speed_end_mach`{check._hint(phase, 'speed_end_kt', known)}")
         altitude_set = altitude_set or ptype in ("climb", "waypoint")
     return data
+
+
+def _check_start(check: _Checker, data: _Map) -> str:
+    """Checks a format 2 `start` and returns its kind, on_ground or airborne."""
+    if "departure" in data:
+        check.fail(data.key_lines["departure"],
+                   "format 2 starts at `start:`, not `departure:`: give "
+                   "`start: {on_ground: {lat_deg, lon_deg, elevation_ft, heading_deg}}`")
+    start = check.section(data, "start")
+    kinds = [k for k in START_KEYS if k in start]
+    if len(kinds) != 1:
+        found = " and ".join(f"`{k}`" for k in kinds) or "neither"
+        check.fail(data.key_lines["start"], "`start:` must hold one of `on_ground` or `airborne`, "
+                               f"not {found}{check._hint(start, 'on_ground', START_KEYS)}")
+    kind = kinds[0]
+    where = f"`start`, `{kind}`"
+    value = start[kind]
+    if not isinstance(value, _Map):
+        check.fail(start.key_lines[kind], f"{where} must be a mapping of keys")
+    value.line = start.key_lines[kind]      # a missing key is reported at `on_ground:`
+    for key in START_KEYS[kind]:
+        check.number(value, key, where, known=START_KEYS[kind],
+                     above=0 if key == "speed_kt" else None)
+    return kind
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:
