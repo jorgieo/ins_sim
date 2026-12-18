@@ -158,6 +158,12 @@ the sampled heading:
     --8<-- "ins_sim/trajectory/kinematics.py:attitude_from_velocity"
     ```
 
+Below 1 m/s of horizontal speed the velocity's direction says little about
+the heading, and nothing at a standstill, so the heading is held from the
+last sample above 1 m/s. Samples before the first one, such as the start of
+the ground roll, take that sample's heading. With the heading held, its rate
+is zero, and so is the roll.
+
 **3. Curvilinear position.** Latitude, longitude and height are integrated
 from the velocity, one forward-Euler step per sample, exactly as the
 navigator integrates them:
@@ -509,7 +515,7 @@ small to see at this scale.
 
 The [zero-noise round trip](../validation/index.md#zero-noise-round-trip)
 on the Validation page feeds these outputs back through the navigator, which
-reproduces the truth to \(2.3 \times 10^{-8}\) m. The
+reproduces the truth to \(1.1 \times 10^{-8}\) m. The
 [Strapdown mechanization](mechanization.md#what-it-looks-like) page plots
 that residual.
 

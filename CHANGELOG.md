@@ -18,12 +18,19 @@ version may change the API.
   the packaged mission changes: the flight is 2 minutes shorter, and its
   errors differ accordingly. ([#135], [#136])
 - **Phases end on their waypoint, altitude and heading.** Legs, climbs,
-  turns and loiters lasted a whole number of time steps, so each ended up to one
-  step short or long: up to 260 m off a waypoint at a 1 s step. Their
-  speed or turn rate is now scaled very slightly so that they end exactly,
-  and a loiter's last circle closes.
-  The step after a climb also climbed once more, which left every later
-  altitude one step's climb high, 22 m at a 1 s step. ([#136])
+  turns and loiters lasted a whole number of time steps, so each ended up
+  to one step short or long: up to 260 m off a waypoint at a 1 s step.
+  Their speed or turn rate is now scaled very slightly so that they end
+  exactly, and a loiter's last circle closes. The step after a climb also
+  climbed once more, which left every later altitude one step's climb
+  high, 22 m at a 1 s step. ([#136])
+- **The heading holds at low speed.** The truth's heading came from the
+  direction of its velocity at every speed, so it pointed north when the
+  aircraft stood still, and only a special case kept the first sample on
+  the runway heading. Below 1 m/s the heading is now held from the last
+  faster sample, and the start of the ground roll takes the heading of its
+  first sample above 1 m/s. Results on the packaged missions don't
+  change. ([#137])
 
 ## [0.5.0] - 2026-12-11
 
@@ -188,6 +195,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#124]: https://github.com/jorgieo/ins_sim/issues/124
 [#135]: https://github.com/jorgieo/ins_sim/issues/135
 [#136]: https://github.com/jorgieo/ins_sim/issues/136
+[#137]: https://github.com/jorgieo/ins_sim/issues/137
 
 ## [0.4.0] - 2026-11-23
 

@@ -31,6 +31,9 @@ from ins_sim.trajectory.spline import NEDSplinePath
 # =========================================================================
 # 1. Navigation-grade truth trajectory
 # =========================================================================
+V_HOLD_HEADING = 1.0   # below this horizontal speed [m/s] the heading is held
+
+
 def _euler_from_velocity(v_eb_n, tau_i, g_ref, edge_order=1):
     """Derives roll/pitch/heading Euler angles from a NED velocity profile.
 
@@ -38,6 +41,11 @@ def _euler_from_velocity(v_eb_n, tau_i, g_ref, edge_order=1):
     is back-solved from the coordinated-turn condition tan(phi_nb) =
     v_h·psi_dot / g, so that the resulting attitude matches what a
     constant-altitude, slip-free turn would produce.
+
+    Below `V_HOLD_HEADING` the velocity's direction says little about the
+    heading, and nothing at a standstill, so the heading is held from the
+    last sample above it. Samples before the first one above it take
+    that sample's heading.
 
     Args:
         v_eb_n: Velocity resolved in NED, shape (M, 3) [m/s].
@@ -52,8 +60,14 @@ def _euler_from_velocity(v_eb_n, tau_i, g_ref, edge_order=1):
             psi_nb (heading)], shape (M, 3) [rad].
     """
     # --8<-- [start:attitude_from_velocity]
-    psi   = np.unwrap(np.arctan2(v_eb_n[:, 1], v_eb_n[:, 0]))
     v_h   = np.linalg.norm(v_eb_n[:, :2], axis=1)
+    moving = v_h >= V_HOLD_HEADING
+    # Index of the last moving sample at or before each one (the first
+    # moving sample for those before it), to hold the heading from
+    last = np.maximum.accumulate(np.where(moving, np.arange(len(v_h)), 0))
+    if moving.any():
+        last = np.where(np.arange(len(v_h)) < np.argmax(moving), np.argmax(moving), last)
+    psi   = np.unwrap(np.arctan2(v_eb_n[last, 1], v_eb_n[last, 0]))
     theta = np.arctan2(-v_eb_n[:, 2], np.maximum(v_h, 1e-6))
     psi_dot = np.gradient(psi, tau_i, edge_order=edge_order)
     phi   = np.arctan2(v_h * psi_dot, g_ref)
@@ -1042,10 +1056,6 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         geo = _advance_geodetic(geo, vel, tau_i)
 
     all_pos, all_vel = _join(segments)
-
-    # Guard heading at t=0 against zero-velocity divide
-    hdg0_rad = np.deg2rad(phases[0]["heading_deg"])
-    all_vel[0] = np.array([np.cos(hdg0_rad), np.sin(hdg0_rad), 0.0]) * 1e-9
 
     # Smooth velocity to eliminate C1 kinks at phase boundaries.
     # Sigma ~2 s → roll/pitch transitions over 4–6 s, matching transport-category dynamics.

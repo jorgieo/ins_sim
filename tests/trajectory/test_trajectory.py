@@ -8,7 +8,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
-    TruthTrajectory, build_trajectory,
+    TruthTrajectory, build_trajectory, _euler_from_velocity,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
     _straight, _climb, _turn, _loiter, _join,
 )
@@ -410,6 +410,27 @@ phases:
     h_ft = result.truth.h_b / 0.3048
     assert h_ft.max() == pytest.approx(8000.0, abs=1.0)
     assert h_ft[-1] == pytest.approx(8000.0, abs=1.0)
+
+
+def test_heading_is_held_at_low_speed():
+    # Start from a standstill heading 120°, roll out, stop and stand: the
+    # heading stays 120° throughout, with no roll, though v is zero at the
+    # ends and its direction there would read north.
+    hdg = np.radians(120.0)
+    speed = np.concatenate([np.linspace(0.0, 30.0, 61), np.linspace(30.0, 0.0, 61), np.zeros(20)])
+    v = np.column_stack([speed * np.cos(hdg), speed * np.sin(hdg), np.zeros_like(speed)])
+    v[-20:, :2] += 1e-4 * np.array([1.0, -1.0])   # noise while all but stopped
+    euler = _euler_from_velocity(v, 0.1, 9.8)
+    np.testing.assert_allclose(np.degrees(euler[:, 2]), 120.0, atol=1e-9)
+    np.testing.assert_allclose(euler[:, 0], 0.0, atol=1e-9)
+
+
+@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS, ids=lambda p: p.name)
+def test_a_mission_starts_on_its_runway_heading(path):
+    truth = build_trajectory(str(path)).truth
+    heading = yaml.safe_load(path.read_text(encoding="utf-8"))["phases"][0]["heading_deg"]
+    assert np.degrees(truth.euler_nb[0, 2]) % 360.0 == pytest.approx(heading % 360.0, abs=1e-6)
+    assert abs(truth.euler_nb[0, 0]) < 1e-9
 
 
 @pytest.mark.parametrize("back_lat", [18.0, 17.973, 18.027])
