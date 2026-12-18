@@ -1,4 +1,4 @@
-Mission: 77.8 min, 4670 samples
+Mission: 77.9 min, 4673 samples
 Gyro bias instability: 0.010 deg/h
 CEP after 1 h: 0.75 nmi
 Saved first_script.png

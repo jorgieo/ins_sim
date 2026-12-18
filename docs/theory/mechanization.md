@@ -455,8 +455,8 @@ integrating IMU's outputs:
     ```
 
 Each mechanization is exact on the outputs it was built for and about
-19 km off on the other's. On the integrating IMU the precision update is
-100 times closer; the 184 m it keeps comes from the roll into each turn,
+18 km off on the other's. On the integrating IMU the precision update is
+100 times closer; the 190 m it keeps comes from the roll into each turn,
 which at 6 °/s is fast for a 1 s step. At the app's 0.1 s it is about 2 m.
 
 ## References

@@ -14,10 +14,15 @@ version may change the API.
   the track passed kilometres from the fix: 3.5 to 5.6 km on the packaged
   mission, and it ended 13 km from the last waypoint. A leg is now flown
   from where the turn ends, on the WGS-84 rhumb line to the fix, and the
-  packaged mission passes within 10 m of every waypoint at the app's
-  0.1 s time step. Every result on the packaged mission changes: the
-  flight is 2 minutes shorter, and its errors differ accordingly.
-  ([#135])
+  packaged mission passes within 6 m of every waypoint. Every result on
+  the packaged mission changes: the flight is 2 minutes shorter, and its
+  errors differ accordingly. ([#135], [#136])
+- **Phases end on their waypoint, altitude and heading.** Legs, climbs
+  and turns lasted a whole number of time steps, so each ended up to one
+  step short or long: up to 260 m off a waypoint at a 1 s step. Their
+  speed or turn rate is now scaled very slightly so that they end exactly.
+  The step after a climb also climbed once more, which left every later
+  altitude one step's climb high, 22 m at a 1 s step. ([#136])
 
 ## [0.5.0] - 2026-12-11
 
@@ -181,6 +186,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#58]: https://github.com/jorgieo/ins_sim/issues/58
 [#124]: https://github.com/jorgieo/ins_sim/issues/124
 [#135]: https://github.com/jorgieo/ins_sim/issues/135
+[#136]: https://github.com/jorgieo/ins_sim/issues/136
 
 ## [0.4.0] - 2026-11-23
 

@@ -356,28 +356,64 @@ heading changes by less than \(10^{-4}\)°, or after 20 passes.
     ```
 
 Either way, the leg is flown on the rhumb line from where the turn
-actually ended, so it still ends on the waypoint. Two things can leave a
-small step between the heading the turn ended on and the leg's heading:
+actually ended, so it still ends on the waypoint. Only a waypoint within
+about one turn radius, which has no exactly consistent heading, leaves a
+step between the turn's heading and the leg's. The velocity smoothing
+turns that step into a short roll.
 
-- the turn ends on a whole sample, up to one step's worth of turning short
-  (about 0.2° at 0.1 s);
-- a waypoint inside about one turn radius has no exactly consistent
-  heading.
+**Ending on a whole step.** A phase lasts a whole number of steps, but
+its natural duration rarely is one. Each turn, leg and climb therefore
+rounds its number of steps \(n\) to the nearest whole number, and scales
+its rate to fit:
 
-The velocity smoothing turns that step into a short roll.
+$$
+n = \operatorname{round}\!\left(\frac{s}{v\,\tau_i}\right),
+\qquad
+v' = \frac{s}{n\,\tau_i},
+$$
 
-**What is left.** Two effects keep the truth from passing exactly over the
-waypoint:
+for a leg of length \(s\) at speed \(v\). A climb or descent scales its
+speed the same way, so that it ends on its altitude. A turn scales its
+rate, so that it ends on its heading. The change is at most
+\(1/(2n)\) of the rate: under 0.1% for a typical leg at 0.1 s.
 
-- **The leg ends on a whole sample**, so it can stop up to one step's
-  distance short of the waypoint, or overshoot it by as much.
-- **The velocity smoothing rounds each corner.** At the end of a leg the
-  next turn starts, and the smoothing pulls the track a few metres inside
-  that corner.
+=== "Equation"
 
-On the packaged mission at \(\tau_i\) = 0.1 s, the truth passes within
-8 m of every waypoint. The rhumb-line formulas match GeographicLib's
-rhumb-line solution to under a millimetre.
+    $$
+    n = \operatorname{round}\!\left(\frac{s}{v\,\tau_i}\right),
+    \qquad
+    v' = \frac{s}{n\,\tau_i}
+    $$
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:whole_steps_straight"
+    ```
+
+Where two phases meet, they share a sample. The truth's position step from
+that sample uses the sample's velocity (step 3), so the shared sample takes
+the velocity of the phase that follows. Otherwise the step after a climb
+would climb once more, and every altitude after it would be one step's
+climb too high.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:join_segments"
+    ```
+
+**What is left.** The velocity smoothing rounds every corner:
+
+- where a turn starts, the track cuts inside it by a few metres;
+- where a climb or descent ends, the track levels off early, about
+  \(|\Delta v_D|\,\sigma/\sqrt{2\pi} \approx 0.8\,|\Delta v_D|\) s high or
+  low, for a step \(\Delta v_D\) in vertical speed.
+
+On the packaged mission, at 0.1 s or 1 s, the truth passes within 6 m
+of every waypoint, at its altitude to within a millimetre. The
+rhumb-line formulas match GeographicLib's rhumb-line solution to under a
+millimetre.
 
 ### Integrating IMU { #integrating-imu }
 

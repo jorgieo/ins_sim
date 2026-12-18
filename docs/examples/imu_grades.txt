@@ -1,5 +1,5 @@
 CEP of 10 trials on the training flight
 IMU grade        1 min     5 min    10 min    25 min
-Navigation         2 m      33 m     117 m     660 m
-Tactical          23 m     520 m    3.0 km   26.8 km
-MEMS             187 m    8.5 km   50.6 km  455.8 km
+Navigation         2 m      32 m     116 m     653 m
+Tactical          23 m     514 m    3.0 km   26.8 km
+MEMS             186 m    8.5 km   50.7 km  456.8 km

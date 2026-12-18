@@ -430,11 +430,17 @@ def _climb(entry, hdg_deg, speed, alt_ned_start, alt_ned_end, pitch_deg=10.0, dt
     """
     hdg   = np.deg2rad(hdg_deg)
     gamma = np.deg2rad(abs(pitch_deg))
+    dur   = abs(alt_ned_end - alt_ned_start) / (speed * np.sin(gamma))
+    # --8<-- [start:whole_steps_climb]
+    steps = round(dur / dt)
+    if steps == 0:                      # less than half a step to go
+        return np.array([entry], dtype=float), np.zeros((1, 3))
+    speed = speed * dur / (steps * dt)  # end on the altitude, on a sample
+    # --8<-- [end:whole_steps_climb]
     v_h   = speed * np.cos(gamma)
     # Down < 0 while climbing, > 0 while descending
     v_d   = np.sign(alt_ned_end - alt_ned_start) * speed * np.sin(gamma)
-    dur   = abs(alt_ned_end - alt_ned_start) / (speed * np.sin(gamma))
-    N     = max(2, int(dur / dt) + 1)
+    N     = steps + 1
     t_    = np.arange(N) * dt
     pos   = np.zeros((N, 3))
     pos[:, 0] = entry[0] + v_h * np.cos(hdg) * t_
@@ -459,7 +465,13 @@ def _straight(entry, hdg_deg, dist_m, speed, dt):
             and velocity arrays, each shape (N, 3).
     """
     hdg = np.deg2rad(hdg_deg)
-    N   = max(2, int(dist_m / (speed * dt)) + 1)
+    # --8<-- [start:whole_steps_straight]
+    steps = round(dist_m / (speed * dt))
+    if steps == 0:                      # less than half a step to go
+        return np.array([entry], dtype=float), np.zeros((1, 3))
+    speed = dist_m / (steps * dt)       # end on the fix, on a sample
+    # --8<-- [end:whole_steps_straight]
+    N   = steps + 1
     t_  = np.arange(N) * dt
     pos = np.zeros((N, 3))
     pos[:, 0] = entry[0] + speed * np.cos(hdg) * t_
@@ -474,7 +486,9 @@ def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
     """Generates a coordinated, constant-altitude horizontal turn.
 
     Direction is chosen as the shortest arc from hdg_start_deg to
-    hdg_end_deg, unless delta_deg gives the turn explicitly.
+    hdg_end_deg, unless delta_deg gives the turn explicitly. The turn
+    rate is adjusted slightly so that the turn ends on the target heading
+    at a whole sample; a turn of less than half a step is no turn.
 
     Args:
         entry: Entry NED position, shape (3,) [m].
@@ -501,7 +515,13 @@ def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
     else:
         delta = np.deg2rad(delta_deg)
     sign  = float(np.sign(delta)) if delta != 0.0 else 1.0
-    N     = max(2, int(abs(delta) / turn_rate / dt) + 1)
+    steps = round(abs(delta) / turn_rate / dt)
+    if steps == 0:                      # less than half a step of turning
+        return (np.array([entry], dtype=float),
+                np.array([[speed * np.cos(hdg0), speed * np.sin(hdg0), 0.0]]),
+                float(np.rad2deg(hdg0)))
+    turn_rate = abs(delta) / (steps * dt)   # end on the heading, on a sample
+    N     = steps + 1
     t_    = np.arange(N) * dt
     hdg_t = hdg0 + sign * turn_rate * t_
     vR    = speed / (sign * turn_rate)
@@ -752,6 +772,33 @@ def _advance_geodetic(geo, vel, dt):
     return L, lam, h
 
 
+def _join(segments):
+    """Joins consecutive segments, each starting where the last one ended.
+
+    The shared sample keeps its position once. Its velocity becomes the
+    next segment's first velocity, because the truth's forward-Euler step
+    from a sample uses that sample's velocity: the step after a climb
+    must be the next segment's, or it climbs one step too far. A segment
+    of a single sample has no step and is left out.
+
+    Args:
+        segments: (pos, vel) pairs, NED arrays of shape (N, 3).
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: The joined (pos, vel).
+    """
+    # --8<-- [start:join_segments]
+    pos, vel = [segments[0][0]], [segments[0][1].copy()]
+    for p, v in segments[1:]:
+        if len(p) < 2:
+            continue
+        vel[-1][-1] = v[0]
+        pos.append(p[1:])
+        vel.append(v[1:].copy())
+    # --8<-- [end:join_segments]
+    return np.vstack(pos), np.vstack(vel)
+
+
 # =========================================================================
 # 3. YAML-driven trajectory builder
 # =========================================================================
@@ -856,8 +903,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     # built so far: legs are aimed from here, not from the flat NED offset.
     geo = (np.radians(lat0_deg), np.radians(lon0_deg), alt0_msl)
 
-    segs_pos = []
-    segs_vel = []
+    segments = []
 
     for phase in phases:
         ptype = phase["type"]
@@ -953,8 +999,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             state["alt_ned"] = wp_alt_ned
 
             # Concatenate turn + transit into one block
-            sub_pos = np.vstack([pos_t, pos_s[1:]])
-            sub_vel = np.vstack([vel_t, vel_s[1:]])
+            sub_pos, sub_vel = _join([(pos_t, vel_t), (pos_s, vel_s)])
 
             # Optional loiter on arrival
             loiter_cfg = phase.get("loiter")
@@ -967,8 +1012,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
                     sub_pos[-1], state["hdg_deg"], state["speed"],
                     state["alt_ned"], int(loiter_cfg["n_turns"]),
                     R_loit, direction=loiter_cfg.get("direction", "right"), dt=tau_i)
-                sub_pos = np.vstack([sub_pos, pos_l[1:]])
-                sub_vel = np.vstack([sub_vel, vel_l[1:]])
+                sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_l, vel_l)])
 
             pos = sub_pos
             vel = sub_vel
@@ -989,17 +1033,11 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         else:
             raise ValueError(f"Unknown phase type: {ptype!r}")
 
-        if not segs_pos:
-            segs_pos.append(pos)
-            segs_vel.append(vel)
-        else:
-            segs_pos.append(pos[1:])
-            segs_vel.append(vel[1:])
+        segments.append((pos, vel))
         state["pos_last"] = pos[-1]
         geo = _advance_geodetic(geo, vel, tau_i)
 
-    all_pos = np.vstack(segs_pos)
-    all_vel = np.vstack(segs_vel)
+    all_pos, all_vel = _join(segments)
 
     # Guard heading at t=0 against zero-velocity divide
     hdg0_rad = np.deg2rad(phases[0]["heading_deg"])

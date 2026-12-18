@@ -1,6 +1,6 @@
 Truth oversampling: off
   basic      largest horizontal error       0 m
-  precision  largest horizontal error   18740 m
+  precision  largest horizontal error   17938 m
 Truth oversampling: 10
-  basic      largest horizontal error   18530 m
-  precision  largest horizontal error     184 m
+  basic      largest horizontal error   18482 m
+  precision  largest horizontal error     190 m

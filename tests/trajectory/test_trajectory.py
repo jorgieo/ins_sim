@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,6 +10,7 @@ from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
+    _straight, _climb, _turn, _join,
 )
 
 FIXTURE_YAML = os.path.join(os.path.dirname(__file__), "..", "fixtures", "tiny_phases.yaml")
@@ -286,21 +288,72 @@ def test_flying_the_rhumb_line_ends_on_the_fix(end):
     assert np.degrees(lam) == pytest.approx(end[1], abs=1e-6)
 
 
-def test_packaged_mission_reaches_its_waypoints():
-    # Legs are aimed from the turn exit along the rhumb line, so the truth
-    # passes close to every fix; it missed them by kilometres when legs
-    # were measured from the turn start on a flat Earth.
-    from ins_sim.config import default_trajectory_path
+MISSIONS_WITH_WAYPOINTS = [
+    Path(__file__).resolve().parents[2] / "ins_sim" / "config" / "bqn_departure.yaml",
+    Path(__file__).resolve().parents[2] / "docs" / "examples" / "missions" / "training_flight.yaml",
+]
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS, ids=lambda p: p.name)
+def test_missions_reach_their_waypoints(path, tau_i):
+    # Legs are aimed from the turn exit along the rhumb line, and every
+    # phase ends on a whole step, so the truth passes over each fix at its
+    # altitude. It missed them by kilometres when legs were measured from
+    # the turn start on a flat Earth.
     from ins_sim.core.earth_model import wgs84_radii
-    path = default_trajectory_path()
-    truth = build_trajectory(str(path), tau_i=0.1).truth
+    truth = build_trajectory(str(path), tau_i=tau_i).truth
     phases = yaml.safe_load(path.read_text(encoding="utf-8"))["phases"]
-    for wp in (p for p in phases if p["type"] == "waypoint"):
-        L, lam = np.radians(wp["lat_deg"]), np.radians(wp["lon_deg"])
+    alt_ft = None
+    for phase in phases:
+        if phase["type"] == "climb":
+            alt_ft = phase["to_altitude_ft"]
+        if phase["type"] != "waypoint":
+            continue
+        L, lam = np.radians(phase["lat_deg"]), np.radians(phase["lon_deg"])
         R_N, R_E = wgs84_radii(L)
         north = (truth.L_b - L) * (R_N + truth.h_b)
         east = (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L)
-        assert np.hypot(north, east).min() < 100.0, wp
+        miss = np.hypot(north, east)
+        k = int(miss.argmin())
+        assert miss[k] < 10.0, phase
+        # A leg that ends a climb or descent is rounded off by the velocity
+        # smoothing, by about 0.8 s of its vertical speed; a level one is not.
+        tolerance = 1.0 if phase["alt_ft"] == alt_ft else 5.0
+        assert truth.h_b[k] == pytest.approx(phase["alt_ft"] * 0.3048, abs=tolerance), phase
+        alt_ft = phase["alt_ft"]
+
+
+@pytest.mark.parametrize("dist", [100.0, 1234.5, 98765.4])
+def test_a_straight_ends_on_its_distance(dist):
+    pos, vel = _straight(np.zeros(3), 30.0, dist, speed=130.0, dt=0.1)
+    assert np.hypot(*pos[-1, :2]) == pytest.approx(dist, abs=1e-9)
+    steps = len(pos) - 1                    # the speed changes by at most 1/(2n)
+    assert abs(np.hypot(*vel[0, :2]) / 130.0 - 1.0) <= 0.5 / steps
+
+
+@pytest.mark.parametrize("dt", [0.1, 1.0])
+def test_a_climb_ends_on_its_altitude(dt):
+    pos, _ = _climb(np.zeros(3), 80.0, 128.6, 0.0, -4500.0, pitch_deg=10.0, dt=dt)
+    assert pos[-1, 2] == pytest.approx(-4500.0, abs=1e-9)
+
+
+@pytest.mark.parametrize("dt", [0.1, 1.0])
+def test_a_turn_ends_on_its_heading(dt):
+    _, vel, exit_hdg = _turn(np.zeros(3), 10.0, 137.3, 128.6, 0.0, 3600.0, dt)
+    assert exit_hdg == pytest.approx(137.3, abs=1e-9)
+    assert np.degrees(np.arctan2(vel[-1, 1], vel[-1, 0])) == pytest.approx(137.3, abs=1e-9)
+
+
+def test_a_join_gives_the_shared_sample_the_next_velocity():
+    # The truth steps from a sample with that sample's velocity, so the
+    # step after a climb must be level, not one more step of climb.
+    climb = (np.array([[0.0, 0, 0], [1, 0, -1]]), np.array([[1.0, 0, -1], [1, 0, -1]]))
+    level = (np.array([[1.0, 0, -1], [2, 0, -1]]), np.array([[1.0, 0, 0], [1, 0, 0]]))
+    one_sample = (np.array([[2.0, 0, -1]]), np.zeros((1, 3)))
+    pos, vel = _join([climb, level, one_sample])
+    np.testing.assert_array_equal(pos, [[0, 0, 0], [1, 0, -1], [2, 0, -1]])
+    np.testing.assert_array_equal(vel, [[1, 0, -1], [1, 0, 0], [1, 0, 0]])
 
 
 @pytest.mark.parametrize("back_lat", [18.0, 17.973, 18.027])
