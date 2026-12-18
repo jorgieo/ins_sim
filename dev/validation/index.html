@@ -2273,7 +2273,7 @@ predictions are derived on the Theory pages: the
   at exactly <span class="arithmatex">\(B\)</span> (see <a href="#allan-deviation">Allan deviation</a>).</li>
 <li>The covariance analysis follows a single navigator trial to within
   1%, and the spreads of 200 Monte Carlo trials of the packaged
-  mission lie within the 95% sampling band of its prediction, 34 times
+  mission lie within the 95% sampling band of its prediction, 32 times
   out of 36.</li>
 </ul>
 </div>
@@ -2293,7 +2293,7 @@ predictions are derived on the Theory pages: the
 <tr>
 <td>Zero-noise round trip, packaged mission (<span class="arithmatex">\(\tau_i\)</span> = 1 s)</td>
 <td>0 m</td>
-<td><span class="arithmatex">\(2.3 \times 10^{-8}\)</span> m (largest)</td>
+<td><span class="arithmatex">\(1.1 \times 10^{-8}\)</span> m (largest)</td>
 <td>numerical precision</td>
 </tr>
 <tr>
@@ -2377,13 +2377,13 @@ predictions are derived on the Theory pages: the
 <tr>
 <td>Order of the basic mechanization's error, <span class="arithmatex">\(\tau_i\)</span> = 1 → 0.5 s</td>
 <td>1</td>
-<td>1.14</td>
+<td>1.08</td>
 <td>first order</td>
 </tr>
 <tr>
 <td>Order of the precision mechanization's error, <span class="arithmatex">\(\tau_i\)</span> = 1 → 0.5 s</td>
 <td>≥ 2</td>
-<td>4.06</td>
+<td>4.08</td>
 <td>higher order</td>
 </tr>
 <tr>
@@ -2431,14 +2431,14 @@ predictions are derived on the Theory pages: the
 <tr>
 <td>Monte Carlo σ over predicted σ, nine errors at 4 times, packaged mission, 200 trials</td>
 <td>1 ± 0.098 (95%)</td>
-<td>0.921 to 1.128</td>
-<td>34 of 36 inside</td>
+<td>0.922 to 1.137</td>
+<td>32 of 36 inside</td>
 </tr>
 <tr>
-<td><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> at the end (80 min): predicted, and the Monte Carlo median with its 95% confidence interval</td>
-<td>2804 m</td>
-<td>2925 m (2610 to 3429 m)</td>
-<td>+4.30%, prediction inside the interval</td>
+<td><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> at the end (78 min): predicted, and the Monte Carlo median with its 95% confidence interval</td>
+<td>2757 m</td>
+<td>2941 m (2676 to 3436 m)</td>
+<td>+6.70%, prediction inside the interval</td>
 </tr>
 </tbody>
 </table>
@@ -2709,8 +2709,8 @@ the trials, which the linear model predicts to be centred on zero. With
 ratios to the prediction should lie within <span class="arithmatex">\(\pm 1.96/\sqrt{2N}\)</span> = ±0.098
 of 1.</p>
 <p><img alt="Monte Carlo spread over the predicted spread for all nine errors at four times, with the 95% sampling band" src="../assets/validation/covariance_ratio.png" /></p>
-<p>Of the 36 ratios, 34 lie inside the band, about what a 95% band leads
-one to expect. They lean a few percent above 1 together, because all nine
+<p>Of the 36 ratios, 32 lie inside the band, a little under the 34 a 95%
+band leads one to expect. They lean a few percent above 1 together, because all nine
 errors of a trial come from the same few random draws: a few unusually
 large draws among these 200 trials raise the spread of many errors at
 once. With other seeds the lean goes the other way;

@@ -2395,12 +2395,19 @@ version may change the API.</p>
   the packaged mission changes: the flight is 2 minutes shorter, and its
   errors differ accordingly. (<a href="https://github.com/jorgieo/ins_sim/issues/135">#135</a>, <a href="https://github.com/jorgieo/ins_sim/issues/136">#136</a>)</li>
 <li><strong>Phases end on their waypoint, altitude and heading.</strong> Legs, climbs,
-  turns and loiters lasted a whole number of time steps, so each ended up to one
-  step short or long: up to 260 m off a waypoint at a 1 s step. Their
-  speed or turn rate is now scaled very slightly so that they end exactly,
-  and a loiter's last circle closes.
-  The step after a climb also climbed once more, which left every later
-  altitude one step's climb high, 22 m at a 1 s step. (<a href="https://github.com/jorgieo/ins_sim/issues/136">#136</a>)</li>
+  turns and loiters lasted a whole number of time steps, so each ended up
+  to one step short or long: up to 260 m off a waypoint at a 1 s step.
+  Their speed or turn rate is now scaled very slightly so that they end
+  exactly, and a loiter's last circle closes. The step after a climb also
+  climbed once more, which left every later altitude one step's climb
+  high, 22 m at a 1 s step. (<a href="https://github.com/jorgieo/ins_sim/issues/136">#136</a>)</li>
+<li><strong>The heading holds at low speed.</strong> The truth's heading came from the
+  direction of its velocity at every speed, so it pointed north when the
+  aircraft stood still, and only a special case kept the first sample on
+  the runway heading. Below 1 m/s the heading is now held from the last
+  faster sample, and the start of the ground roll takes the heading of its
+  first sample above 1 m/s. Results on the packaged missions don't
+  change. (<a href="https://github.com/jorgieo/ins_sim/issues/137">#137</a>)</li>
 </ul>
 <h2 id="050-2026-12-11"><a href="https://github.com/jorgieo/ins_sim/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-11<a class="headerlink" href="#050-2026-12-11" title="Permanent link">&para;</a></h2>
 <p>Version 0.5.0 makes the app faster and easier to use. A default run
