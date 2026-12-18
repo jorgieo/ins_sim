@@ -17,10 +17,11 @@ version may change the API.
   packaged mission passes within 6 m of every waypoint. Every result on
   the packaged mission changes: the flight is 2 minutes shorter, and its
   errors differ accordingly. ([#135], [#136])
-- **Phases end on their waypoint, altitude and heading.** Legs, climbs
-  and turns lasted a whole number of time steps, so each ended up to one
+- **Phases end on their waypoint, altitude and heading.** Legs, climbs,
+  turns and loiters lasted a whole number of time steps, so each ended up to one
   step short or long: up to 260 m off a waypoint at a 1 s step. Their
-  speed or turn rate is now scaled very slightly so that they end exactly.
+  speed or turn rate is now scaled very slightly so that they end exactly,
+  and a loiter's last circle closes.
   The step after a climb also climbed once more, which left every later
   altitude one step's climb high, 22 m at a 1 s step. ([#136])
 

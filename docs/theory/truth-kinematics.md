@@ -364,17 +364,11 @@ turns that step into a short roll.
 **Ending on a whole step.** A phase lasts a whole number of steps, but
 its natural duration rarely is one. Each turn, leg and climb therefore
 rounds its number of steps \(n\) to the nearest whole number, and scales
-its rate to fit:
-
-$$
-n = \operatorname{round}\!\left(\frac{s}{v\,\tau_i}\right),
-\qquad
-v' = \frac{s}{n\,\tau_i},
-$$
-
-for a leg of length \(s\) at speed \(v\). A climb or descent scales its
+its rate to fit: a leg of length \(s\) at speed \(v\) takes
+\(n = \operatorname{round}(s / v\tau_i)\) steps at speed
+\(v' = s / n\tau_i\). A climb or descent scales its
 speed the same way, so that it ends on its altitude. A turn scales its
-rate, so that it ends on its heading. The change is at most
+rate, so that it ends on its heading, and a loiter so that its last circle closes. The change is at most
 \(1/(2n)\) of the rate: under 0.1% for a typical leg at 0.1 s.
 
 === "Equation"

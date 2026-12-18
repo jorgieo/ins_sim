@@ -431,12 +431,10 @@ def _climb(entry, hdg_deg, speed, alt_ned_start, alt_ned_end, pitch_deg=10.0, dt
     hdg   = np.deg2rad(hdg_deg)
     gamma = np.deg2rad(abs(pitch_deg))
     dur   = abs(alt_ned_end - alt_ned_start) / (speed * np.sin(gamma))
-    # --8<-- [start:whole_steps_climb]
     steps = round(dur / dt)
     if steps == 0:                      # less than half a step to go
         return np.array([entry], dtype=float), np.zeros((1, 3))
     speed = speed * dur / (steps * dt)  # end on the altitude, on a sample
-    # --8<-- [end:whole_steps_climb]
     v_h   = speed * np.cos(gamma)
     # Down < 0 while climbing, > 0 while descending
     v_d   = np.sign(alt_ned_end - alt_ned_start) * speed * np.sin(gamma)
@@ -539,6 +537,9 @@ def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
 def _loiter(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt=0.1):
     """Generates n complete horizontal circles at constant altitude.
 
+    The turn rate is adjusted slightly so the last circle closes on a
+    whole sample.
+
     Args:
         entry: Entry NED position, shape (3,) [m].
         hdg_deg: Initial heading [deg].
@@ -558,7 +559,9 @@ def _loiter(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', d
     sign  = 1.0 if direction == 'right' else -1.0
     hdg0  = np.deg2rad(hdg_deg)
     dur   = n_revs * 2.0 * np.pi / turn_rate
-    N     = max(2, int(dur / dt) + 1)
+    steps = max(1, round(dur / dt))
+    turn_rate = n_revs * 2.0 * np.pi / (steps * dt)   # close the circle on a sample
+    N     = steps + 1
     t_    = np.arange(N) * dt
     hdg_t = hdg0 + sign * turn_rate * t_
     vR    = speed / (sign * turn_rate)
@@ -934,7 +937,6 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
                 state["pos_last"][2], ALT_NED_CRUISE,
                 pitch_deg=float(phase["pitch_deg"]), dt=tau_i)
             state["speed"]   = climb_speed
-            state["alt_ned"] = ALT_NED_CRUISE
 
         elif ptype == "waypoint":
             wp_lat   = float(phase["lat_deg"])
@@ -977,9 +979,8 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
                 if abs(change) < 1e-4:
                     break
             # --8<-- [end:leg_aim]
-            # The turn ends on a whole sample, up to one step short of the
-            # heading it aimed for; the leg is flown on the rhumb line from
-            # where it did end, and smoothing absorbs the small step.
+            # The turn ends on the leg's heading, on a whole sample, and the
+            # leg is flown on the rhumb line from there.
             exit_hdg = bearing_deg
             state["hdg_deg"] = exit_hdg
 
@@ -996,7 +997,6 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
 
             ALT_CRUISE     = wp_alt_m
             state["speed"]   = wp_speed
-            state["alt_ned"] = wp_alt_ned
 
             # Concatenate turn + transit into one block
             sub_pos, sub_vel = _join([(pos_t, vel_t), (pos_s, vel_s)])
@@ -1035,6 +1035,9 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
 
         segments.append((pos, vel))
         state["pos_last"] = pos[-1]
+        # The altitude reached, not the one aimed for: a climb of under half
+        # a step, or a level leg within 1 m, leaves the two apart.
+        state["alt_ned"] = float(pos[-1, 2])
         geo = _advance_geodetic(geo, vel, tau_i)
 
     all_pos, all_vel = _join(segments)

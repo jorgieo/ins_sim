@@ -72,7 +72,7 @@ Each trial draws its own set of sensor errors, corrupts the perfect IMU
 outputs with them, and runs the strapdown navigator from the true starting
 point, with a drawn alignment error. The result holds every trial's
 estimates: `mc.est_L_b` is the estimated latitude, an array of shape
-(10, 4673), one row per trial. This step takes about a second.
+(10, 4674), one row per trial. This step takes about a second.
 
 The `seed` fixes the random draws, so the run is repeatable. The app uses
 42 as well, which is why this script reproduces its results.
@@ -87,7 +87,7 @@ The `seed` fixes the random draws, so the run is repeatable. The app uses
 latitude, longitude and height differences to metres along North, East and
 Down. The horizontal error is the length of the North and East components,
 and its median across the trials at each moment is the CEP. After one hour
-it is 0.75 nmi, the same as in the app's CEP table.
+it is 0.76 nmi, the same as in the app's CEP table.
 
 ### 5. The plot
 

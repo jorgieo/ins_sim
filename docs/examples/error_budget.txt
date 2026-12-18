@@ -1,10 +1,10 @@
 After 27 min        CEP alone   share of the variance
   Initial alignment                        385 m    30.5%
   Gyro biases                              407 m    30.6%
-  Gyro scale factor and misalignment       217 m     9.6%
+  Gyro scale factor and misalignment       216 m     9.5%
   Accelerometer biases                     176 m     5.7%
   Accel. scale factor and misalignment     336 m    20.9%
   Sensor noise (ARW and VRW)               121 m     2.7%
   Barometer                                  3 m     0.0%
-  All sources together                     733 m
-  Monte Carlo, 50 trials                   767 m
+  All sources together                     732 m
+  Monte Carlo, 50 trials                   766 m

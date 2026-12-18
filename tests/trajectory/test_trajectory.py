@@ -10,7 +10,7 @@ from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
-    _straight, _climb, _turn, _join,
+    _straight, _climb, _turn, _loiter, _join,
 )
 
 FIXTURE_YAML = os.path.join(os.path.dirname(__file__), "..", "fixtures", "tiny_phases.yaml")
@@ -354,6 +354,38 @@ def test_a_join_gives_the_shared_sample_the_next_velocity():
     pos, vel = _join([climb, level, one_sample])
     np.testing.assert_array_equal(pos, [[0, 0, 0], [1, 0, -1], [2, 0, -1]])
     np.testing.assert_array_equal(vel, [[1, 0, -1], [1, 0, 0], [1, 0, 0]])
+
+
+@pytest.mark.parametrize("dt", [0.1, 1.0])
+def test_a_loiter_closes_its_circles(dt):
+    pos, vel = _loiter(np.array([5.0, 7.0, -900.0]), 40.0, 128.6, -900.0, 2, 3000.0, dt=dt)
+    np.testing.assert_allclose(pos[-1], pos[0], atol=1e-6)
+    np.testing.assert_allclose(vel[-1], vel[0], atol=1e-9)
+
+
+def test_a_phase_under_half_a_step_is_one_sample():
+    entry = np.array([1.0, 2.0, -300.0])
+    pos, vel = _straight(entry, 30.0, 4.0, speed=100.0, dt=0.1)        # 0.4 of a step
+    assert pos.shape == (1, 3)
+    np.testing.assert_array_equal(pos[0], entry)
+    pos, _ = _climb(entry, 30.0, 100.0, -300.0, -300.3, pitch_deg=5.0, dt=0.1)  # 0.34 of a step
+    assert pos.shape == (1, 3)
+    np.testing.assert_array_equal(pos[0], entry)
+    pos, vel, exit_hdg = _turn(entry, 30.0, 30.01, 100.0, -300.0, 3000.0, 0.1)
+    assert pos.shape == (1, 3)
+    assert exit_hdg == pytest.approx(30.0)
+    np.testing.assert_allclose(vel[0], [100 * np.cos(np.radians(30)), 100 * np.sin(np.radians(30)), 0])
+
+
+def test_a_join_after_a_one_sample_turn_starts_the_leg_there():
+    # A waypoint almost dead ahead needs no turn: the turn is one sample,
+    # and the leg starts from it with its own velocity.
+    turn = (np.array([[0.0, 0, 0]]), np.array([[1.0, 0, 0]]))
+    leg = (np.array([[0.0, 0, 0], [1, 0, 0], [2, 0, 0]]),
+           np.array([[1.0, 0.1, 0], [1, 0.1, 0], [1, 0.1, 0]]))
+    pos, vel = _join([turn, leg])
+    np.testing.assert_array_equal(pos, leg[0])
+    np.testing.assert_array_equal(vel, leg[1])
 
 
 @pytest.mark.parametrize("back_lat", [18.0, 17.973, 18.027])
