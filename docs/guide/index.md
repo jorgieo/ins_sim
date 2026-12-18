@@ -74,7 +74,7 @@ more trustworthy statistics but take proportionally longer:
 **Time step (dt)** (0.01–10 s, default 0.1 s) is the interval at which the
 truth is sampled and the navigator updates, \(\tau_i\) on the theory
 pages. The run time is proportional to the number of steps. As a guide, on
-a desktop PC the packaged 80-minute mission takes:
+a desktop PC the packaged 78-minute mission takes:
 
 | Time step | One trial | 10 trials | 50 trials |
 | --------- | --------- | --------- | --------- |

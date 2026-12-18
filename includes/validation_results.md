@@ -2,7 +2,7 @@
 
 | Check | Prediction | Simulated | Difference |
 | ----- | ---------- | --------- | ---------- |
-| Zero-noise round trip, packaged mission (\(\tau_i\) = 1 s) | 0 m | \(2.3 \times 10^{-8}\) m (largest) | numerical precision |
+| Zero-noise round trip, packaged mission (\(\tau_i\) = 1 s) | 0 m | \(1.1 \times 10^{-8}\) m (largest) | numerical precision |
 | Schuler period, from a 20″ North tilt | 84.57 min | 84.59 min | +0.03% |
 | Peak East position error from that tilt | 1,275.6 m | 1,278.8 m | +0.25% |
 | Peak North error from a 10 µg accelerometer bias | 127.05 m | 127.42 m | +0.29% |
@@ -16,8 +16,8 @@
 | Heading drift from coning, precision mechanization | −0.00328 °/h | −0.00328 °/h | 0.00% |
 | East acceleration error from sculling, basic mechanization | −23.40 µg | −23.38 µg | −0.09% |
 | East acceleration error from sculling, precision mechanization | −0.0738 µg | −0.0738 µg | −0.07% |
-| Order of the basic mechanization's error, \(\tau_i\) = 1 → 0.5 s | 1 | 1.14 | first order |
-| Order of the precision mechanization's error, \(\tau_i\) = 1 → 0.5 s | ≥ 2 | 4.06 | higher order |
+| Order of the basic mechanization's error, \(\tau_i\) = 1 → 0.5 s | 1 | 1.08 | first order |
+| Order of the precision mechanization's error, \(\tau_i\) = 1 → 0.5 s | ≥ 2 | 4.08 | higher order |
 | Integrated-angle spread after 30 min, \(\tau_i\) = 0.1 s | 5.09″ | 5.04″ | −0.91% |
 | Integrated-angle spread after 30 min, \(\tau_i\) = 1 s | 5.09″ | 5.08″ | −0.23% |
 | Gauss–Markov bias spread at the first sample | σ | 0.997 σ | −0.34% |
@@ -25,5 +25,5 @@
 | Allan deviation at T = 1 s | 0.1200 °/h | 0.1200 °/h | −0.03% |
 | Allan deviation at the bias-instability peak (datasheet 0.01 °/h, plus white noise; T = 2.0 h) | 0.0101 °/h | 0.0102 °/h | +1.16% |
 | Largest gap between the linear error model and the navigator, one trial of constant errors, turning flight (\(\tau_i\) = 0.1 s), as a share of each error's largest value | 0 (to first order) | 0.33% | within 1% |
-| Monte Carlo σ over predicted σ, nine errors at 4 times, packaged mission, 200 trials | 1 ± 0.098 (95%) | 0.921 to 1.128 | 34 of 36 inside |
-| CEP at the end (80 min): predicted, and the Monte Carlo median with its 95% confidence interval | 2804 m | 2925 m (2610 to 3429 m) | +4.30%, prediction inside the interval |
+| Monte Carlo σ over predicted σ, nine errors at 4 times, packaged mission, 200 trials | 1 ± 0.098 (95%) | 0.922 to 1.137 | 32 of 36 inside |
+| CEP at the end (78 min): predicted, and the Monte Carlo median with its 95% confidence interval | 2757 m | 2941 m (2676 to 3436 m) | +6.70%, prediction inside the interval |

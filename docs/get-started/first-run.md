@@ -27,12 +27,12 @@ control panel show.
 
 Two files describe a simulation:
 
-- **The mission** (*Trajectory* list): `bqn_departure.yaml`. An 80-minute
+- **The mission** (*Trajectory* list): `bqn_departure.yaml`. A 78-minute
   flight from Rafael Hernández Airport (BQN) at the north-west corner of
   Puerto Rico. The aircraft takes off, climbs to 15,000 ft and flies five
   circles in a holding pattern off the north coast. It then crosses the
   island to hold again south of it, and finally accelerates to Mach 0.8 for
-  a sprint to the south-west: 440 nautical miles in all.
+  a sprint to the south-west: 427 nautical miles in all.
 - **The IMU** (*IMU spec* list): `imu_spec.yaml`. A navigation-grade unit,
   of the ring-laser-gyro kind that airliners carry. Its gyro biases drift
   by about 0.01 °/h.
@@ -68,18 +68,18 @@ truth, horizontally, in nautical miles, over the flight's 1.3 hours. Every
 faint line is one trial.
 
 - The trials spread out because each one drew different sensor errors.
-  Ten trials of the same IMU end anywhere from 0.3 to 3.7 nmi off.
+  Ten trials of the same IMU end anywhere from 0.2 to 3.7 nmi off.
 - The **CEP**, the circular error probable, is the radius that holds half
   of the trials. The table under the plot gives it at each whole hour:
-  0.90 nmi after one hour, while 95% of the trials are within 2.44 nmi.
+  0.76 nmi after one hour, while 95% of the trials are within 2.54 nmi.
 - The dashed orange line is a straight-line fit to the CEP over the first
-  hour. Its slope, here 0.97 nmi per hour, is the usual one-number summary
+  hour. Its slope, here 0.91 nmi per hour, is the usual one-number summary
   of an INS: this IMU makes a "one nautical mile per hour" navigator, as
   expected of navigation grade.
 - The dashed crimson line, and the table's last row, is the CEP that a
   [covariance analysis](../theory/covariance.md) predicts without random
   trials: 1.17 nmi after one hour. Ten trials are few, so their CEP of
-  0.90 nmi differs from it; with more trials the two come together. The
+  0.76 nmi differs from it; with more trials the two come together. The
   **Error Budget** tab shows which error source contributes most.
 
 The app always uses the same random seed, so the same settings give the
@@ -115,11 +115,11 @@ Uncheck **Baro altitude aiding**, click **Run Simulation** again and open
 
 ![The Position Errors tab without baro aiding: the Down error grows without bound](../assets/gui/free_inertial.png)
 
-The Down error now grows roughly tenfold every 20 minutes: about 600 m
-(3σ) after 10 minutes, 35 km after 40 minutes and 2,000 km by the end. The
+The Down error now grows roughly tenfold every 20 minutes: about 630 m
+(3σ) after 10 minutes, 35 km after 40 minutes and 1,900 km by the end. The
 axis labels use SI prefixes: 50k is 50 km and 2M is 2,000 km. The height
 error also corrupts the horizontal solution: the CEP after one hour is now
-2.5 nmi instead of 0.9. The [Vertical channel](../theory/vertical-channel.md)
+2.7 nmi instead of 0.8. The [Vertical channel](../theory/vertical-channel.md)
 page explains the instability and the loop that tames it.
 
 Check the box again before your next run.

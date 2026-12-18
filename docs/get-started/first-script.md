@@ -48,7 +48,7 @@ goes through it step by step.
 `build_trajectory` reads the mission file and flies it, phase by phase,
 sampling the result every `tau_i` seconds: here once a second, like the
 app's *Time step* of 1.00 s. The `truth` it returns holds, at each of the
-4,791 samples, the true position, velocity and attitude, and the outputs a
+4,674 samples, the true position, velocity and attitude, and the outputs a
 perfect IMU would give along the way. The other two values it returns,
 ignored here, describe the mission's sprint speed and turn radius.
 

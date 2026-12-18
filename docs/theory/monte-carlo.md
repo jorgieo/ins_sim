@@ -223,7 +223,7 @@ and the time in hours:
 The *Position Errors* tab for 50 trials of the packaged mission with the
 navigation-grade spec. The mean error stays near zero, because every error
 source is zero-mean across trials, while the ±3σ bands grow to about 10 km
-North and 5 km East by the end of the 80-minute mission. The Down band
+North and 5 km East by the end of the 78-minute mission. The Down band
 levels off at about ±250 m once the climb ends: it is the barometer's own
 error, which the [barometric loop](vertical-channel.md#barometer-error-model)
 passes into the height.

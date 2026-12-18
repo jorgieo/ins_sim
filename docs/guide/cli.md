@@ -34,30 +34,30 @@ altitude aiding is always on. `python main.py --help` lists the options.
 With `--trials 10 --dt 1.0` it prints:
 
 ```text
-Total path  : 440.2 nm  (815 km)
-Duration    : 79.8 min  (4790 s)
-Samples     : 4,791  (dt=1.0 s)
+Total path  : 426.9 nm  (791 km)
+Duration    : 77.9 min  (4673 s)
+Samples     : 4,674  (dt=1.0 s)
 Start g     : 9.78530 m/s²
 Zero-noise error  start: 0.000 m  max: 0.0 m  end: 0.0 m
-  t = 8.0 min (10%): err = 0.0 m
-  t = 19.9 min (25%): err = 0.0 m
-  t = 39.9 min (50%): err = 0.0 m
-  t = 59.9 min (75%): err = 0.0 m
-  t = 79.8 min (100%): err = 0.0 m
+  t = 7.8 min (10%): err = 0.0 m
+  t = 19.5 min (25%): err = 0.0 m
+  t = 38.9 min (50%): err = 0.0 m
+  t = 58.4 min (75%): err = 0.0 m
+  t = 77.9 min (100%): err = 0.0 m
 Max |dv_eb_n/dt|: 5.65 m/s²
 Max |f_ib_b|: 11.36 m/s²
-95th-pct error  start:  0.000 m   end: 6688.3 m
+95th-pct error  start:  0.000 m   end: 6738.6 m
 Error budget (covariance analysis): CEP with each source alone [NM], and its share of the horizontal variance
                                                     60 min
-  Initial alignment                            0.53 ( 27%)
-  Gyro biases                                  0.56 ( 20%)
-  Gyro scale factor and misalignment           0.71 ( 40%)
+  Initial alignment                            0.52 ( 27%)
+  Gyro biases                                  0.55 ( 20%)
+  Gyro scale factor and misalignment           0.72 ( 41%)
   Accelerometer biases                         0.18 (  2%)
-  Accel. scale factor and misalignment         0.35 (  8%)
+  Accel. scale factor and misalignment         0.34 (  8%)
   Sensor noise (ARW and VRW)                   0.20 (  3%)
   Barometer                                    0.00 (  0%)
   All sources: predicted CEP                          1.17
-Predicted CEP at the end: 1.51 NM; Monte Carlo: 1.73 NM
+Predicted CEP at the end: 1.49 NM; Monte Carlo: 1.45 NM
 Monte Carlo simulation time: 0h 0m 22s
 Interactive map saved: .../ins_sim/maps/trajectory_map.html
 ```

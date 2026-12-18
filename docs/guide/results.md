@@ -101,7 +101,7 @@ within about 0.2 m/s, held by the barometric loop.
 ![North, East and Down position errors with ±3σ bands](../assets/plots/position_error.png)
 
 The position errors are the integral of the velocity errors. By the end of
-the 80-minute flight the bands reach about ±10 km North and ±5 km East.
+the 78-minute flight the bands reach about ±10 km North and ±5 km East.
 The Down band grows to about ±250 m during the climb and then stays there.
 That is the barometer's error, which the navigator's height follows: mostly
 its temperature scale factor, which grows with the height above the
