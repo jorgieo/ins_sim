@@ -7,6 +7,8 @@ imu-yaml.md), and return the parsed mapping. A problem raises
 
     bqn_copy.yaml, line 23: phase 4 (climb) has no `speed_kt`
 
+A phase with a `label` is named by it too: ``phase 4 (waypoint "Hold")``.
+
 `build_trajectory` and `load_imu_spec` read their files through these
 functions, so the app, `main.py` and scripts all report mistakes the same
 way.
@@ -49,6 +51,9 @@ _IMU_OPTIONAL = {
              "noise_m_per_rt_hz"),
 }
 _ABOVE_ZERO = {"bias_tau_s", "drift_tau_s"}
+
+#: The mission formats `read_mission` reads; a file without `format` is format 1.
+MISSION_FORMATS = (1, 2)
 
 
 class ConfigError(ValueError):
@@ -129,10 +134,11 @@ class _Checker:
                 text = raw.decode("utf-8-sig")
             except UnicodeDecodeError:
                 # Not UTF-8: for example a comment with a ° typed in a
-                # Windows editor. Only comments and `name` can hold
-                # non-ASCII text, and neither is read, so take the bytes as
-                # Latin-1, which accepts any byte, as the loaders' old
-                # open() with the system code page mostly did.
+                # Windows editor. Only comments, `name`, `description` and
+                # phase labels can hold non-ASCII text, and none of them
+                # steers the flight, so take the bytes as Latin-1, which
+                # accepts any byte, as the loaders' old open() with the
+                # system code page mostly did.
                 text = raw.decode("latin-1")
             data = yaml.load(text, Loader=_Loader)
         except OSError as exc:
@@ -187,6 +193,11 @@ class _Checker:
         if nonzero and value == 0:
             self.fail(line, f"{where}: `{key}` must not be 0")
 
+    def text(self, m: _Map, key: str, where: str) -> None:
+        """Checks that an optional value of a mapping, when given, is text."""
+        if key in m and not isinstance(m[key], str):
+            self.fail(m.key_lines[key], f"{where}: `{key}` must be text, not {m[key]!r}")
+
     @staticmethod
     def _hint(m: _Map, key: str, known) -> str:
         """Names a key of the mapping that looks like a misspelling of ``key``."""
@@ -215,6 +226,12 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
     if "phases" not in data:
         check.fail(None, "no `phases:` list found")
 
+    fmt = data.get("format", 1)
+    if isinstance(fmt, bool) or fmt not in MISSION_FORMATS:
+        check.fail(data.key_lines["format"],
+                   f"`format` must be 1 or 2, not {fmt!r}")
+    check.text(data, "description", "the mission")
+
     dep = check.section(data, "departure")
     for key in ("lat_deg", "lon_deg", "alt_ft"):
         check.number(dep, key, "`departure`", known=("nav_bank_angle_deg",))
@@ -241,13 +258,15 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         if not isinstance(ptype, str) or ptype not in PHASE_KEYS:
             check.fail(type_line, f"phase {i} has an unknown type {ptype!r}; the types "
                                   "are ground_roll, takeoff, climb, waypoint and speed_ramp")
+        check.text(phase, "label", f"phase {i} ({ptype})")
+        label = phase.get("label")
+        where = f"phase {i} ({ptype})" if label is None else f'phase {i} ({ptype} "{label}")'
         if i == 1 and ptype != "ground_roll":
             check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
                                   "starts from rest at the departure point")
         if i > 1 and ptype == "ground_roll":
-            check.fail(type_line, f"phase {i}: only the first phase can be a 'ground_roll'")
+            check.fail(type_line, f"{where}: only the first phase can be a 'ground_roll'")
 
-        where = f"phase {i} ({ptype})"
         optional = {"waypoint": ("speed_kt", "loiter"),
                     "speed_ramp": ("speed_end_kt", "speed_end_mach")}.get(ptype, ())
         known = PHASE_KEYS[ptype] + optional

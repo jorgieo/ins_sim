@@ -134,7 +134,7 @@ script or `main.py` raises the same message as a `ConfigError`, a kind of
 | ``phase 3 (climb) has no `speed_kt` `` | A phase lacks a required key, here `speed_kt`. When the phase has a key spelt nearly the same, such as `speed_kts`, the message asks whether that is a misspelling. The [reference](../reference/mission-yaml.md) lists each phase's keys. |
 | ``phase 1 (ground_roll): `run_length_m` must be a number, not 'long'`` | Text, or `true`/`false`, where a number belongs. |
 | `the first phase must be a 'ground_roll'...` | The first phase is something else, or the phases are out of order. |
-| `phase 5: only the first phase can be a 'ground_roll'` | A second `ground_roll`: there is only one take-off run. |
+| `phase 5 (ground_roll): only the first phase can be a 'ground_roll'` | A second `ground_roll`: there is only one take-off run. |
 | `phase 3 has an unknown type 'clmb'...` | A misspelt phase type. |
 | `phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...` | A Mach `speed_ramp` before any phase has set the altitude. |
 | ``phase 3 (climb): `pitch_deg` must not be 0`` | A climb needs a flight-path angle. |

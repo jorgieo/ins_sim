@@ -7,6 +7,13 @@ version may change the API.
 
 ## [Unreleased]
 
+### Added
+
+- **Mission `format`, `description` and phase labels.** A mission file can
+  say which format it follows (`format: 1` or `2`; without it, 1), carry a
+  `description`, and give any phase a `label`. Errors in a labelled phase
+  quote it, as in `phase 4 (waypoint "Hold")`. ([#139])
+
 ### Fixed
 
 - **Waypoint legs reach their waypoints.** A leg's heading and length
@@ -196,6 +203,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#135]: https://github.com/jorgieo/ins_sim/issues/135
 [#136]: https://github.com/jorgieo/ins_sim/issues/136
 [#137]: https://github.com/jorgieo/ins_sim/issues/137
+[#139]: https://github.com/jorgieo/ins_sim/issues/139
 
 ## [0.4.0] - 2026-11-23
 

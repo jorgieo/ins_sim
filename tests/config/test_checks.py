@@ -72,7 +72,7 @@ def test_text_where_a_number_belongs(tmp_path):
     (lambda t: re.sub(r"type:(\s+)ground_roll", r"type:\1takeoff", t, count=1),
      "the first phase must be a 'ground_roll'"),
     (lambda t: re.sub(r"type:(\s+)takeoff", r"type:\1ground_roll", t, count=1),
-     "phase 2: only the first phase can be a 'ground_roll'"),
+     "phase 2 (ground_roll): only the first phase can be a 'ground_roll'"),
     (lambda t: re.sub(r"direction:(\s+)\w+", r"direction:\1sideways", t, count=1),
      "`direction` must be right or left, not 'sideways'"),
     (lambda t: re.sub(r"n_turns:(\s+)\d+", r"n_turns:\g<1>1.5", t, count=1),
@@ -82,6 +82,52 @@ def test_mission_rules(tmp_path, edit, reason):
     text = edit(MISSION)
     assert text != MISSION
     assert reason in _error(read_mission, tmp_path, text).reason
+
+
+def test_format_description_and_labels_are_read(tmp_path):
+    text = re.sub(r"^name:", "format: 2\ndescription: >\n  A short sortie.\nname:", MISSION,
+                  count=1, flags=re.M)
+    text = re.sub(r"type:(\s+)climb", r"type:\1climb\n    label: Up to cruise", text, count=1)
+    data = read_mission(_write(tmp_path, text))
+    assert data["format"] == 2
+    assert data["description"] == "A short sortie.\n"
+    assert [p.get("label") for p in data["phases"]][:3] == [None, None, "Up to cruise"]
+
+
+def test_a_file_without_format_is_format_1(tmp_path):
+    assert "format" not in MISSION
+    assert read_mission(_write(tmp_path, MISSION)).get("format", 1) == 1
+
+
+@pytest.mark.parametrize("value", ["3", "0", "two", "true", "1.5"])
+def test_an_unknown_format_gives_its_line(tmp_path, value):
+    text = re.sub(r"^name:", f"format: {value}\nname:", MISSION, count=1, flags=re.M)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"^format:")
+    assert error.reason.startswith("`format` must be 1 or 2, not ")
+
+
+def test_a_description_must_be_text(tmp_path):
+    text = re.sub(r"^name:", "description: [a, b]\nname:", MISSION, count=1, flags=re.M)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"^description:")
+    assert error.reason == "the mission: `description` must be text, not ['a', 'b']"
+
+
+def test_a_label_must_be_text(tmp_path):
+    text = re.sub(r"type:(\s+)climb", r"type:\1climb\n    label: 42", MISSION, count=1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"label: 42")
+    assert error.reason == "phase 3 (climb): `label` must be text, not 42"
+
+
+def test_an_error_quotes_the_phase_label(tmp_path):
+    text = re.sub(r"type:(\s+)climb([\s\S]*?)speed_kt", r"type:\1climb\n    label: Hold\2speed_kts",
+                  MISSION, count=1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"type:\s+climb")
+    assert error.reason == ('phase 3 (climb "Hold") has no `speed_kt` '
+                            "(is `speed_kts` a misspelling of it?)")
 
 
 def test_the_time_step_is_required_only_without_one_of_its_own(tmp_path):

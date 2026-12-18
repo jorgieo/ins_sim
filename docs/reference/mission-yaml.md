@@ -13,7 +13,9 @@ them all to SI units when it reads the file; the
 
 | Key | Required | Contents |
 | --- | -------- | -------- |
+| `format` | no, default 1 | The version of this format the file follows, 1 or 2. Format 2 is being extended with new keys; until it is complete, both formats take the keys on this page. |
 | `name` | no | Free text for your reference. ins_sim does not read it. |
+| `description` | no | Free text describing the mission, kept with it. Must be text. |
 | `departure` | yes | The starting point: see [departure](#departure). |
 | `simulation_time` | yes | A default time step: see [simulation_time](#simulation_time). |
 | `phases` | yes | The flight, as a list of phases flown in order: see [Phases](#phases). |
@@ -48,6 +50,8 @@ speed and altitude where the previous one ended.
 - The **first phase must be a `ground_roll`**, and no other phase can be
   one: every mission starts from rest on the runway.
 - Headings are measured clockwise from true north.
+- Any phase can have a **`label`**, a short text such as `Hold` that names
+  it. An error in the phase quotes it: `phase 4 (waypoint "Hold")`.
 
 ### ground_roll
 
