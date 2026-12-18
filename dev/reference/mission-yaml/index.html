@@ -2185,9 +2185,19 @@ them all to SI units when it reads the file; the
 </thead>
 <tbody>
 <tr>
+<td><code>format</code></td>
+<td>no, default 1</td>
+<td>The version of this format the file follows, 1 or 2. Format 2 is being extended with new keys; until it is complete, both formats take the keys on this page.</td>
+</tr>
+<tr>
 <td><code>name</code></td>
 <td>no</td>
 <td>Free text for your reference. ins_sim does not read it.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>no</td>
+<td>Free text describing the mission, kept with it. Must be text.</td>
 </tr>
 <tr>
 <td><code>departure</code></td>
@@ -2274,6 +2284,8 @@ speed and altitude where the previous one ended.</p>
 <li>The <strong>first phase must be a <code>ground_roll</code></strong>, and no other phase can be
   one: every mission starts from rest on the runway.</li>
 <li>Headings are measured clockwise from true north.</li>
+<li>Any phase can have a <strong><code>label</code></strong>, a short text such as <code>Hold</code> that names
+  it. An error in the phase quotes it: <code>phase 4 (waypoint "Hold")</code>.</li>
 </ul>
 <h3 id="ground_roll">ground_roll<a class="headerlink" href="#ground_roll" title="Permanent link">&para;</a></h3>
 <p>Accelerates steadily from rest at the departure point, along the runway.</p>
