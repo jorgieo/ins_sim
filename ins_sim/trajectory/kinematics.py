@@ -1000,6 +1000,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
 
             # Concatenate turn + transit into one block
             sub_pos, sub_vel = _join([(pos_t, vel_t), (pos_s, vel_s)])
+            state["alt_ned"] = float(sub_pos[-1, 2])   # a loiter flies at the leg's end
 
             # Optional loiter on arrival
             loiter_cfg = phase.get("loiter")

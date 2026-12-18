@@ -388,6 +388,30 @@ def test_a_join_after_a_one_sample_turn_starts_the_leg_there():
     np.testing.assert_array_equal(vel, leg[1])
 
 
+def test_a_loiter_after_a_climb_flies_at_the_new_altitude(tmp_path):
+    # The loiter and the next leg start from the altitude the climb reached,
+    # so the climb is flown once, not again on the next leg.
+    mission = tmp_path / "climb_loiter.yaml"
+    mission.write_text("""name: climb into a loiter
+departure: {lat_deg: 18.0, lon_deg: -67.0, alt_ft: 0.0, nav_bank_angle_deg: 25.0}
+simulation_time: {dt_s: 0.1}
+phases:
+  - {type: ground_roll, heading_deg: 90.0, run_length_m: 1500.0, speed_final_kt: 150.0}
+  - {type: takeoff, heading_deg: 90.0, pitch_deg: 5.0, speed_kt: 250.0, duration_s: 10.0}
+  - {type: climb, pitch_deg: 5.0, speed_kt: 250.0, to_altitude_ft: 5000.0}
+  - type: waypoint
+    lat_deg: 18.0
+    lon_deg: -66.6
+    alt_ft: 8000.0
+    loiter: {n_turns: 1, bank_angle_deg: 30.0}
+  - {type: waypoint, lat_deg: 18.0, lon_deg: -66.3, alt_ft: 8000.0}
+""", encoding="utf-8")
+    result = build_trajectory(str(mission))
+    h_ft = result.truth.h_b / 0.3048
+    assert h_ft.max() == pytest.approx(8000.0, abs=1.0)
+    assert h_ft[-1] == pytest.approx(8000.0, abs=1.0)
+
+
 @pytest.mark.parametrize("back_lat", [18.0, 17.973, 18.027])
 def test_a_course_reversal_turns_one_way_at_the_set_bank(tmp_path, back_lat):
     # A waypoint behind the aircraft needs a turn of about 180°. Re-choosing
