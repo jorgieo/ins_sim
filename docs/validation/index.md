@@ -37,7 +37,7 @@ predictions are derived on the Theory pages: the
       at exactly \(B\) (see [Allan deviation](#allan-deviation)).
     - The covariance analysis follows a single navigator trial to within
       1%, and the spreads of 200 Monte Carlo trials of the packaged
-      mission lie within the 95% sampling band of its prediction, 34 times
+      mission lie within the 95% sampling band of its prediction, 32 times
       out of 36.
 
 ## Summary
@@ -353,8 +353,8 @@ of 1.
 
 ![Monte Carlo spread over the predicted spread for all nine errors at four times, with the 95% sampling band](../assets/validation/covariance_ratio.png)
 
-Of the 36 ratios, 34 lie inside the band, about what a 95% band leads
-one to expect. They lean a few percent above 1 together, because all nine
+Of the 36 ratios, 32 lie inside the band, a little under the 34 a 95%
+band leads one to expect. They lean a few percent above 1 together, because all nine
 errors of a trial come from the same few random draws: a few unusually
 large draws among these 200 trials raise the spread of many errors at
 once. With other seeds the lean goes the other way;

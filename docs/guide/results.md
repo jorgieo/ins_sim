@@ -49,7 +49,7 @@ Each faint line is one trial's horizontal position error, in nautical
 miles (NM), against time in hours.
 
 - The dashed line is a straight-line fit to the CEP over the first hour,
-  marked by the dotted line. Its slope, 1.28 nmi/h here, is the usual
+  marked by the dotted line. Its slope, 1.31 nmi/h here, is the usual
   figure of merit of an INS. The line starts slightly below zero because
   the errors grow slowly at first.
 - The dashed crimson line is the CEP the covariance analysis predicts.
@@ -58,7 +58,7 @@ miles (NM), against time in hours.
   hour of flight. Flights shorter than an hour have no table.
 
 The trials fan out because each one has different sensor errors. One
-unlucky trial here ends 6.6 nmi off while others end within 0.5 nmi, which
+unlucky trial here ends 6.7 nmi off while others end within 0.5 nmi, which
 is why the CEP and the 95th percentile, not a single run, describe the
 navigator.
 
@@ -74,7 +74,7 @@ angles mean the same thing whatever the aircraft's attitude. The
 [Frames & attitude](../theory/frames-attitude.md) page defines them.
 
 - The tilts stay below about 0.03° (3σ). Each wobble in the bands comes
-  from a turn of the holding patterns, at about 10–22 and 47–61 minutes.
+  from a turn of the holding patterns, at about 9–23 and 46–61 minutes.
 - The heading error starts at the alignment spread, 0.12° (3σ), and grows
   in steps during the holding patterns, where the gyros' axis
   misalignments act on the turn rate. It barely changes on the straight
@@ -125,7 +125,7 @@ metres tall. Distances are in kilometres from the starting point, East,
 North and Up.
 
 The axes are not to the same scale: the plot stretches the 4.5 km of
-climb to the same size as the 450 km the track spans from north to south.
+climb to the same size as the 440 km the track spans from north to south.
 Drag to rotate the view, or scroll to zoom into the climb.
 
 ## Map

@@ -19,7 +19,7 @@ the error tabs and the **Error Budget** tab.
       of the navigator's equations along the truth. Fed one trial's
       constant errors, the linear model follows the navigator to within 1%.
     - On the packaged mission, the spread of 200 Monte Carlo trials lies
-      within the 95% sampling band of the prediction, 34 times out of 36 (see
+      within the 95% sampling band of the prediction, 32 times out of 36 (see
       [Validation](../validation/index.md#covariance-checks)).
     - The error budget gives each source's share of the variance; the
       shares add up to the total exactly.
