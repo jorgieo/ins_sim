@@ -18,13 +18,15 @@ IMU = Path(default_imu_spec_path()).read_text(encoding="utf-8")
 # no heading on the ground roll and takeoff, which take the start's.
 _DEPARTURE = re.search(r"^departure:\n(?:[ \t]+.*\n)+", MISSION, re.M).group(0)
 _HEADING = re.search(r"type:\s+ground_roll\s+heading_deg:\s+([\d.]+)", MISSION).group(1)
+_LAT, _LON, _ELEVATION = (re.search(key + r":\s+(\S+)", _DEPARTURE).group(1)
+                          for key in ("lat_deg", "lon_deg", "alt_ft"))
 _START = (
     "format: 2\n"
     "start:\n"
     "  on_ground:\n"
-    f"    lat_deg: {re.search(r'lat_deg:\s+(\S+)', _DEPARTURE).group(1)}\n"
-    f"    lon_deg: {re.search(r'lon_deg:\s+(\S+)', _DEPARTURE).group(1)}\n"
-    f"    elevation_ft: {re.search(r'alt_ft:\s+(\S+)', _DEPARTURE).group(1)}\n"
+    f"    lat_deg: {_LAT}\n"
+    f"    lon_deg: {_LON}\n"
+    f"    elevation_ft: {_ELEVATION}\n"
     f"    heading_deg: {_HEADING}\n"
 )
 MISSION_2 = re.sub(r"^[ \t]+heading_deg:.*\n", "", MISSION, flags=re.M).replace(_DEPARTURE, _START)
@@ -188,6 +190,14 @@ def test_an_airborne_start_is_read(tmp_path):
     assert data["start"]["airborne"]["speed_kt"] == 250.0
 
 
+def test_an_airborne_start_sets_the_altitude_for_a_mach_speed(tmp_path):
+    # The start's `alt_ft` fixes the speed of sound, as a climb would.
+    text = AIRBORNE.replace("  - type: waypoint",
+                            "  - {type: speed_ramp, duration_s: 20, speed_end_mach: 0.5}\n"
+                            "  - type: waypoint")
+    assert read_mission(_write(tmp_path, text))["phases"][0]["speed_end_mach"] == 0.5
+
+
 @pytest.mark.parametrize("edit, at, reason", [
     (lambda t: t.replace("start:", "departure: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 0}\nstart:"),
      r"^departure:", "format 2 starts at `start:`, not `departure:`"),
@@ -196,6 +206,9 @@ def test_an_airborne_start_is_read(tmp_path):
     (lambda t: t.replace("  on_ground:\n", "  on_groud:\n"),
      r"^start:", "`start:` must hold one of `on_ground` or `airborne`, not neither "
                  "(is `on_groud` a misspelling of it?)"),
+    (lambda t: t.replace("  on_ground:\n", "  airborn:\n"),
+     r"^start:", "`start:` must hold one of `on_ground` or `airborne`, not neither "
+                 "(is `airborn` a misspelling of it?)"),
     (lambda t: re.sub(r"^    elevation_ft:.*\n", "", t, flags=re.M),
      r"^  on_ground:", "`start`, `on_ground` has no `elevation_ft`"),
     (lambda t: re.sub(r"(type:\s+ground_roll\n)", r"\1    heading_deg: 83.0\n", t, count=1),
@@ -226,7 +239,10 @@ def test_format_1_has_no_start(tmp_path):
     (lambda t: t.replace("  - type: waypoint", "  - {type: ground_roll, run_length_m: 1800, "
                                                "speed_final_kt: 150}\n  - type: waypoint"),
      r"type: ground_roll", "phase 1 (ground_roll): a mission with an airborne start can't "
-                           "begin with a 'ground_roll'"),
+                           "have a 'ground_roll'"),
+    (lambda t: t + "  - {type: ground_roll, run_length_m: 1800, speed_final_kt: 150}\n",
+     r"type: ground_roll", "phase 2 (ground_roll): a mission with an airborne start can't "
+                           "have a 'ground_roll'"),
     (lambda t: t.replace("speed_kt: 250.0", "speed_kt: 0"),
      r"speed_kt: 0", "`start`, `airborne`: `speed_kt` must be above 0, not 0"),
     (lambda t: t.replace("  - type: waypoint", "  - {type: takeoff, pitch_deg: 10, speed_kt: 250, "

@@ -262,7 +262,7 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
     if not phases:
         check.fail(data.key_lines["phases"], "`phases:` lists no phases")
 
-    altitude_set = False
+    altitude_set = start_kind == "airborne"      # an airborne start gives `alt_ft`
     for i, (phase, line) in enumerate(zip(phases, phases.item_lines), start=1):
         if not isinstance(phase, _Map):
             check.fail(line, f"phase {i} must be a mapping with a `type` key")
@@ -281,9 +281,9 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         if i == 1 and ptype != "ground_roll" and start_kind == "on_ground":
             check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
                                   "starts from rest at the departure point")
-        if i == 1 and ptype == "ground_roll" and start_kind == "airborne":
+        if ptype == "ground_roll" and start_kind == "airborne":
             check.fail(type_line, f"{where}: a mission with an airborne start can't "
-                                  "begin with a 'ground_roll'; start it `on_ground` instead")
+                                  "have a 'ground_roll'; start it `on_ground` instead")
         if i > 1 and ptype == "ground_roll":
             check.fail(type_line, f"{where}: only the first phase can be a 'ground_roll'")
         if fmt == 2 and ptype == "takeoff" and (i == 1 or phases[i - 2].get("type") != "ground_roll"):
@@ -335,8 +335,11 @@ def _check_start(check: _Checker, data: _Map) -> str:
     kinds = [k for k in START_KEYS if k in start]
     if len(kinds) != 1:
         found = " and ".join(f"`{k}`" for k in kinds) or "neither"
-        check.fail(data.key_lines["start"], "`start:` must hold one of `on_ground` or `airborne`, "
-                               f"not {found}{check._hint(start, 'on_ground', START_KEYS)}")
+        # A misspelling can only explain a missing kind, not two of them.
+        hints = [] if kinds else [check._hint(start, k, START_KEYS) for k in START_KEYS]
+        hint = next((h for h in hints if h), "")
+        check.fail(data.key_lines["start"], "`start:` must hold one of `on_ground` or "
+                                            f"`airborne`, not {found}{hint}")
     kind = kinds[0]
     where = f"`start`, `{kind}`"
     value = start[kind]

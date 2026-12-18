@@ -159,7 +159,7 @@ Give the final speed either in knots or as a Mach number.
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `speed_end_kt` | one of the two | kt | Speed at the end of the phase |
-| `speed_end_mach` | one of the two | – | Mach number at the end of the phase. Converted with the speed of sound of the International Standard Atmosphere at the altitude of the last `climb` or `waypoint`, so one of those must come first. Used if both keys are given. |
+| `speed_end_mach` | one of the two | – | Mach number at the end of the phase. Converted with the speed of sound of the International Standard Atmosphere at the altitude of the last `climb` or `waypoint`, or of an airborne start, so one of those must come first. Used if both keys are given. |
 | `duration_s` | yes | s | Duration |
 
 ## Errors
