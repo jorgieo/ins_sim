@@ -110,7 +110,9 @@ motion, rather than one that passes exactly through every point:
   takes effect at the end of its turn, so a large change there is abrupt.
 - **Transitions are smoothed.** The velocity is smoothed over about two
   seconds, so the bank and pitch change over a few seconds at every phase
-  boundary, as in a real aircraft.
+  boundary, as in a real aircraft. A mission that starts in the air flies
+  about 8 seconds level, at the start's heading and speed, before its first
+  phase, so that it starts exactly as its `start` says.
 - **Corners are rounded.** The smoothing makes the track cut each corner
   slightly, by a few metres where a turn starts. Where a climb or descent
   ends, the track levels off early, at about the vertical speed times

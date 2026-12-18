@@ -865,8 +865,6 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             phase `type`, or a `speed_end_mach` speed_ramp phase before any
             `climb` or `waypoint` phase has set the altitude. See
             `ins_sim.config.checks.read_mission`.
-        NotImplementedError: If the mission starts in the air: such a
-            mission can be read but not yet flown.
 
     Examples:
         The packaged mission at coarse 5 s steps (each phase is sampled on
@@ -892,14 +890,13 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     # the runway at the departure point (only the first phase is a ground
     # roll), each phase has its keys, and a Mach speed follows an altitude.
 
-    # read_mission returns format 2, converting a format 1 file.
-    if "airborne" in cfg["start"]:
-        raise NotImplementedError("a mission with an airborne start can be read "
-                                  "but not yet flown")
-    dep          = cfg["start"]["on_ground"]
+    # read_mission returns format 2, converting a format 1 file. The flat
+    # NED frame of the phases has its origin at the start.
+    airborne     = "airborne" in cfg["start"]
+    dep          = cfg["start"]["airborne" if airborne else "on_ground"]
     lat0_deg     = float(dep["lat_deg"])
     lon0_deg     = float(dep["lon_deg"])
-    alt0_msl     = float(dep["elevation_ft"]) * FT
+    alt0_msl     = float(dep["alt_ft" if airborne else "elevation_ft"]) * FT
     hdg0_deg     = float(dep["heading_deg"])
     nav_bank_deg = float(cfg["defaults"]["bank_angle_deg"])
 
@@ -912,22 +909,39 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         T_isa = 288.15 - 0.0065 * alt_m_msl
         return mach * 340.294 * np.sqrt(T_isa / 288.15)
 
-    ALT_CRUISE     = None
+    # An airborne start's altitude fixes the speed of sound for a Mach
+    # speed_ramp before any climb or waypoint.
+    ALT_CRUISE     = alt0_msl if airborne else None
     ALT_NED_CRUISE = None
     v_sprint       = None
     R_turn_global  = None
 
+    # An on-ground start is at rest until its ground roll; an airborne one
+    # flies on at its heading and speed.
     state = {
-        "hdg_deg":  None,
-        "speed":    0.0,
+        "hdg_deg":  hdg0_deg if airborne else None,
+        "speed":    float(dep["speed_kt"]) * KT if airborne else 0.0,
         "alt_ned":  0.0,
-        "pos_last": None,
+        "pos_last": np.zeros(3) if airborne else None,
     }
     # Where the truth is, (L_b, lambda_b, h_b), at the end of the phases
     # built so far: legs are aimed from here, not from the flat NED offset.
     geo = (np.radians(lat0_deg), np.radians(lon0_deg), alt0_msl)
 
     segments = []
+    _att_sigma = max(1, int(2.0 / tau_i))   # velocity smoothing, below [samples]
+
+    if airborne:
+        # Steady, level flight at the start's heading and speed for as long
+        # as the smoothing reaches (4 sigma, plus the shared sample), so the
+        # first sample is exactly the start rather than a blend with the
+        # first phase.
+        lead_steps = 4 * _att_sigma + 1
+        pos, vel = _straight(state["pos_last"], hdg0_deg,
+                             state["speed"] * lead_steps * tau_i, state["speed"], tau_i)
+        segments.append((pos, vel))
+        state["pos_last"] = pos[-1]
+        geo = _advance_geodetic(geo, vel, tau_i)
 
     for phase in phases:
         ptype = phase["type"]
@@ -1067,7 +1081,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     # Smooth velocity to eliminate C1 kinks at phase boundaries.
     # Sigma ~2 s → roll/pitch transitions over 4–6 s, matching transport-category dynamics.
     # --8<-- [start:velocity_smoothing]
-    _att_sigma = max(1, int(2.0 / tau_i))
+    # _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples
     all_vel = gaussian_filter1d(all_vel, sigma=_att_sigma, axis=0)
     # --8<-- [end:velocity_smoothing]
 

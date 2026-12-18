@@ -167,6 +167,7 @@ def test_gamma_is_the_mean_rotation_over_the_interval():
 
 
 FT = 0.3048
+KT = 0.514444
 
 
 def _mission(tmp_path, phases):
@@ -429,6 +430,53 @@ def test_a_mission_starts_on_its_runway_heading(path):
     heading = yaml.safe_load(path.read_text(encoding="utf-8"))["start"]["on_ground"]["heading_deg"]
     assert np.degrees(truth.euler_nb[0, 2]) % 360.0 == pytest.approx(heading % 360.0, abs=1e-6)
     assert abs(truth.euler_nb[0, 0]) < 1e-9
+
+
+AIRBORNE_START = """format: 2
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 5000.0, heading_deg: 90.0, speed_kt: 250.0}
+simulation_time: {dt_s: 0.1}
+phases:
+"""
+FIRST_PHASES = {
+    "turn": "  - {type: waypoint, lat_deg: 18.8, lon_deg: -66.9, alt_ft: 6000.0}\n",
+    "climb": "  - {type: climb, pitch_deg: 5.0, speed_kt: 250.0, to_altitude_ft: 8000.0}\n",
+    "mach": "  - {type: speed_ramp, duration_s: 30, speed_end_mach: 0.5}\n"
+            "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.6, alt_ft: 5000.0}\n",
+}
+
+
+@pytest.mark.parametrize("dt", [0.1, 1.0])
+@pytest.mark.parametrize("first", FIRST_PHASES)
+def test_an_airborne_mission_starts_where_and_as_it_says(tmp_path, first, dt):
+    # Steady flight before the first phase keeps the smoothing of a turn or
+    # climb from reaching back to the first sample.
+    mission = tmp_path / "airborne.yaml"
+    mission.write_text(AIRBORNE_START + FIRST_PHASES[first], encoding="utf-8")
+    truth = build_trajectory(str(mission), tau_i=dt).truth
+    assert np.degrees(truth.L_b[0]) == pytest.approx(18.5, abs=1e-12)
+    assert np.degrees(truth.lambda_b[0]) == pytest.approx(-67.0, abs=1e-12)
+    assert truth.h_b[0] == pytest.approx(5000.0 * FT, abs=1e-9)
+    np.testing.assert_allclose(truth.v_eb_n[0], [0.0, 250.0 * KT, 0.0], atol=1e-9)
+    np.testing.assert_allclose(np.degrees(truth.euler_nb[0]), [0.0, 0.0, 90.0], atol=1e-9)
+
+
+def test_an_airborne_start_sets_the_speed_of_sound_for_a_mach_ramp(tmp_path):
+    mission = tmp_path / "airborne.yaml"
+    mission.write_text(AIRBORNE_START + FIRST_PHASES["mach"], encoding="utf-8")
+    truth = build_trajectory(str(mission), tau_i=0.1).truth
+    a_5000_ft = 340.294 * np.sqrt((288.15 - 0.0065 * 5000.0 * FT) / 288.15)
+    # The last leg scales its speed by under 0.1% to end on its waypoint.
+    assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(0.5 * a_5000_ft, rel=1e-3)
+
+
+def test_an_airborne_mission_passes_the_zero_noise_round_trip(tmp_path):
+    from tools.validation_scenarios import navigate
+    mission = tmp_path / "airborne.yaml"
+    mission.write_text(AIRBORNE_START + FIRST_PHASES["turn"], encoding="utf-8")
+    truth = build_trajectory(str(mission), tau_i=1.0).truth
+    run = navigate(truth)
+    assert np.linalg.norm(run.nav.r_lb_l - truth.r_lb_l, axis=1).max() < 1e-6
 
 
 @pytest.mark.parametrize("back_lat", [18.0, 17.973, 18.027])

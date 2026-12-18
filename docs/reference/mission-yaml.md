@@ -38,8 +38,10 @@ a `ground_roll`.
 | `heading_deg` | yes | ° | Runway heading, flown by the ground roll and the takeoff |
 
 **`airborne`**: the mission starts in flight, and no phase can be a
-`ground_roll` or `takeoff`. A mission that starts in the air can be read
-and checked, but not yet flown.
+`ground_roll` or `takeoff`. The flight begins with about 8 seconds of
+steady, level flight at the start's heading and speed before the first
+phase, so the first sample is exactly the start: the smoothing of a first
+turn or climb would otherwise reach back to it.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |

@@ -335,11 +335,6 @@ def test_format_2_flies_the_same_truth_as_format_1(tmp_path):
         np.testing.assert_array_equal(getattr(two, name), getattr(one, name))
 
 
-def test_an_airborne_start_is_not_flown_yet(tmp_path):
-    with pytest.raises(NotImplementedError, match="airborne start"):
-        build_trajectory(str(_write(tmp_path, AIRBORNE)))
-
-
 def test_the_time_step_is_required_only_without_one_of_its_own(tmp_path):
     text = re.sub(r"\n\s+dt_s:.*", "", MISSION, count=1)
     path = _write(tmp_path, text)
