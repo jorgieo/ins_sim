@@ -57,6 +57,8 @@ START_KEYS = {
     "on_ground": ("lat_deg", "lon_deg", "elevation_ft", "heading_deg"),
     "airborne": ("lat_deg", "lon_deg", "alt_ft", "heading_deg", "speed_kt"),
 }
+#: The format 2 `defaults` and their values when a file leaves them out [deg].
+DEFAULTS = {"bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0}
 #: Phases that take their heading from the format 2 start, not a key of their own.
 _HEADING_FROM_START = ("ground_roll", "takeoff")
 
@@ -180,7 +182,7 @@ class _Checker:
         return value
 
     def number(self, m: _Map, key: str, where: str, required: bool = True,
-               known=(), minimum=None, above=None, nonzero=False, whole=False):
+               known=(), minimum=None, above=None, below=None, nonzero=False, whole=False):
         """Checks one numeric value of a mapping."""
         if key not in m:
             if required:
@@ -196,6 +198,8 @@ class _Checker:
             self.fail(line, f"{where}: `{key}` must be a whole number, not {value!r}")
         if above is not None and value <= above:
             self.fail(line, f"{where}: `{key}` must be above {above}, not {value!r}")
+        if below is not None and value >= below:
+            self.fail(line, f"{where}: `{key}` must be below {below}, not {value!r}")
         if minimum is not None and value < minimum:
             self.fail(line, f"{where}: `{key}` must be {minimum} or more, not {value!r}")
         if nonzero and value == 0:
@@ -223,7 +227,11 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
             ``simulation_time.dt_s`` is required.
 
     Returns:
-        dict: The parsed mission.
+        dict: The parsed mission, in format 2. A format 1 file is converted:
+            its `departure` becomes an on-ground `start` with the ground
+            roll's heading, and `nav_bank_angle_deg` becomes
+            `defaults.bank_angle_deg`. `defaults` holds every default, given
+            or not.
 
     Raises:
         ConfigError: If the file can't be read or breaks a rule of the
@@ -244,6 +252,9 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         if "start" in data:
             check.fail(data.key_lines["start"], "`start:` needs `format: 2`; a format 1 "
                                                 "mission starts at `departure:`")
+        if "defaults" in data:
+            check.fail(data.key_lines["defaults"], "`defaults:` needs `format: 2`; a format 1 "
+                                                   "mission sets its bank angle in `departure:`")
         dep = check.section(data, "departure")
         for key in ("lat_deg", "lon_deg", "alt_ft"):
             check.number(dep, key, "`departure`", known=("nav_bank_angle_deg",))
@@ -251,6 +262,10 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         start_kind = "on_ground"
     else:
         start_kind = _check_start(check, data)
+        defaults = check.section(data, "defaults", required=False) or {}
+        for key in DEFAULTS:
+            check.number(defaults, key, "`defaults`", required=False, known=DEFAULTS,
+                         above=0, below=90)
 
     sim = check.section(data, "simulation_time")
     if need_dt:                          # otherwise dt_s is never read
@@ -286,7 +301,7 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
                                   "have a 'ground_roll'; start it `on_ground` instead")
         if i > 1 and ptype == "ground_roll":
             check.fail(type_line, f"{where}: only the first phase can be a 'ground_roll'")
-        if fmt == 2 and ptype == "takeoff" and (i == 1 or phases[i - 2].get("type") != "ground_roll"):
+        if ptype == "takeoff" and (i == 1 or phases[i - 2].get("type") != "ground_roll"):
             check.fail(type_line, f"{where}: a 'takeoff' must come straight after a "
                                   "'ground_roll'")
 
@@ -321,8 +336,32 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
             else:
                 check.fail(phase.line, f"{where} has neither `speed_end_kt` nor "
                                        f"`speed_end_mach`{check._hint(phase, 'speed_end_kt', known)}")
+        if fmt == 1 and ptype == "takeoff" and phase["heading_deg"] != phases[0]["heading_deg"]:
+            check.fail(phase.key_lines["heading_deg"],
+                       f"{where}: `heading_deg` {phase['heading_deg']!r} differs from the "
+                       f"ground roll's {phases[0]['heading_deg']!r}; a takeoff holds the "
+                       "runway heading, so give both the same")
         altitude_set = altitude_set or ptype in ("climb", "waypoint")
+
+    if fmt == 1:
+        _convert_format_1(data)
+    data["defaults"] = {**DEFAULTS, **(data.get("defaults") or {})}
     return data
+
+
+def _convert_format_1(data: _Map) -> None:
+    """Turns a checked format 1 mission into format 2, in place."""
+    dep = data.pop("departure")
+    phases = data["phases"]
+    data["format"] = 2
+    data["start"] = {"on_ground": {
+        "lat_deg": dep["lat_deg"], "lon_deg": dep["lon_deg"],
+        "elevation_ft": dep["alt_ft"], "heading_deg": phases[0]["heading_deg"]}}
+    if "nav_bank_angle_deg" in dep:
+        data["defaults"] = {"bank_angle_deg": dep["nav_bank_angle_deg"]}
+    for phase in phases:
+        if phase["type"] in _HEADING_FROM_START:
+            del phase["heading_deg"]
 
 
 def _check_start(check: _Checker, data: _Map) -> str:

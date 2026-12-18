@@ -51,7 +51,7 @@ from the start point, in that point's North, East and Down axes:
 | `ground_roll` | Constant acceleration along the runway heading, up to the rotation speed |
 | `takeoff` | Pitch and speed ramp up together over a set time |
 | `climb` | Constant speed and flight-path angle, up to a target altitude |
-| `waypoint` | A coordinated turn at the departure's `nav_bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a loiter of whole circles at a set bank angle |
+| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a loiter of whole circles at a set bank angle |
 | `speed_ramp` | A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude |
 
 A turn at speed \(v\) and bank angle \(\phi\) has radius

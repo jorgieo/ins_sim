@@ -20,6 +20,15 @@ version may change the API.
   `ground_roll`, a takeoff must come straight after the ground roll, and
   an airborne start has neither. Airborne starts are read and checked but
   not yet flown. ([#140])
+- **Mission `defaults`, and format 1 files read as format 2.** A format 2
+  file can set `bank_angle_deg`, `max_climb_angle_deg` and
+  `max_descent_angle_deg` under `defaults` (25°, 15° and 6° when left
+  out; the climb and descent limits are not used yet). A format 1 file
+  still loads: `read_mission` returns it converted to format 2, with its
+  `departure` as an on-ground `start` on the ground roll's heading and
+  its `nav_bank_angle_deg` as the default bank angle. The packaged
+  mission and the docs' example are now format 2. A format 1 takeoff must
+  come straight after the ground roll, on the same heading. ([#141])
 
 ### Fixed
 
@@ -212,6 +221,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#137]: https://github.com/jorgieo/ins_sim/issues/137
 [#139]: https://github.com/jorgieo/ins_sim/issues/139
 [#140]: https://github.com/jorgieo/ins_sim/issues/140
+[#141]: https://github.com/jorgieo/ins_sim/issues/141
 
 ## [0.4.0] - 2026-11-23
 

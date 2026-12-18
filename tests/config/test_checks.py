@@ -14,22 +14,12 @@ from ins_sim.trajectory.kinematics import build_trajectory
 MISSION = Path(default_trajectory_path()).read_text(encoding="utf-8")
 IMU = Path(default_imu_spec_path()).read_text(encoding="utf-8")
 
-# The packaged mission in format 2: a `start` in place of `departure`, and
-# no heading on the ground roll and takeoff, which take the start's.
-_DEPARTURE = re.search(r"^departure:\n(?:[ \t]+.*\n)+", MISSION, re.M).group(0)
-_HEADING = re.search(r"type:\s+ground_roll\s+heading_deg:\s+([\d.]+)", MISSION).group(1)
-_LAT, _LON, _ELEVATION = (re.search(key + r":\s+(\S+)", _DEPARTURE).group(1)
-                          for key in ("lat_deg", "lon_deg", "alt_ft"))
-_START = (
-    "format: 2\n"
-    "start:\n"
-    "  on_ground:\n"
-    f"    lat_deg: {_LAT}\n"
-    f"    lon_deg: {_LON}\n"
-    f"    elevation_ft: {_ELEVATION}\n"
-    f"    heading_deg: {_HEADING}\n"
-)
-MISSION_2 = re.sub(r"^[ \t]+heading_deg:.*\n", "", MISSION, flags=re.M).replace(_DEPARTURE, _START)
+# The packaged mission is format 2. Its format 1 twin, kept as a fixture,
+# has `departure` in place of `start` and a heading on the ground roll and
+# takeoff.
+MISSION_2 = MISSION
+MISSION_1 = (Path(__file__).parents[1] / "fixtures" / "bqn_departure_format1.yaml").read_text(
+    encoding="utf-8")
 
 
 def _write(tmp_path, text, name="bqn_copy.yaml"):
@@ -61,9 +51,9 @@ def test_a_mission_without_phases_says_so(tmp_path):
 
 
 def test_a_syntax_error_gives_its_line(tmp_path):
-    text = MISSION.replace("departure:", "departure: : x", 1)
+    text = MISSION.replace("simulation_time:", "simulation_time: : x", 1)
     error = _error(read_mission, tmp_path, text)
-    assert error.line == _line_of(text, r"^departure:")
+    assert error.line == _line_of(text, r"^simulation_time:")
     assert str(error).startswith(f"bqn_copy.yaml, line {error.line}: YAML syntax error:")
 
 
@@ -112,20 +102,65 @@ def test_format_description_and_labels_are_read(tmp_path):
     assert [p.get("label") for p in data["phases"]][:3] == [None, None, "Up to cruise"]
 
 
-def test_a_file_without_format_is_format_1(tmp_path):
-    assert "format" not in MISSION
-    assert read_mission(_write(tmp_path, MISSION)).get("format", 1) == 1
+@pytest.mark.parametrize("marked", [False, True])
+def test_a_format_1_file_reads_the_same_as_its_format_2_twin(tmp_path, marked):
+    # Without `format`, a file is format 1; read_mission returns format 2.
+    assert "format" not in MISSION_1
+    text = re.sub(r"^name:", "format: 1\nname:", MISSION_1, count=1, flags=re.M) if marked else MISSION_1
+    one = read_mission(_write(tmp_path, text, "one.yaml"))
+    two = read_mission(_write(tmp_path, MISSION_2, "two.yaml"))
+    assert one == two
+    assert one["format"] == 2 and "departure" not in one
 
 
-def test_format_1_and_2_are_read(tmp_path):
-    text = re.sub(r"^name:", "format: 1\nname:", MISSION, count=1, flags=re.M)
-    assert read_mission(_write(tmp_path, text))["format"] == 1
-    assert read_mission(_write(tmp_path, MISSION_2))["format"] == 2
+def test_defaults_are_read_and_filled_in(tmp_path):
+    text = MISSION_2.replace("  bank_angle_deg: 25.0", "  bank_angle_deg: 30\n  max_climb_angle_deg: 12", 1)
+    assert read_mission(_write(tmp_path, text))["defaults"] == {
+        "bank_angle_deg": 30, "max_climb_angle_deg": 12, "max_descent_angle_deg": 6.0}
+    text = re.sub(r"^defaults:\n(?:[ \t]+.*\n)+", "", MISSION_2, flags=re.M)
+    assert "defaults" not in text
+    assert read_mission(_write(tmp_path, text))["defaults"] == {
+        "bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0}
+
+
+def test_format_1_without_a_bank_angle_gets_the_default(tmp_path):
+    text = re.sub(r"^[ \t]+nav_bank_angle_deg:.*\n", "", MISSION_1, flags=re.M)
+    assert read_mission(_write(tmp_path, text))["defaults"]["bank_angle_deg"] == 25.0
+
+
+@pytest.mark.parametrize("value, reason", [
+    ("0", "`defaults`: `bank_angle_deg` must be above 0, not 0"),
+    ("90", "`defaults`: `bank_angle_deg` must be below 90, not 90"),
+    ("steep", "`defaults`: `bank_angle_deg` must be a number, not 'steep'"),
+])
+def test_a_bad_default_gives_its_line(tmp_path, value, reason):
+    text = MISSION_2.replace("  bank_angle_deg: 25.0", f"  bank_angle_deg: {value}", 1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"^  bank_angle_deg:")
+    assert error.reason == reason
+
+
+@pytest.mark.parametrize("edit, at, reason", [
+    (lambda t: t.replace("simulation_time:", "defaults: {bank_angle_deg: 30}\nsimulation_time:", 1),
+     r"^defaults:", "`defaults:` needs `format: 2`; a format 1 mission sets its bank angle "
+                    "in `departure:`"),
+    (lambda t: re.sub(r"(type:\s+takeoff\s+heading_deg:\s+)82\.0", r"\g<1>90.0", t, count=1),
+     r"heading_deg: 90.0", "phase 2 (takeoff): `heading_deg` 90.0 differs from the ground "
+                           "roll's 82.0; a takeoff holds the runway heading"),
+    (lambda t: re.sub(r"(  - type:\s+takeoff)", r"  - {type: speed_ramp, duration_s: 5, "
+                                                  r"speed_end_kt: 160}\n\n\1", t, count=1),
+     r"type:\s+takeoff", "phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'"),
+])
+def test_format_1_rules_for_converting(tmp_path, edit, at, reason):
+    text = edit(MISSION_1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason)
 
 
 @pytest.mark.parametrize("value", ["3", "0", "two", "true", "1.5", "1.0", "2.0"])
 def test_an_unknown_format_gives_its_line(tmp_path, value):
-    text = re.sub(r"^name:", f"format: {value}\nname:", MISSION, count=1, flags=re.M)
+    text = re.sub(r"^name:", f"format: {value}\nname:", MISSION_1, count=1, flags=re.M)
     error = _error(read_mission, tmp_path, text)
     assert error.line == _line_of(text, r"^format:")
     assert error.reason.startswith("`format` must be 1 or 2, not ")
@@ -229,7 +264,7 @@ def test_format_2_start_rules(tmp_path, edit, at, reason):
 
 
 def test_format_1_has_no_start(tmp_path):
-    text = MISSION.replace("simulation_time:", "start: {}\nsimulation_time:", 1)
+    text = MISSION_1.replace("simulation_time:", "start: {}\nsimulation_time:", 1)
     error = _error(read_mission, tmp_path, text)
     assert error.line == _line_of(text, r"^start:")
     assert error.reason == "`start:` needs `format: 2`; a format 1 mission starts at `departure:`"
@@ -257,7 +292,7 @@ def test_airborne_start_rules(tmp_path, edit, at, reason):
 
 
 def test_format_2_flies_the_same_truth_as_format_1(tmp_path):
-    one = build_trajectory(str(_write(tmp_path, MISSION, "one.yaml")), tau_i=1.0).truth
+    one = build_trajectory(str(_write(tmp_path, MISSION_1, "one.yaml")), tau_i=1.0).truth
     two = build_trajectory(str(_write(tmp_path, MISSION_2, "two.yaml")), tau_i=1.0).truth
     for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
         np.testing.assert_array_equal(getattr(two, name), getattr(one, name))
@@ -322,7 +357,7 @@ def test_a_type_that_is_not_text_is_unknown(tmp_path, value):
 
 
 def test_an_unhashable_key_is_a_yaml_error_with_its_line(tmp_path):
-    text = MISSION.replace("departure:", "? [a, b]\n: 1\ndeparture:", 1)
+    text = MISSION.replace("simulation_time:", "? [a, b]\n: 1\nsimulation_time:", 1)
     error = _error(read_mission, tmp_path, text)
     assert error.reason == "YAML syntax error: found unhashable key"
     assert error.line == _line_of(text, r"^\? \[a, b\]")

@@ -892,21 +892,16 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     # the runway at the departure point (only the first phase is a ground
     # roll), each phase has its keys, and a Mach speed follows an altitude.
 
-    if cfg.get("format", 1) == 1:
-        dep          = cfg["departure"]
-        alt0_msl     = float(dep["alt_ft"]) * FT
-        nav_bank_deg = float(dep.get("nav_bank_angle_deg", 25.0))
-        hdg0_deg     = None                 # each ground roll and takeoff gives its own
-    else:
-        if "airborne" in cfg["start"]:
-            raise NotImplementedError("a mission with an airborne start can be read "
-                                      "but not yet flown")
-        dep          = cfg["start"]["on_ground"]
-        alt0_msl     = float(dep["elevation_ft"]) * FT
-        nav_bank_deg = 25.0
-        hdg0_deg     = float(dep["heading_deg"])
+    # read_mission returns format 2, converting a format 1 file.
+    if "airborne" in cfg["start"]:
+        raise NotImplementedError("a mission with an airborne start can be read "
+                                  "but not yet flown")
+    dep          = cfg["start"]["on_ground"]
     lat0_deg     = float(dep["lat_deg"])
     lon0_deg     = float(dep["lon_deg"])
+    alt0_msl     = float(dep["elevation_ft"]) * FT
+    hdg0_deg     = float(dep["heading_deg"])
+    nav_bank_deg = float(cfg["defaults"]["bank_angle_deg"])
 
     if tau_i is None:
         tau_i = float(sim["dt_s"])
@@ -939,14 +934,14 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
-            hdg_deg = float(phase.get("heading_deg", hdg0_deg))
+            hdg_deg = hdg0_deg
             pos, vel = _ground_roll(hdg_deg, v_final, float(phase["run_length_m"]), tau_i)
             state["hdg_deg"] = hdg_deg
             state["speed"]   = v_final
 
         elif ptype == "takeoff":
             v_end_val = float(phase["speed_kt"]) * KT
-            hdg_deg = float(phase.get("heading_deg", state["hdg_deg"]))
+            hdg_deg = state["hdg_deg"]         # the takeoff holds the runway heading
             pos, vel = _takeoff(
                 state["pos_last"], hdg_deg, state["speed"],
                 float(phase["pitch_deg"]), v_end_val,

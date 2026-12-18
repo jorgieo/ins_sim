@@ -29,12 +29,18 @@ of phase:
 --8<-- "docs/examples/missions/training_flight.yaml"
 ```
 
-The file has four parts:
+The file has these parts:
 
 - **`name`** is for your reference; the app lists missions by file name.
-- **`departure`** is the starting point, on the runway, and the bank angle
-  for the turns onto each leg. The runway elevation is in feet above mean
-  sea level.
+- **`format: 2`** says which version of the mission format the file
+  follows. Files written before 0.6.0, without it, still load; the
+  [reference](../reference/mission-yaml.md#format-1) explains the
+  differences.
+- **`start`** is the starting point: here `on_ground`, on the runway, with
+  its elevation in feet above mean sea level and the runway heading that
+  the ground roll and takeoff fly.
+- **`defaults`** holds settings that several phases share, here the bank
+  angle for the turns onto each leg.
 - **`simulation_time`** holds a time step that only a Python script uses,
   and only when it gives no time step of its own. The app and the command
   line always use their own setting.
@@ -45,8 +51,8 @@ The file has four parts:
 
 | Phase | What the aircraft does |
 | ----- | ---------------------- |
-| `ground_roll` | Accelerates from rest along the runway heading, reaching `speed_final_kt` after `run_length_m` metres. Every mission starts with one, and only one. |
-| `takeoff` | Pitches up from level to `pitch_deg` over `duration_s` seconds, on `heading_deg`, while the speed changes to `speed_kt`. Give it the runway heading. |
+| `ground_roll` | Accelerates from rest along the runway heading, reaching `speed_final_kt` after `run_length_m` metres. A mission that starts on the ground starts with one, and only one. |
+| `takeoff` | Pitches up from level to `pitch_deg` over `duration_s` seconds, on the runway heading, while the speed changes to `speed_kt`. It comes straight after the `ground_roll`. |
 | `climb` | Climbs straight ahead at `speed_kt`, at a flight-path angle of `pitch_deg`, to `to_altitude_ft`. If the target is lower, it descends at that angle instead. |
 | `waypoint` | Turns toward the fix at `lat_deg`, `lon_deg`, then flies straight to it, climbing or descending steadily to `alt_ft` on the way. `speed_kt` sets the leg's speed; without it the aircraft keeps its current speed. An optional `loiter` block then flies `n_turns` full circles at `bank_angle_deg`, to the `right` (the default) or `left`. |
 | `speed_ramp` | Changes speed steadily, over `duration_s` seconds, to `speed_end_kt` or to the Mach number `speed_end_mach`, keeping heading and altitude. |
@@ -84,8 +90,8 @@ the end of the descent.
 The simulator turns the plan into a smooth flight that obeys the laws of
 motion, rather than one that passes exactly through every point:
 
-- **Turns.** The aircraft turns onto each leg at the departure's
-  `nav_bank_angle_deg`, in a coordinated turn: the bank angle follows from
+- **Turns.** The aircraft turns onto each leg at
+  `defaults.bank_angle_deg`, in a coordinated turn: the bank angle follows from
   the speed and the turn rate, and there is no sideslip.
 - **Legs end on their waypoints.** After the turn onto a leg, the
   aircraft flies a constant heading from where the turn ended to the
@@ -111,7 +117,7 @@ motion, rather than one that passes exactly through every point:
   0.8 s: 20 ft for a 3° descent at 280 kt.
 - **What is not modelled.** There is no wind, no angle of attack (the
   pitch equals the flight-path angle) and no sideslip. Heights are
-  measured from the WGS-84 ellipsoid, and the departure elevation is used
+  measured from the WGS-84 ellipsoid, and the start's elevation is used
   as such, since ins_sim has no geoid model.
 
 The [Truth trajectory & ideal IMU](../theory/truth-kinematics.md) page
@@ -136,6 +142,8 @@ script or `main.py` raises the same message as a `ConfigError`, a kind of
 | `the first phase must be a 'ground_roll'...` | The first phase is something else, or the phases are out of order. |
 | `phase 5 (ground_roll): only the first phase can be a 'ground_roll'` | A second `ground_roll`: there is only one take-off run. |
 | `phase 3 has an unknown type 'clmb'...` | A misspelt phase type. |
+| `phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'` | Another phase between the ground roll and the takeoff. |
+| ``phase 1 (ground_roll): format 2 takes the heading from `start`...`` | A `heading_deg` left on the ground roll or takeoff after updating a format 1 file: the runway heading belongs in `start`. |
 | `phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...` | A Mach `speed_ramp` before any phase has set the altitude. |
 | ``phase 3 (climb): `pitch_deg` must not be 0`` | A climb needs a flight-path angle. |
 | `YAML syntax error: ...` | The file isn't valid YAML at that line: often a tab, or a missing colon or dash. |

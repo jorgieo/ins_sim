@@ -179,11 +179,9 @@ def _mission(tmp_path, phases):
     return str(path)
 
 
-ROLL_AND_TAKEOFF = [
-    {"type": "ground_roll", "heading_deg": 90.0, "run_length_m": 200.0,
-     "speed_final_kt": 100.0},
-    {"type": "takeoff", "heading_deg": 90.0, "pitch_deg": 5.0,
-     "speed_kt": 120.0, "duration_s": 5.0},
+ROLL_AND_TAKEOFF = [          # on the fixture's runway, heading 90°
+    {"type": "ground_roll", "run_length_m": 200.0, "speed_final_kt": 100.0},
+    {"type": "takeoff", "pitch_deg": 5.0, "speed_kt": 120.0, "duration_s": 5.0},
     {"type": "climb", "pitch_deg": 8.0, "speed_kt": 150.0,
      "to_altitude_ft": 3000.0},
 ]
@@ -428,7 +426,7 @@ def test_heading_is_held_at_low_speed():
 @pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS, ids=lambda p: p.name)
 def test_a_mission_starts_on_its_runway_heading(path):
     truth = build_trajectory(str(path)).truth
-    heading = yaml.safe_load(path.read_text(encoding="utf-8"))["phases"][0]["heading_deg"]
+    heading = yaml.safe_load(path.read_text(encoding="utf-8"))["start"]["on_ground"]["heading_deg"]
     assert np.degrees(truth.euler_nb[0, 2]) % 360.0 == pytest.approx(heading % 360.0, abs=1e-6)
     assert abs(truth.euler_nb[0, 0]) < 1e-9
 
