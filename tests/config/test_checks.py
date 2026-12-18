@@ -128,6 +128,43 @@ def test_format_1_without_a_bank_angle_gets_the_default(tmp_path):
     assert read_mission(_write(tmp_path, text))["defaults"]["bank_angle_deg"] == 25.0
 
 
+def test_a_format_1_bank_angle_becomes_the_default(tmp_path):
+    text = re.sub(r"(nav_bank_angle_deg:\s+)25\.0", r"\g<1>30.0", MISSION_1, count=1)
+    assert read_mission(_write(tmp_path, text))["defaults"]["bank_angle_deg"] == 30.0
+
+
+@pytest.mark.parametrize("value, reason", [
+    ("0", "`departure`: `nav_bank_angle_deg` must be above 0, not 0"),
+    ("90", "`departure`: `nav_bank_angle_deg` must be below 90, not 90"),
+    ("-10", "`departure`: `nav_bank_angle_deg` must be above 0, not -10"),
+])
+def test_a_bad_format_1_bank_angle_gives_its_line(tmp_path, value, reason):
+    text = re.sub(r"(nav_bank_angle_deg:\s+)25\.0", rf"\g<1>{value}", MISSION_1, count=1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"nav_bank_angle_deg:")
+    assert error.reason == reason
+
+
+@pytest.mark.parametrize("bank", [25.0, 30.0])
+def test_the_default_bank_angle_is_flown(tmp_path, bank):
+    # A leg at right angles to the runway, and no loiter, which sets its own bank.
+    text = f"""format: 2
+start:
+  on_ground: {{lat_deg: 18.0, lon_deg: -67.0, elevation_ft: 0.0, heading_deg: 90.0}}
+defaults:
+  bank_angle_deg: {bank}
+simulation_time:
+  dt_s: 0.1
+phases:
+  - {{type: ground_roll, run_length_m: 1500.0, speed_final_kt: 150.0}}
+  - {{type: takeoff, pitch_deg: 5.0, speed_kt: 250.0, duration_s: 10.0}}
+  - {{type: climb, pitch_deg: 5.0, speed_kt: 250.0, to_altitude_ft: 5000.0}}
+  - {{type: waypoint, lat_deg: 18.3, lon_deg: -66.7, alt_ft: 5000.0}}
+"""
+    truth = build_trajectory(str(_write(tmp_path, text))).truth
+    assert np.degrees(np.abs(truth.euler_nb[:, 0])).max() == pytest.approx(bank, abs=0.2)
+
+
 @pytest.mark.parametrize("value, reason", [
     ("0", "`defaults`: `bank_angle_deg` must be above 0, not 0"),
     ("90", "`defaults`: `bank_angle_deg` must be below 90, not 90"),

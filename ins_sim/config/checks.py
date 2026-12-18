@@ -258,7 +258,8 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         dep = check.section(data, "departure")
         for key in ("lat_deg", "lon_deg", "alt_ft"):
             check.number(dep, key, "`departure`", known=("nav_bank_angle_deg",))
-        check.number(dep, "nav_bank_angle_deg", "`departure`", required=False)
+        check.number(dep, "nav_bank_angle_deg", "`departure`", required=False,
+                     above=0, below=90)          # as defaults.bank_angle_deg, which it becomes
         start_kind = "on_ground"
     else:
         start_kind = _check_start(check, data)
