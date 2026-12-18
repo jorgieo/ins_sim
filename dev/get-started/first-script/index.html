@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2201,9 +2201,9 @@ pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </s
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Saved first_script.png"</span><span class="p">)</span>
 </code></pre></div>
 <p>It prints:</p>
-<div class="highlight"><pre><span></span><code>Mission: 77.8 min, 4670 samples
+<div class="highlight"><pre><span></span><code>Mission: 77.9 min, 4674 samples
 Gyro bias instability: 0.010 deg/h
-CEP after 1 h: 0.75 nmi
+CEP after 1 h: 0.76 nmi
 Saved first_script.png
 </code></pre></div>
 <p>and saves the plot shown at the end of this page. The rest of the page
@@ -2236,7 +2236,7 @@ and converts every value to SI. The bias instability, entered as
 outputs with them, and runs the strapdown navigator from the true starting
 point, with a drawn alignment error. The result holds every trial's
 estimates: <code>mc.est_L_b</code> is the estimated latitude, an array of shape
-(10, 4670), one row per trial. This step takes about a second.</p>
+(10, 4674), one row per trial. This step takes about a second.</p>
 <p>The <code>seed</code> fixes the random draws, so the run is repeatable. The app uses
 42 as well, which is why this script reproduces its results.</p>
 <h3 id="4-the-position-error">4. The position error<a class="headerlink" href="#4-the-position-error" title="Permanent link">&para;</a></h3>
@@ -2253,7 +2253,7 @@ estimates: <code>mc.est_L_b</code> is the estimated latitude, an array of shape
 latitude, longitude and height differences to metres along North, East and
 Down. The horizontal error is the length of the North and East components,
 and its median across the trials at each moment is the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr>. After one hour
-it is 0.75 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>, the same as in the app's <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> table.</p>
+it is 0.76 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>, the same as in the app's <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> table.</p>
 <h3 id="5-the-plot">5. The plot<a class="headerlink" href="#5-the-plot" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># 5. Every trial's horizontal error, and their median, the CEP.</span>
 <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">))</span>

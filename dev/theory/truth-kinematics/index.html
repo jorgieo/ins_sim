@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2576,27 +2576,67 @@ heading changes by less than <span class="arithmatex">\(10^{-4}\)</span>°, or a
 </div>
 </div>
 <p>Either way, the leg is flown on the rhumb line from where the turn
-actually ended, so it still ends on the waypoint. Two things can leave a
-small step between the heading the turn ended on and the leg's heading:</p>
+actually ended, so it still ends on the waypoint. Only a waypoint within
+about one turn radius, which has no exactly consistent heading, leaves a
+step between the turn's heading and the leg's. The velocity smoothing
+turns that step into a short roll.</p>
+<p><strong>Ending on a whole step.</strong> A phase lasts a whole number of steps, but
+its natural duration rarely is one. Each turn, leg and climb therefore
+rounds its number of steps <span class="arithmatex">\(n\)</span> to the nearest whole number, and scales
+its rate to fit: a leg of length <span class="arithmatex">\(s\)</span> at speed <span class="arithmatex">\(v\)</span> takes
+<span class="arithmatex">\(n = \operatorname{round}(s / v\tau_i)\)</span> steps at speed
+<span class="arithmatex">\(v' = s / n\tau_i\)</span>. A climb or descent scales its
+speed the same way, so that it ends on its altitude. A turn scales its
+rate, so that it ends on its heading, and a loiter so that its last circle closes. The change is at most
+<span class="arithmatex">\(1/(2n)\)</span> of the rate: under 0.1% for a typical leg at 0.1 s.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked="checked" id="__tabbed_8_1" name="__tabbed_8" type="radio" /><input id="__tabbed_8_2" name="__tabbed_8" type="radio" /><div class="tabbed-labels"><label for="__tabbed_8_1">Equation</label><label for="__tabbed_8_2">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="arithmatex">\[
+n = \operatorname{round}\!\left(\frac{s}{v\,\tau_i}\right),
+\qquad
+v' = \frac{s}{n\,\tau_i}
+\]</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">steps</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">dist_m</span> <span class="o">/</span> <span class="p">(</span><span class="n">speed</span> <span class="o">*</span> <span class="n">dt</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">steps</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>                      <span class="c1"># less than half a step to go</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">entry</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">speed</span> <span class="o">=</span> <span class="n">dist_m</span> <span class="o">/</span> <span class="p">(</span><span class="n">steps</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span>       <span class="c1"># end on the fix, on a sample</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Where two phases meet, they share a sample. The truth's position step from
+that sample uses the sample's velocity (step 3), so the shared sample takes
+the velocity of the phase that follows. Otherwise the step after a climb
+would climb once more, and every altitude after it would be one step's
+climb too high.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:1"><input checked="checked" id="__tabbed_9_1" name="__tabbed_9" type="radio" /><div class="tabbed-labels"><label for="__tabbed_9_1">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">pos</span><span class="p">,</span> <span class="n">vel</span> <span class="o">=</span> <span class="p">[</span><span class="n">segments</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]],</span> <span class="p">[</span><span class="n">segments</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()]</span>
+<span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">vel</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">pos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+    <span class="n">vel</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>What is left.</strong> The velocity smoothing rounds every corner:</p>
 <ul>
-<li>the turn ends on a whole sample, up to one step's worth of turning short
-  (about 0.2° at 0.1 s);</li>
-<li>a waypoint inside about one turn radius has no exactly consistent
-  heading.</li>
+<li>where a turn starts, the track cuts inside it by a few metres;</li>
+<li>where a climb or descent ends, the track levels off early, about
+  <span class="arithmatex">\(|\Delta v_D|\,\sigma/\sqrt{2\pi} \approx 0.8\,|\Delta v_D|\)</span> s high or
+  low, for a step <span class="arithmatex">\(\Delta v_D\)</span> in vertical speed.</li>
 </ul>
-<p>The velocity smoothing turns that step into a short roll.</p>
-<p><strong>What is left.</strong> Two effects keep the truth from passing exactly over the
-waypoint:</p>
-<ul>
-<li><strong>The leg ends on a whole sample</strong>, so it can stop up to one step's
-  distance short of the waypoint, or overshoot it by as much.</li>
-<li><strong>The velocity smoothing rounds each corner.</strong> At the end of a leg the
-  next turn starts, and the smoothing pulls the track a few metres inside
-  that corner.</li>
-</ul>
-<p>On the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 0.1 s, the truth passes within
-8 m of every waypoint. The rhumb-line formulas match GeographicLib's
-rhumb-line solution to under a millimetre.</p>
+<p>On the packaged mission, at 0.1 s or 1 s, the truth passes within 6 m
+of every waypoint, at its altitude to within a millimetre. The
+rhumb-line formulas match GeographicLib's rhumb-line solution to under a
+millimetre.</p>
 <h3 id="integrating-imu">Integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr><a class="headerlink" href="#integrating-imu" title="Permanent link">&para;</a></h3>
 <p>The default outputs describe a vehicle that moves in jumps, one step at a
 time. To test how well the navigator integrates continuous motion, ins_sim
@@ -2612,7 +2652,7 @@ sample, and the outputs are the averages of <span class="arithmatex">\(\wvec{ib}
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> reports.</p>
 <p><strong>1. Position</strong>, by the trapezoidal rule, since the velocity changes
 linearly between fine samples:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked="checked" id="__tabbed_8_1" name="__tabbed_8" type="radio" /><input id="__tabbed_8_2" name="__tabbed_8" type="radio" /><div class="tabbed-labels"><label for="__tabbed_8_1">Equation</label><label for="__tabbed_8_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Equation</label><label for="__tabbed_10_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2647,7 +2687,7 @@ the way through it. Averaging that over the step gives the matrix
 <span class="arithmatex">\(\boldsymbol{\Gamma}(-\boldsymbol{\phi}_j)\Cmat{n}{b}(j)\)</span>, with
 <span class="arithmatex">\(\boldsymbol{\Gamma}(\mathbf{x}) = \Ithree + \frac{1 - \cos x}{x^2}\skew{\mathbf{x}} +
 \frac{x - \sin x}{x^3}\skew{\mathbf{x}}^2\)</span> and <span class="arithmatex">\(x = |\mathbf{x}|\)</span>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="9:2"><input checked="checked" id="__tabbed_9_1" name="__tabbed_9" type="radio" /><input id="__tabbed_9_2" name="__tabbed_9" type="radio" /><div class="tabbed-labels"><label for="__tabbed_9_1">Equation</label><label for="__tabbed_9_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Equation</label><label for="__tabbed_11_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2787,7 +2827,7 @@ that residual.</p>
 <p>This example builds the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 1 s, prints the
 ideal accelerometer output in level flight and in the most steeply banked
 turn, and runs the zero-noise round trip:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Script</label><label for="__tabbed_10_2">Output</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Script</label><label for="__tabbed_12_2">Output</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="sd">"""What a perfect IMU measures along the packaged mission, and the zero-noise round trip."""</span>
@@ -2829,8 +2869,8 @@ turn, and runs the zero-noise round trip:</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>t = 75 min, roll  0.0°: f_ib^b = [ 0.000 -0.008 -9.782] m/s²
-t = 55 min, roll 30.0°: f_ib^b = [ -0.104  -0.007 -11.296] m/s²
-g / cos(roll) = 11.281 m/s²
+t = 55 min, roll 30.0°: f_ib^b = [ -0.104  -0.007 -11.298] m/s²
+g / cos(roll) = 11.282 m/s²
 Round trip reproduces the truth to within a micrometre: True
 </code></pre></div>
 </div>

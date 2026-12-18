@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2211,19 +2211,19 @@ distance, limits, and how close the track passes each waypoint:</p>
 </code></pre></div>
 <p>For the training flight it prints:</p>
 <div class="highlight"><pre><span></span><code>Duration              26.6 min
-Distance flown       111.0 nmi
-Highest altitude      8030 ft
+Distance flown       111.1 nmi
+Highest altitude      8000 ft
 Top speed              280 kt
 Steepest bank         25.0 deg
-Steepest pitch         8.9 deg
-Waypoint 1: passes  0.0 km away at 11.8 min, at  8030 ft (planned 8000 ft)
-Waypoint 2: passes  0.1 km away at 21.1 min, at  3052 ft (planned 3000 ft)
-Waypoint 3: passes  0.1 km away at 26.6 min, at  3040 ft (planned 3000 ft)
+Steepest pitch         8.5 deg
+Waypoint 1: passes  0.0 km away at  9.0 min, at  8000 ft (planned 8000 ft)
+Waypoint 2: passes  0.0 km away at 21.1 min, at  3012 ft (planned 3000 ft)
+Waypoint 3: passes  0.0 km away at 26.6 min, at  3000 ft (planned 3000 ft)
 </code></pre></div>
-<p>The aircraft passes over every waypoint, to within about the distance it
-flies in one time step: 140 m at 280 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> and the script's 1 s step. The
-altitudes are 30–50 ft high for the same reason. At 0.1 s the track passes
-within 10 m of each waypoint and 20 ft of its altitude.</p>
+<p>The aircraft passes within a few metres of every waypoint, at its planned
+altitude. The exception is the second waypoint, which ends a descent: it
+is passed 12 ft high, because the smoothing described below rounds off
+the end of the descent.</p>
 <h2 id="how-the-simulator-flies-a-plan">How the simulator flies a plan<a class="headerlink" href="#how-the-simulator-flies-a-plan" title="Permanent link">&para;</a></h2>
 <p>The simulator turns the plan into a smooth flight that obeys the laws of
 motion, rather than one that passes exactly through every point:</p>
@@ -2235,8 +2235,11 @@ motion, rather than one that passes exactly through every point:</p>
   aircraft flies a constant heading from where the turn ended to the
   waypoint: a rhumb line on the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid. A rhumb line is not the
   shortest route; on long legs it bows away from the great circle, by
-  about 11 km over 1,000 km. The leg ends on a whole time step, so it can
-  stop short of the waypoint or pass it by up to one step's distance.</li>
+  about 11 km over 1,000 km.</li>
+<li><strong>Phases end exactly where they should.</strong> A phase lasts a whole number
+  of time steps, so a leg, climb or turn would rarely end exactly on its
+  waypoint, altitude or heading. Instead, its speed or turn rate is
+  adjusted very slightly, usually by well under 1%, so that it does.</li>
 <li><strong>Climbs and descents on a leg are steady.</strong> A waypoint leg changes
   altitude at a constant angle, set by the leg's length. A short leg with a
   large altitude change therefore makes a steep climb or dive: a 3°
@@ -2246,9 +2249,10 @@ motion, rather than one that passes exactly through every point:</p>
 <li><strong>Transitions are smoothed.</strong> The velocity is smoothed over about two
   seconds, so the bank and pitch change over a few seconds at every phase
   boundary, as in a real aircraft.</li>
-<li><strong>Altitudes are close, not exact.</strong> Each change of phase can leave the
-  altitude off by up to one time step's worth of climb: a few tens of feet
-  at a 1 s time step, a few feet at 0.1 s.</li>
+<li><strong>Corners are rounded.</strong> The smoothing makes the track cut each corner
+  slightly, by a few metres where a turn starts. Where a climb or descent
+  ends, the track levels off early, at about the vertical speed times
+  0.8 s: 20 ft for a 3° descent at 280 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>.</li>
 <li><strong>What is not modelled.</strong> There is no wind, no angle of attack (the
   pitch equals the flight-path angle) and no sideslip. Heights are
   measured from the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid, and the departure elevation is used

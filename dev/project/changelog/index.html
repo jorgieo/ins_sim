@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2391,10 +2391,16 @@ version may change the API.</p>
   the track passed kilometres from the fix: 3.5 to 5.6 km on the packaged
   mission, and it ended 13 km from the last waypoint. A leg is now flown
   from where the turn ends, on the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> rhumb line to the fix, and the
-  packaged mission passes within 10 m of every waypoint at the app's
-  0.1 s time step. Every result on the packaged mission changes: the
-  flight is 2 minutes shorter, and its errors differ accordingly.
-  (<a href="https://github.com/jorgieo/ins_sim/issues/135">#135</a>)</li>
+  packaged mission passes within 6 m of every waypoint. Every result on
+  the packaged mission changes: the flight is 2 minutes shorter, and its
+  errors differ accordingly. (<a href="https://github.com/jorgieo/ins_sim/issues/135">#135</a>, <a href="https://github.com/jorgieo/ins_sim/issues/136">#136</a>)</li>
+<li><strong>Phases end on their waypoint, altitude and heading.</strong> Legs, climbs,
+  turns and loiters lasted a whole number of time steps, so each ended up to one
+  step short or long: up to 260 m off a waypoint at a 1 s step. Their
+  speed or turn rate is now scaled very slightly so that they end exactly,
+  and a loiter's last circle closes.
+  The step after a climb also climbed once more, which left every later
+  altitude one step's climb high, 22 m at a 1 s step. (<a href="https://github.com/jorgieo/ins_sim/issues/136">#136</a>)</li>
 </ul>
 <h2 id="050-2026-12-11"><a href="https://github.com/jorgieo/ins_sim/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-11<a class="headerlink" href="#050-2026-12-11" title="Permanent link">&para;</a></h2>
 <p>Version 0.5.0 makes the app faster and easier to use. A default run

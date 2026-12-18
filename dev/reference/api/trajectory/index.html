@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3087,57 +3087,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 774</span>
-<span class="normal"> 775</span>
-<span class="normal"> 776</span>
-<span class="normal"> 777</span>
-<span class="normal"> 778</span>
-<span class="normal"> 779</span>
-<span class="normal"> 780</span>
-<span class="normal"> 781</span>
-<span class="normal"> 782</span>
-<span class="normal"> 783</span>
-<span class="normal"> 784</span>
-<span class="normal"> 785</span>
-<span class="normal"> 786</span>
-<span class="normal"> 787</span>
-<span class="normal"> 788</span>
-<span class="normal"> 789</span>
-<span class="normal"> 790</span>
-<span class="normal"> 791</span>
-<span class="normal"> 792</span>
-<span class="normal"> 793</span>
-<span class="normal"> 794</span>
-<span class="normal"> 795</span>
-<span class="normal"> 796</span>
-<span class="normal"> 797</span>
-<span class="normal"> 798</span>
-<span class="normal"> 799</span>
-<span class="normal"> 800</span>
-<span class="normal"> 801</span>
-<span class="normal"> 802</span>
-<span class="normal"> 803</span>
-<span class="normal"> 804</span>
-<span class="normal"> 805</span>
-<span class="normal"> 806</span>
-<span class="normal"> 807</span>
-<span class="normal"> 808</span>
-<span class="normal"> 809</span>
-<span class="normal"> 810</span>
-<span class="normal"> 811</span>
-<span class="normal"> 812</span>
-<span class="normal"> 813</span>
-<span class="normal"> 814</span>
-<span class="normal"> 815</span>
-<span class="normal"> 816</span>
-<span class="normal"> 817</span>
-<span class="normal"> 818</span>
-<span class="normal"> 819</span>
-<span class="normal"> 820</span>
-<span class="normal"> 821</span>
-<span class="normal"> 822</span>
-<span class="normal"> 823</span>
-<span class="normal"> 824</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 824</span>
 <span class="normal"> 825</span>
 <span class="normal"> 826</span>
 <span class="normal"> 827</span>
@@ -3339,7 +3289,49 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="normal">1023</span>
 <span class="normal">1024</span>
 <span class="normal">1025</span>
-<span class="normal">1026</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">1026</span>
+<span class="normal">1027</span>
+<span class="normal">1028</span>
+<span class="normal">1029</span>
+<span class="normal">1030</span>
+<span class="normal">1031</span>
+<span class="normal">1032</span>
+<span class="normal">1033</span>
+<span class="normal">1034</span>
+<span class="normal">1035</span>
+<span class="normal">1036</span>
+<span class="normal">1037</span>
+<span class="normal">1038</span>
+<span class="normal">1039</span>
+<span class="normal">1040</span>
+<span class="normal">1041</span>
+<span class="normal">1042</span>
+<span class="normal">1043</span>
+<span class="normal">1044</span>
+<span class="normal">1045</span>
+<span class="normal">1046</span>
+<span class="normal">1047</span>
+<span class="normal">1048</span>
+<span class="normal">1049</span>
+<span class="normal">1050</span>
+<span class="normal">1051</span>
+<span class="normal">1052</span>
+<span class="normal">1053</span>
+<span class="normal">1054</span>
+<span class="normal">1055</span>
+<span class="normal">1056</span>
+<span class="normal">1057</span>
+<span class="normal">1058</span>
+<span class="normal">1059</span>
+<span class="normal">1060</span>
+<span class="normal">1061</span>
+<span class="normal">1062</span>
+<span class="normal">1063</span>
+<span class="normal">1064</span>
+<span class="normal">1065</span>
+<span class="normal">1066</span>
+<span class="normal">1067</span>
+<span class="normal">1068</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
 
@@ -3424,8 +3416,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
     <span class="c1"># built so far: legs are aimed from here, not from the flat NED offset.</span>
     <span class="n">geo</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">lat0_deg</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">lon0_deg</span><span class="p">),</span> <span class="n">alt0_msl</span><span class="p">)</span>
 
-    <span class="n">segs_pos</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">segs_vel</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">segments</span> <span class="o">=</span> <span class="p">[]</span>
 
     <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">phases</span><span class="p">:</span>
         <span class="n">ptype</span> <span class="o">=</span> <span class="n">phase</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span>
@@ -3456,7 +3447,6 @@ whole steps, so coarse sampling shortens it slightly):</p>
                 <span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span> <span class="n">ALT_NED_CRUISE</span><span class="p">,</span>
                 <span class="n">pitch_deg</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"pitch_deg"</span><span class="p">]),</span> <span class="n">dt</span><span class="o">=</span><span class="n">tau_i</span><span class="p">)</span>
             <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span>   <span class="o">=</span> <span class="n">climb_speed</span>
-            <span class="n">state</span><span class="p">[</span><span class="s2">"alt_ned"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ALT_NED_CRUISE</span>
 
         <span class="k">elif</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"waypoint"</span><span class="p">:</span>
             <span class="n">wp_lat</span>   <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">])</span>
@@ -3499,9 +3489,8 @@ whole steps, so coarse sampling shortens it slightly):</p>
                 <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">change</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span><span class="p">:</span>
                     <span class="k">break</span>
             <span class="c1"># --8&lt;-- [end:leg_aim]</span>
-            <span class="c1"># The turn ends on a whole sample, up to one step short of the</span>
-            <span class="c1"># heading it aimed for; the leg is flown on the rhumb line from</span>
-            <span class="c1"># where it did end, and smoothing absorbs the small step.</span>
+            <span class="c1"># The turn ends on the leg's heading, on a whole sample, and the</span>
+            <span class="c1"># leg is flown on the rhumb line from there.</span>
             <span class="n">exit_hdg</span> <span class="o">=</span> <span class="n">bearing_deg</span>
             <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">=</span> <span class="n">exit_hdg</span>
 
@@ -3518,11 +3507,10 @@ whole steps, so coarse sampling shortens it slightly):</p>
 
             <span class="n">ALT_CRUISE</span>     <span class="o">=</span> <span class="n">wp_alt_m</span>
             <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span>   <span class="o">=</span> <span class="n">wp_speed</span>
-            <span class="n">state</span><span class="p">[</span><span class="s2">"alt_ned"</span><span class="p">]</span> <span class="o">=</span> <span class="n">wp_alt_ned</span>
 
             <span class="c1"># Concatenate turn + transit into one block</span>
-            <span class="n">sub_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">pos_t</span><span class="p">,</span> <span class="n">pos_s</span><span class="p">[</span><span class="mi">1</span><span class="p">:]])</span>
-            <span class="n">sub_vel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">vel_t</span><span class="p">,</span> <span class="n">vel_s</span><span class="p">[</span><span class="mi">1</span><span class="p">:]])</span>
+            <span class="n">sub_pos</span><span class="p">,</span> <span class="n">sub_vel</span> <span class="o">=</span> <span class="n">_join</span><span class="p">([(</span><span class="n">pos_t</span><span class="p">,</span> <span class="n">vel_t</span><span class="p">),</span> <span class="p">(</span><span class="n">pos_s</span><span class="p">,</span> <span class="n">vel_s</span><span class="p">)])</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">"alt_ned"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sub_pos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>   <span class="c1"># a loiter flies at the leg's end</span>
 
             <span class="c1"># Optional loiter on arrival</span>
             <span class="n">loiter_cfg</span> <span class="o">=</span> <span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"loiter"</span><span class="p">)</span>
@@ -3535,8 +3523,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
                     <span class="n">sub_pos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">],</span>
                     <span class="n">state</span><span class="p">[</span><span class="s2">"alt_ned"</span><span class="p">],</span> <span class="nb">int</span><span class="p">(</span><span class="n">loiter_cfg</span><span class="p">[</span><span class="s2">"n_turns"</span><span class="p">]),</span>
                     <span class="n">R_loit</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="n">loiter_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"direction"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">),</span> <span class="n">dt</span><span class="o">=</span><span class="n">tau_i</span><span class="p">)</span>
-                <span class="n">sub_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">sub_pos</span><span class="p">,</span> <span class="n">pos_l</span><span class="p">[</span><span class="mi">1</span><span class="p">:]])</span>
-                <span class="n">sub_vel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">sub_vel</span><span class="p">,</span> <span class="n">vel_l</span><span class="p">[</span><span class="mi">1</span><span class="p">:]])</span>
+                <span class="n">sub_pos</span><span class="p">,</span> <span class="n">sub_vel</span> <span class="o">=</span> <span class="n">_join</span><span class="p">([(</span><span class="n">sub_pos</span><span class="p">,</span> <span class="n">sub_vel</span><span class="p">),</span> <span class="p">(</span><span class="n">pos_l</span><span class="p">,</span> <span class="n">vel_l</span><span class="p">)])</span>
 
             <span class="n">pos</span> <span class="o">=</span> <span class="n">sub_pos</span>
             <span class="n">vel</span> <span class="o">=</span> <span class="n">sub_vel</span>
@@ -3557,17 +3544,14 @@ whole steps, so coarse sampling shortens it slightly):</p>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown phase type: </span><span class="si">{</span><span class="n">ptype</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">segs_pos</span><span class="p">:</span>
-            <span class="n">segs_pos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
-            <span class="n">segs_vel</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vel</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">segs_pos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pos</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
-            <span class="n">segs_vel</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vel</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+        <span class="n">segments</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pos</span><span class="p">,</span> <span class="n">vel</span><span class="p">))</span>
         <span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="c1"># The altitude reached, not the one aimed for: a climb of under half</span>
+        <span class="c1"># a step, or a level leg within 1 m, leaves the two apart.</span>
+        <span class="n">state</span><span class="p">[</span><span class="s2">"alt_ned"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">pos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
         <span class="n">geo</span> <span class="o">=</span> <span class="n">_advance_geodetic</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">vel</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>
 
-    <span class="n">all_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">segs_pos</span><span class="p">)</span>
-    <span class="n">all_vel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">segs_vel</span><span class="p">)</span>
+    <span class="n">all_pos</span><span class="p">,</span> <span class="n">all_vel</span> <span class="o">=</span> <span class="n">_join</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span>
 
     <span class="c1"># Guard heading at t=0 against zero-velocity divide</span>
     <span class="n">hdg0_rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">phases</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"heading_deg"</span><span class="p">])</span>

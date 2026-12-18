@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2654,17 +2654,17 @@ integrating <abbr title="Inertial measurement unit: three gyros and three accele
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>Truth oversampling: off
   basic      largest horizontal error       0 m
-  precision  largest horizontal error   18740 m
+  precision  largest horizontal error   18345 m
 Truth oversampling: 10
-  basic      largest horizontal error   18530 m
-  precision  largest horizontal error     184 m
+  basic      largest horizontal error   18483 m
+  precision  largest horizontal error     190 m
 </code></pre></div>
 </div>
 </div>
 </div>
 <p>Each mechanization is exact on the outputs it was built for and about
-19 km off on the other's. On the integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> the precision update is
-100 times closer; the 184 m it keeps comes from the roll into each turn,
+18 km off on the other's. On the integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> the precision update is
+100 times closer; the 190 m it keeps comes from the roll into each turn,
 which at 6 °/s is fast for a 1 s step. At the app's 0.1 s it is about 2 m.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <div class="footnote">
