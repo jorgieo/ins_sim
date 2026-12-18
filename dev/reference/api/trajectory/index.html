@@ -3071,6 +3071,14 @@ phase <code>type</code>, or a <code>speed_end_mach</code> speed_ramp phase befor
 <code>ins_sim.config.checks.read_mission</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+              <code><span title="NotImplementedError">NotImplementedError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the mission starts in the air: such a
+mission can be read but not yet flown.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -3327,7 +3335,19 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="normal">1075</span>
 <span class="normal">1076</span>
 <span class="normal">1077</span>
-<span class="normal">1078</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">1078</span>
+<span class="normal">1079</span>
+<span class="normal">1080</span>
+<span class="normal">1081</span>
+<span class="normal">1082</span>
+<span class="normal">1083</span>
+<span class="normal">1084</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
 
@@ -3357,6 +3377,8 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="sd">            phase `type`, or a `speed_end_mach` speed_ramp phase before any</span>
 <span class="sd">            `climb` or `waypoint` phase has set the altitude. See</span>
 <span class="sd">            `ins_sim.config.checks.read_mission`.</span>
+<span class="sd">        NotImplementedError: If the mission starts in the air: such a</span>
+<span class="sd">            mission can be read but not yet flown.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        The packaged mission at coarse 5 s steps (each phase is sampled on</span>
@@ -3375,7 +3397,6 @@ whole steps, so coarse sampling shortens it slightly):</p>
     <span class="n">NM</span> <span class="o">=</span> <span class="mf">1852.0</span>
     <span class="n">g0</span> <span class="o">=</span> <span class="mf">9.80665</span>
 
-    <span class="n">dep</span>    <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"departure"</span><span class="p">]</span>
     <span class="n">sim</span>    <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"simulation_time"</span><span class="p">]</span>
     <span class="n">phases</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span>
 
@@ -3383,10 +3404,21 @@ whole steps, so coarse sampling shortens it slightly):</p>
     <span class="c1"># the runway at the departure point (only the first phase is a ground</span>
     <span class="c1"># roll), each phase has its keys, and a Mach speed follows an altitude.</span>
 
+    <span class="k">if</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"format"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">dep</span>          <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"departure"</span><span class="p">]</span>
+        <span class="n">alt0_msl</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"alt_ft"</span><span class="p">])</span> <span class="o">*</span> <span class="n">FT</span>
+        <span class="n">nav_bank_deg</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nav_bank_angle_deg"</span><span class="p">,</span> <span class="mf">25.0</span><span class="p">))</span>
+        <span class="n">hdg0_deg</span>     <span class="o">=</span> <span class="kc">None</span>                 <span class="c1"># each ground roll and takeoff gives its own</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s2">"airborne"</span> <span class="ow">in</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"start"</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"a mission with an airborne start can be read "</span>
+                                      <span class="s2">"but not yet flown"</span><span class="p">)</span>
+        <span class="n">dep</span>          <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"start"</span><span class="p">][</span><span class="s2">"on_ground"</span><span class="p">]</span>
+        <span class="n">alt0_msl</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"elevation_ft"</span><span class="p">])</span> <span class="o">*</span> <span class="n">FT</span>
+        <span class="n">nav_bank_deg</span> <span class="o">=</span> <span class="mf">25.0</span>
+        <span class="n">hdg0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">])</span>
     <span class="n">lat0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">])</span>
     <span class="n">lon0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"lon_deg"</span><span class="p">])</span>
-    <span class="n">alt0_msl</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"alt_ft"</span><span class="p">])</span> <span class="o">*</span> <span class="n">FT</span>
-    <span class="n">nav_bank_deg</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nav_bank_angle_deg"</span><span class="p">,</span> <span class="mf">25.0</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">tau_i</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sim</span><span class="p">[</span><span class="s2">"dt_s"</span><span class="p">])</span>
@@ -3419,19 +3451,19 @@ whole steps, so coarse sampling shortens it slightly):</p>
 
         <span class="k">if</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"ground_roll"</span><span class="p">:</span>
             <span class="n">v_final</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"speed_final_kt"</span><span class="p">])</span> <span class="o">*</span> <span class="n">KT</span>
-            <span class="n">pos</span><span class="p">,</span> <span class="n">vel</span> <span class="o">=</span> <span class="n">_ground_roll</span><span class="p">(</span>
-                <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">]),</span> <span class="n">v_final</span><span class="p">,</span>
-                <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"run_length_m"</span><span class="p">]),</span> <span class="n">tau_i</span><span class="p">)</span>
-            <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">])</span>
+            <span class="n">hdg_deg</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"heading_deg"</span><span class="p">,</span> <span class="n">hdg0_deg</span><span class="p">))</span>
+            <span class="n">pos</span><span class="p">,</span> <span class="n">vel</span> <span class="o">=</span> <span class="n">_ground_roll</span><span class="p">(</span><span class="n">hdg_deg</span><span class="p">,</span> <span class="n">v_final</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"run_length_m"</span><span class="p">]),</span> <span class="n">tau_i</span><span class="p">)</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hdg_deg</span>
             <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span>   <span class="o">=</span> <span class="n">v_final</span>
 
         <span class="k">elif</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"takeoff"</span><span class="p">:</span>
             <span class="n">v_end_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"speed_kt"</span><span class="p">])</span> <span class="o">*</span> <span class="n">KT</span>
+            <span class="n">hdg_deg</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"heading_deg"</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]))</span>
             <span class="n">pos</span><span class="p">,</span> <span class="n">vel</span> <span class="o">=</span> <span class="n">_takeoff</span><span class="p">(</span>
-                <span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">],</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">]),</span> <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">],</span>
+                <span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">],</span> <span class="n">hdg_deg</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">],</span>
                 <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"pitch_deg"</span><span class="p">]),</span> <span class="n">v_end_val</span><span class="p">,</span>
                 <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"duration_s"</span><span class="p">]),</span> <span class="n">tau_i</span><span class="p">)</span>
-            <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">])</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hdg_deg</span>
             <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span>   <span class="o">=</span> <span class="n">v_end_val</span>
 
         <span class="k">elif</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"climb"</span><span class="p">:</span>

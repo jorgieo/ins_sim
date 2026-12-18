@@ -1642,6 +1642,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#simulation_time" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2042,6 +2053,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#simulation_time" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2187,7 +2209,7 @@ them all to SI units when it reads the file; the
 <tr>
 <td><code>format</code></td>
 <td>no, default 1</td>
-<td>The version of this format the file follows, 1 or 2. Format 2 is being extended with new keys; until it is complete, both formats take the keys on this page.</td>
+<td>The version of this format the file follows, 1 or 2. Format 2 starts at <a href="#start"><code>start</code></a> instead of <code>departure</code>, and its ground roll and takeoff take their heading from the start. Format 2 is still being extended with new keys.</td>
 </tr>
 <tr>
 <td><code>name</code></td>
@@ -2201,8 +2223,13 @@ them all to SI units when it reads the file; the
 </tr>
 <tr>
 <td><code>departure</code></td>
-<td>yes</td>
+<td>format 1</td>
 <td>The starting point: see <a href="#departure">departure</a>.</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>format 2</td>
+<td>The starting point, on the ground or in the air: see <a href="#start">start</a>.</td>
 </tr>
 <tr>
 <td><code>simulation_time</code></td>
@@ -2254,6 +2281,100 @@ them all to SI units when it reads the file; the
 </tr>
 </tbody>
 </table>
+<h2 id="start">start<a class="headerlink" href="#start" title="Permanent link">&para;</a></h2>
+<p>Format 2 only, in place of <code>departure</code>. It holds exactly one of these:</p>
+<p><strong><code>on_ground</code></strong>: the mission starts from rest, and its first phase must be
+a <code>ground_roll</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lat_deg</code></td>
+<td>yes</td>
+<td>°</td>
+<td>Latitude of the starting point, positive north</td>
+</tr>
+<tr>
+<td><code>lon_deg</code></td>
+<td>yes</td>
+<td>°</td>
+<td>Longitude, positive east</td>
+</tr>
+<tr>
+<td><code>elevation_ft</code></td>
+<td>yes</td>
+<td>ft</td>
+<td>Elevation of the starting point above mean sea level, used as the height above the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid</td>
+</tr>
+<tr>
+<td><code>heading_deg</code></td>
+<td>yes</td>
+<td>°</td>
+<td>Runway heading, flown by the ground roll and the takeoff</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>airborne</code></strong>: the mission starts in flight, and no phase can be a
+<code>ground_roll</code> or <code>takeoff</code>. A mission that starts in the air can be read
+and checked, but not yet flown.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lat_deg</code></td>
+<td>yes</td>
+<td>°</td>
+<td>Latitude of the starting point, positive north</td>
+</tr>
+<tr>
+<td><code>lon_deg</code></td>
+<td>yes</td>
+<td>°</td>
+<td>Longitude, positive east</td>
+</tr>
+<tr>
+<td><code>alt_ft</code></td>
+<td>yes</td>
+<td>ft</td>
+<td>Altitude above mean sea level</td>
+</tr>
+<tr>
+<td><code>heading_deg</code></td>
+<td>yes</td>
+<td>°</td>
+<td>Heading</td>
+</tr>
+<tr>
+<td><code>speed_kt</code></td>
+<td>yes</td>
+<td><abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr></td>
+<td>Speed, above 0</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="nt">start</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
+<span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span>
+<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
+</code></pre></div>
+<p>The bank angle of the turns onto waypoint legs is 25° in format 2.</p>
 <h2 id="simulation_time">simulation_time<a class="headerlink" href="#simulation_time" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2281,8 +2402,9 @@ own setting.</p>
 are flown in the order listed, and each starts from the position, heading,
 speed and altitude where the previous one ended.</p>
 <ul>
-<li>The <strong>first phase must be a <code>ground_roll</code></strong>, and no other phase can be
-  one: every mission starts from rest on the runway.</li>
+<li>When the mission starts on the ground, the <strong>first phase must be a
+  <code>ground_roll</code></strong>. No other phase can be one, and a mission that starts in
+  the air has none.</li>
 <li>Headings are measured clockwise from true north.</li>
 <li>Any phase can have a <strong><code>label</code></strong>, a short text such as <code>Hold</code> that names
   it. An error in the phase quotes it: <code>phase 4 (waypoint "Hold")</code>.</li>
@@ -2301,9 +2423,9 @@ speed and altitude where the previous one ended.</p>
 <tbody>
 <tr>
 <td><code>heading_deg</code></td>
-<td>yes</td>
+<td>format 1</td>
 <td>°</td>
-<td>Runway heading</td>
+<td>Runway heading. Format 2 takes it from the start.</td>
 </tr>
 <tr>
 <td><code>run_length_m</code></td>
@@ -2321,7 +2443,8 @@ speed and altitude where the previous one ended.</p>
 </table>
 <h3 id="takeoff">takeoff<a class="headerlink" href="#takeoff" title="Permanent link">&para;</a></h3>
 <p>Rotates for lift-off: the pitch rises steadily from level, and the speed
-changes steadily, over the phase.</p>
+changes steadily, over the phase. In format 2 it must come straight after
+the <code>ground_roll</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2334,9 +2457,9 @@ changes steadily, over the phase.</p>
 <tbody>
 <tr>
 <td><code>heading_deg</code></td>
-<td>yes</td>
+<td>format 1</td>
 <td>°</td>
-<td>Heading, held throughout: normally the runway heading</td>
+<td>Heading, held throughout: normally the runway heading. Format 2 holds the ground roll's heading.</td>
 </tr>
 <tr>
 <td><code>pitch_deg</code></td>
@@ -2493,7 +2616,7 @@ Give the final speed either in knots or as a Mach number.</p>
 <td><code>speed_end_mach</code></td>
 <td>one of the two</td>
 <td>–</td>
-<td>Mach number at the end of the phase. Converted with the speed of sound of the International Standard Atmosphere at the altitude of the last <code>climb</code> or <code>waypoint</code>, so one of those must come first. Used if both keys are given.</td>
+<td>Mach number at the end of the phase. Converted with the speed of sound of the International Standard Atmosphere at the altitude of the last <code>climb</code> or <code>waypoint</code>, or of an airborne start, so one of those must come first. Used if both keys are given.</td>
 </tr>
 <tr>
 <td><code>duration_s</code></td>

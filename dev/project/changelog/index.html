@@ -2412,6 +2412,13 @@ version may change the API.</p>
   say which format it follows (<code>format: 1</code> or <code>2</code>; without it, 1), carry a
   <code>description</code>, and give any phase a <code>label</code>. Errors in a labelled phase
   quote it, as in <code>phase 4 (waypoint "Hold")</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/139">#139</a>)</li>
+<li><strong>A format 2 mission starts at <code>start</code>.</strong> In place of <code>departure</code>, a
+  format 2 file gives <code>start: {on_ground: ...}</code>, with the runway heading
+  that its ground roll and takeoff fly, or <code>start: {airborne: ...}</code> with an
+  altitude, heading and speed. An on-ground start must be followed by a
+  <code>ground_roll</code>, a takeoff must come straight after the ground roll, and
+  an airborne start has neither. Airborne starts are read and checked but
+  not yet flown. (<a href="https://github.com/jorgieo/ins_sim/issues/140">#140</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
