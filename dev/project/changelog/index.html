@@ -2453,6 +2453,12 @@ version may change the API.</p>
   the same truth. <code>build_trajectory_from_config</code> builds the truth of a
   mission that has already been read, and <code>build_trajectory</code> now reads
   the file and calls it. (<a href="https://github.com/jorgieo/ins_sim/issues/148">#148</a>)</li>
+<li><strong>A runway table.</strong> ins_sim now ships <code>ins_sim/data/runways.csv.gz</code>:
+  about 36,000 open runway ends from OurAirports (public domain), each
+  with its threshold position (moved past any displaced threshold),
+  elevation, true heading and length. <code>tools/build_runway_table.py</code>
+  builds it from OurAirports' <code>runways.csv</code>; the app never goes online
+  for it. The table is for simulation only, not for navigation. (<a href="https://github.com/jorgieo/ins_sim/issues/150">#150</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
