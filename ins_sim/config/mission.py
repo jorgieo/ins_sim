@@ -388,7 +388,8 @@ def dump_mission(mission: Mission) -> str:
     The text is block style, with the keys in a fixed order: `format`,
     `name`, `description`, `start`, `defaults`, `simulation_time` and
     `phases`; in each phase `type`, then `label`, then the phase's keys in
-    the order of the mission reference. Keys whose value is None are left
+    the order of its class's fields (for a speed ramp `duration_s` first,
+    as the packaged mission writes it). Keys whose value is None are left
     out, and every default is written. Floats are written in their shortest
     exact form, so they read back to the same value; multi-line text is
     written as a literal block.
