@@ -174,11 +174,13 @@ def build_table(source_text: str, data_date: str) -> bytes:
     if missing:
         raise ValueError(f"runways.csv has no column {', '.join(sorted(missing))}")
     records = sorted(runway_ends(reader), key=lambda r: (r["airport"], r["runway"]))
+    # find_runway ignores case, so idents that differ only in case clash.
     seen = set()
     for r in records:
-        key = (r["airport"], r["runway"])
+        key = (r["airport"].upper(), r["runway"].upper())
         if key in seen:
-            raise ValueError(f"runway {key[1]} at {key[0]} appears twice")
+            raise ValueError(f"runway {r['runway']} at {r['airport']} appears twice "
+                             "(idents are compared without regard to case)")
         seen.add(key)
     out = io.StringIO(newline="")
     out.write("# Runway ends from OurAirports runways.csv (https://ourairports.com/data/), "

@@ -88,6 +88,7 @@ def test_output_is_deterministic_and_credits_the_source():
     (HEADER + "1,AAAA,5000,0,09,95,20,,90,,,,,,,\n", "out of range"),
     (HEADER + "1,AAAA,5000,0,09,10,20,,nan,,,,,,,\n", "out of range"),
     (HEADER + "1,AAAA,5000,0,09,10,20,,90,,,,,,,\n2,AAAA,5000,0,09,11,20,,90,,,,,,,\n", "twice"),
+    (HEADER + "1,AAAA,5000,0,09L,10,20,,90,,,,,,,\n2,aaaa,5000,0,09l,11,20,,90,,,,,,,\n", "twice"),
     (HEADER + "1,AAAA,5000,0,36,89.95,0,,0,1000,,,,,,\n", "close to a pole"),
 ])
 def test_rejects_bad_input(source, message):

@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+from ins_sim.config import runways
 from ins_sim.config.runways import RunwayEnd, RunwayNotFoundError, find_runway
 from ins_sim.core.earth_model import wgs84_radii
 
@@ -58,6 +59,26 @@ def test_runway_idents_with_letters():
     end = find_runway("KSFO", "28l")
     assert end.runway == "28L"
     assert end.heading_deg == pytest.approx(298.0, abs=1.0)
+
+
+def test_blank_fields_come_back_as_none():
+    end = find_runway("FR-0330", "15")         # no elevation, no length in OurAirports
+    assert end.elevation_ft is None and end.length_ft is None
+    assert end.heading_deg == pytest.approx(150.7)
+
+
+def test_idents_come_back_as_the_table_stores_them():
+    end = find_runway("us-0219", "LOWER")       # stored as "lower"
+    assert (end.airport, end.runway) == ("US-0219", "lower")
+
+
+def test_suggestions_keep_the_table_case(monkeypatch):
+    end = RunwayEnd(airport="Xy12", runway="09", lat_deg=0.0, lon_deg=0.0,
+                    elevation_ft=None, heading_deg=90.0, length_ft=None)
+    monkeypatch.setattr(runways, "_table", lambda: {"XY12": {"09": end}})
+    with pytest.raises(RunwayNotFoundError, match=r"did you mean Xy12\?") as e:
+        find_runway("XY13", "09")
+    assert e.value.suggestions == ["Xy12"]
 
 
 def test_an_unknown_airport_suggests_close_idents():

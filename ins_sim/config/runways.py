@@ -66,7 +66,11 @@ def _optional(text: str) -> float | None:
 
 @functools.cache
 def _table() -> dict[str, dict[str, RunwayEnd]]:
-    """Reads the packaged table into {AIRPORT: {RUNWAY: RunwayEnd}}, keyed in upper case."""
+    """Reads the packaged table into {AIRPORT: {RUNWAY: RunwayEnd}}, keyed in upper case.
+
+    tools/build_runway_table.py rejects idents that differ only in case, so
+    no row overwrites another here.
+    """
     data = resources.files("ins_sim.data").joinpath("runways.csv.gz").read_bytes()
     text = gzip.decompress(data).decode("utf-8")
     rows = csv.DictReader(io.StringIO("".join(
@@ -116,7 +120,8 @@ def find_runway(airport: str, runway: str) -> RunwayEnd:
     airport_key, runway_key = str(airport).strip().upper(), str(runway).strip().upper()
     runways = table.get(airport_key)
     if runways is None:
-        close = difflib.get_close_matches(airport_key, table.keys(), n=3, cutoff=0.75)
+        close = [next(iter(table[k].values())).airport
+                 for k in difflib.get_close_matches(airport_key, table.keys(), n=3, cutoff=0.75)]
         hint = f" (did you mean {', '.join(close)}?)" if close else ""
         raise RunwayNotFoundError(f'no airport "{airport}" in the runway table{hint}', close)
     end = runways.get(runway_key)
