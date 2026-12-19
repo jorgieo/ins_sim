@@ -60,6 +60,11 @@ version may change the API.
   elevation, true heading and length. `tools/build_runway_table.py`
   builds it from OurAirports' `runways.csv`; the app never goes online
   for it. The table is for simulation only, not for navigation. ([#150])
+- **Looking up a runway.** `find_runway(airport, runway)` in
+  `ins_sim.config.runways` returns a runway end from the runway table, as
+  a `RunwayEnd` with its threshold position, elevation, true heading and
+  length. It ignores case; an unknown airport gets close-match
+  suggestions, and an unknown runway lists the airport's runways. ([#151])
 
 ### Fixed
 
@@ -259,6 +264,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#147]: https://github.com/jorgieo/ins_sim/issues/147
 [#148]: https://github.com/jorgieo/ins_sim/issues/148
 [#150]: https://github.com/jorgieo/ins_sim/issues/150
+[#151]: https://github.com/jorgieo/ins_sim/issues/151
 
 ## [0.4.0] - 2026-11-23
 

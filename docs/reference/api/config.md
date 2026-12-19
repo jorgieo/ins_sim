@@ -26,3 +26,15 @@ reference, and `build` flies it, both from the YAML `dump_mission` writes.
 ::: ins_sim.config.mission
     options:
       members: [mission_from_dict, dump_mission, validate, build, Mission, Defaults, Site, OnGround, Airborne, GroundRoll, Takeoff, Climb, Waypoint, Loiter, SpeedRamp]
+
+## The runway table
+
+Looking up a runway end in the runway table that ships with ins_sim:
+about 36,000 open runway ends from [OurAirports](https://ourairports.com/data/),
+which publishes its data in the public domain. The data are
+community-collected and may be wrong or out of date, so use them for
+simulation only, never for navigation.
+
+::: ins_sim.config.runways
+    options:
+      members: [find_runway, RunwayEnd, RunwayNotFoundError]
