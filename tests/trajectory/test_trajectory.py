@@ -440,25 +440,32 @@ phases:
 """
 FIRST_PHASES = {
     "turn": "  - {type: waypoint, lat_deg: 18.8, lon_deg: -66.9, alt_ft: 6000.0}\n",
+    # Within half a step of the start's heading, so the turn is one sample.
+    "straight": "  - {type: waypoint, lat_deg: 18.5000001, lon_deg: -66.7, alt_ft: 5000.0}\n",
     "climb": "  - {type: climb, pitch_deg: 5.0, speed_kt: 250.0, to_altitude_ft: 8000.0}\n",
     "mach": "  - {type: speed_ramp, duration_s: 30, speed_end_mach: 0.5}\n"
             "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.6, alt_ft: 5000.0}\n",
 }
 
 
-@pytest.mark.parametrize("dt", [0.1, 1.0])
+@pytest.mark.parametrize("dt, oversample", [(0.1, None), (1.0, None), (1.0, 5)])
 @pytest.mark.parametrize("first", FIRST_PHASES)
-def test_an_airborne_mission_starts_where_and_as_it_says(tmp_path, first, dt):
+def test_an_airborne_mission_starts_where_and_as_it_says(tmp_path, first, dt, oversample):
     # Steady flight before the first phase keeps the smoothing of a turn or
-    # climb from reaching back to the first sample.
+    # climb from reaching back to the samples the starting attitude and
+    # rates are worked out from: the first three, with an oversampled truth.
     mission = tmp_path / "airborne.yaml"
     mission.write_text(AIRBORNE_START + FIRST_PHASES[first], encoding="utf-8")
-    truth = build_trajectory(str(mission), tau_i=dt).truth
+    truth = build_trajectory(str(mission), tau_i=dt, oversample=oversample).truth
     assert np.degrees(truth.L_b[0]) == pytest.approx(18.5, abs=1e-12)
     assert np.degrees(truth.lambda_b[0]) == pytest.approx(-67.0, abs=1e-12)
     assert truth.h_b[0] == pytest.approx(5000.0 * FT, abs=1e-9)
-    np.testing.assert_allclose(truth.v_eb_n[0], [0.0, 250.0 * KT, 0.0], atol=1e-9)
-    np.testing.assert_allclose(np.degrees(truth.euler_nb[0]), [0.0, 0.0, 90.0], atol=1e-9)
+    # Without oversampling these are the samples the starting rates use; with
+    # it, the truth's samples are a whole IMU interval apart and only the
+    # first velocity and the roll below say how the start was built.
+    steady = 3 if oversample is None else 1
+    np.testing.assert_allclose(truth.v_eb_n[:steady], [[0.0, 250.0 * KT, 0.0]] * steady, atol=1e-9)
+    np.testing.assert_allclose(np.degrees(truth.euler_nb[0]), [0.0, 0.0, 90.0], atol=1e-12)
 
 
 def test_an_airborne_start_sets_the_speed_of_sound_for_a_mach_ramp(tmp_path):

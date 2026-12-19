@@ -860,8 +860,8 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     Raises:
         ConfigError: A ValueError naming the file and line, if the file
             can't be read or breaks a rule of the mission reference: for
-            example a missing key, a first phase that is not a
-            `ground_roll` or a later phase that is one, an unrecognized
+            example a missing key, an on-ground start whose first phase is
+            not a `ground_roll`, a `ground_roll` anywhere else, an unrecognized
             phase `type`, or a `speed_end_mach` speed_ramp phase before any
             `climb` or `waypoint` phase has set the altitude. See
             `ins_sim.config.checks.read_mission`.
@@ -886,9 +886,9 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     sim    = cfg["simulation_time"]
     phases = cfg["phases"]
 
-    # read_mission has checked the file: every mission starts from rest on
-    # the runway at the departure point (only the first phase is a ground
-    # roll), each phase has its keys, and a Mach speed follows an altitude.
+    # read_mission has checked the file: an on-ground start is followed by
+    # its ground roll and an airborne one has none, each phase has its keys,
+    # and a Mach speed follows an altitude.
 
     # read_mission returns format 2, converting a format 1 file. The flat
     # NED frame of the phases has its origin at the start.
@@ -932,11 +932,12 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     _att_sigma = max(1, int(2.0 / tau_i))   # velocity smoothing, below [samples]
 
     if airborne:
-        # Steady, level flight at the start's heading and speed for as long
-        # as the smoothing reaches (4 sigma, plus the shared sample), so the
-        # first sample is exactly the start rather than a blend with the
-        # first phase.
-        lead_steps = 4 * _att_sigma + 1
+        # Steady, level flight at the start's heading and speed, long enough
+        # that the smoothing (4 sigma each way) can't carry the first phase
+        # back to the first three samples, which the starting heading rate
+        # uses (np.gradient with edge_order=2 for an oversampled truth). The
+        # first sample is then exactly the start, with no roll.
+        lead_steps = 4 * _att_sigma + 3
         pos, vel = _straight(state["pos_last"], hdg0_deg,
                              state["speed"] * lead_steps * tau_i, state["speed"], tau_i)
         segments.append((pos, vel))
