@@ -117,3 +117,31 @@ def test_the_classes_take_keywords_and_have_defaults():
     assert Mission.FORMAT == 2
     with pytest.raises(TypeError):
         Climb(5.0, 250.0, 3000.0)               # keyword arguments only
+
+
+def test_an_unknown_default_is_left_out(tmp_path):
+    text = AIRBORNE.replace("defaults: {bank_angle_deg: 30}",
+                            "defaults: {bank_angle_deg: 30, bank_angle: 20, note: steep}")
+    assert _model(tmp_path, text).defaults == Defaults(bank_angle_deg=30.0)
+
+
+@pytest.mark.parametrize("value", ["auto", "0", "-0.1", "true", ".nan", ".inf"])
+def test_a_dt_s_the_reader_left_unchecked_is_left_out(tmp_path, value):
+    # read_mission checks dt_s only when the caller gives no time step.
+    text = AIRBORNE.replace("simulation_time: {dt_s: 0.5}", f"simulation_time: {{dt_s: {value}}}")
+    assert _model(tmp_path, text).dt_s is None
+
+
+def test_a_speed_ramp_with_both_speeds(tmp_path):
+    both = AIRBORNE.replace("speed_end_mach: 0.5,", "speed_end_mach: 0.5, speed_end_kt: 290,")
+    assert _model(tmp_path, both).phases[0] == SpeedRamp(
+        duration_s=30.0, speed_end_kt=290.0, speed_end_mach=0.5, label="Faster")
+    # The reader checks only the Mach number then, as it is the one used.
+    bad_kt = AIRBORNE.replace("speed_end_mach: 0.5,", "speed_end_mach: 0.5, speed_end_kt: fast,")
+    assert _model(tmp_path, bad_kt).phases[0].speed_end_kt is None
+
+
+@pytest.mark.parametrize("value, name", [("101", "101"), ("2026-12-19", "2026-12-19"),
+                                         ("'Survey'", "Survey")])
+def test_a_name_becomes_text(tmp_path, value, name):
+    assert _model(tmp_path, AIRBORNE.replace("name: Survey", f"name: {value}")).name == name

@@ -19,7 +19,8 @@ Examples:
     ['ground_roll', 'takeoff', 'climb']
 """
 
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass, field, fields
 from typing import ClassVar, Union
 
 __all__ = [
@@ -247,9 +248,20 @@ def _number(value) -> float:
     return float(value)
 
 
-def _optional_number(mapping, key) -> float | None:
+def _optional_number(mapping, key, above=None) -> float | None:
+    """A value the reader may have left unchecked, kept only when it is usable.
+
+    `read_mission` doesn't check a value it won't use, such as `dt_s` when
+    the caller gives a time step, or `speed_end_kt` next to
+    `speed_end_mach`; anything but a finite number (above `above`, when
+    given) becomes None here, as the reader ignores it.
+    """
     value = mapping.get(key)
-    return None if value is None else float(value)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    if above is not None and value <= above:
+        return None
+    return float(value)
 
 
 def _start(cfg) -> Start:
@@ -301,15 +313,22 @@ def mission_from_dict(cfg: dict) -> Mission:
 
     Returns:
         Mission: The mission. Numbers become floats, except a loiter's
-            `n_turns`, an int.
+            `n_turns`, an int. Keys the model doesn't know are left out, as
+            the reader ignores them. So is a value the reader leaves
+            unchecked because it won't use it: a `dt_s` that is not a number
+            above 0, or a `speed_end_kt` that is not a number next to a
+            `speed_end_mach`. A `name` that YAML read as a number or a date
+            becomes text.
     """
     defaults = cfg.get("defaults") or {}
     sim = cfg.get("simulation_time") or {}
+    name = cfg.get("name")
     return Mission(
         start=_start(cfg),
         phases=[_phase(p) for p in cfg["phases"]],
-        defaults=Defaults(**{k: _number(v) for k, v in defaults.items()}),
-        dt_s=_optional_number(sim, "dt_s"),
-        name=cfg.get("name"),
+        defaults=Defaults(**{f.name: _number(defaults[f.name]) for f in fields(Defaults)
+                             if defaults.get(f.name) is not None}),
+        dt_s=_optional_number(sim, "dt_s", above=0),
+        name=None if name is None else str(name),
         description=cfg.get("description"),
     )
