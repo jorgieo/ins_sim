@@ -54,6 +54,12 @@ version may change the API.
   the same truth. `build_trajectory_from_config` builds the truth of a
   mission that has already been read, and `build_trajectory` now reads
   the file and calls it. ([#148])
+- **A runway table.** ins_sim now ships `ins_sim/data/runways.csv.gz`:
+  about 36,000 open runway ends from OurAirports (public domain), each
+  with its threshold position (moved past any displaced threshold),
+  elevation, true heading and length. `tools/build_runway_table.py`
+  builds it from OurAirports' `runways.csv`; the app never goes online
+  for it. The table is for simulation only, not for navigation. ([#150])
 
 ### Fixed
 
@@ -252,6 +258,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#145]: https://github.com/jorgieo/ins_sim/issues/145
 [#147]: https://github.com/jorgieo/ins_sim/issues/147
 [#148]: https://github.com/jorgieo/ins_sim/issues/148
+[#150]: https://github.com/jorgieo/ins_sim/issues/150
 
 ## [0.4.0] - 2026-11-23
 

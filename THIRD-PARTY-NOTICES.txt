@@ -173,7 +173,22 @@ License    : The bootloader is GPL-2.0-or-later with the Bootloader
 
 
 -------------------------------------------------------------------------
-7. Components used at build time only (NOT redistributed)
+7. OurAirports runway data
+-------------------------------------------------------------------------
+
+Component  : The runway table ins_sim/data/runways.csv.gz, made from
+             OurAirports' runways.csv (https://ourairports.com/data/),
+             data date 2026-12-19, by tools/build_runway_table.py.
+Copyright  : None. OurAirports dedicates its data to the public domain.
+             ins_sim credits it as a courtesy, not as a license condition.
+
+NOT FOR NAVIGATION. The runway positions, elevations and headings are
+community-collected and may be wrong or out of date. Use them for
+simulation only, never to plan or fly a real flight.
+
+
+-------------------------------------------------------------------------
+8. Components used at build time only (NOT redistributed)
 -------------------------------------------------------------------------
 
 These are development tools. They are not part of the shipped application

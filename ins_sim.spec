@@ -26,9 +26,10 @@ Architecture invariants (why this spec looks the way it does):
   packages: the system libraries PyInstaller would copy from the build
   machine are left out, and the app uses the user's own, as other
   desktop apps do (see _system_library).
-- The mission/IMU YAMLs are bundled at ins_sim/config/ so the app's
-  importlib.resources lookups resolve identically when frozen (onedir
-  places them under _internal/, which is on sys.path).
+- The mission/IMU YAMLs are bundled at ins_sim/config/, and the runway
+  table at ins_sim/data/, so the app's importlib.resources lookups
+  resolve identically when frozen (onedir places them under _internal/,
+  which is on sys.path).
 - The release smoke test (INS_SIM_SMOKE=1) runs a real Monte Carlo in
   the frozen bundle and requires Qt WebEngine to draw a plotly figure —
   it guards every assumption above on each release build.
@@ -49,6 +50,11 @@ config_files = sorted((spec_dir / "ins_sim" / "config").glob("*.yaml"))
 if not config_files:
     raise SystemExit("ins_sim.spec: no YAML configs found in ins_sim/config/")
 config_datas = [(str(p), "ins_sim/config") for p in config_files]
+runway_table = spec_dir / "ins_sim" / "data" / "runways.csv.gz"
+if not runway_table.exists():
+    raise SystemExit("ins_sim.spec: ins_sim/data/runways.csv.gz not found "
+                     "(build it with tools/build_runway_table.py)")
+config_datas.append((str(runway_table), "ins_sim/data"))
 
 # LGPL v3 compliance: the bundle redistributes PySide6/Qt (LGPL-3.0), so the
 # THIRD-PARTY-NOTICES and the full third-party license texts must travel with
