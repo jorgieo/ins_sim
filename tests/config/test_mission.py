@@ -277,9 +277,13 @@ def test_build_uses_the_missions_time_step_when_given_none(tmp_path):
         build(mission)
 
 
-def test_build_from_config_needs_a_time_step(tmp_path):
+@pytest.mark.parametrize("sim", [
+    None, {}, {"dt_s": 0}, {"dt_s": -0.1}, {"dt_s": True},
+    {"dt_s": "auto"}, {"dt_s": float("nan")}, {"dt_s": float("inf")},
+])
+def test_build_from_config_needs_a_time_step(sim):
     cfg = read_mission(default_trajectory_path())
-    cfg["simulation_time"] = {}
+    cfg["simulation_time"] = sim
     with pytest.raises(ValueError, match="no time step"):
         build_trajectory_from_config(cfg)
 

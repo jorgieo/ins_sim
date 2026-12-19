@@ -892,7 +892,8 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             `read_mission_text` returns: format 2, checked, with every
             default filled in. It is not checked again.
         tau_i: Sample interval [s]. When None, the mission's
-            `simulation_time.dt_s`, which must then be a number above 0.
+            `simulation_time.dt_s`, which must then be a finite number
+            above 0.
         oversample: As for `build_trajectory`.
 
     Returns:
@@ -905,7 +906,8 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
     """
     if tau_i is None:
         dt_s = (cfg.get("simulation_time") or {}).get("dt_s")
-        if isinstance(dt_s, bool) or not isinstance(dt_s, (int, float)) or not dt_s > 0:
+        if (isinstance(dt_s, bool) or not isinstance(dt_s, (int, float))
+                or not np.isfinite(dt_s) or dt_s <= 0):
             raise ValueError("no time step: give tau_i, or a simulation_time.dt_s above 0 "
                              "in the mission")
 

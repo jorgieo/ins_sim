@@ -25,9 +25,12 @@ Examples:
 
 import math
 from dataclasses import dataclass, field, fields
-from typing import ClassVar, Union
+from typing import TYPE_CHECKING, ClassVar, Union
 
 import yaml
+
+if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and SciPy
+    from ins_sim.trajectory.kinematics import MissionTrajectory
 
 __all__ = [
     "Mission", "Defaults", "Site", "OnGround", "Airborne", "GroundRoll", "Takeoff",
@@ -490,7 +493,8 @@ def validate(mission: Mission, name: str = "mission.yaml") -> None:
     _checked(mission, name, need_dt=False)
 
 
-def build(mission: Mission, tau_i: float | None = None, oversample: int | None = None):
+def build(mission: Mission, tau_i: float | None = None,
+          oversample: int | None = None) -> "MissionTrajectory":
     """Flies a mission, as `build_trajectory` flies a file.
 
     The mission is checked as `validate` checks it, then built with
