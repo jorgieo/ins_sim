@@ -2433,6 +2433,11 @@ version may change the API.</p>
   flight before its first phase, so its first sample is exactly the start,
   and the start's altitude sets the speed of sound for a Mach speed ramp
   that comes first. (<a href="https://github.com/jorgieo/ins_sim/issues/142">#142</a>)</li>
+<li><strong>A mission model.</strong> <code>ins_sim.config.mission</code> holds a mission as
+  dataclasses (<code>Mission</code>, <code>Defaults</code>, <code>OnGround</code> with its <code>Site</code>,
+  <code>Airborne</code>, and a class per phase), with the same field names and units
+  as the file's keys, and <code>mission_from_dict</code> builds one from what
+  <code>read_mission</code> returns. It has no Qt dependency. (<a href="https://github.com/jorgieo/ins_sim/issues/144">#144</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
