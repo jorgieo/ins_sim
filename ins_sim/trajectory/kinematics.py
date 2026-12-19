@@ -877,6 +877,37 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         78
     """
     cfg = read_mission(yaml_path, need_dt=tau_i is None)
+    return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample)
+
+
+def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
+                                 oversample: int | None = None) -> MissionTrajectory:
+    """Builds the truth trajectory of a mission that has already been read and checked.
+
+    `build_trajectory` reads a file and calls this; the mission model's
+    `ins_sim.config.mission.build` does the same for a mission in memory.
+
+    Args:
+        cfg: The mapping `ins_sim.config.checks.read_mission` or
+            `read_mission_text` returns: format 2, checked, with every
+            default filled in. It is not checked again.
+        tau_i: Sample interval [s]. When None, the mission's
+            `simulation_time.dt_s`, which must then be a number above 0.
+        oversample: As for `build_trajectory`.
+
+    Returns:
+        MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`
+            returns it.
+
+    Raises:
+        ValueError: If `tau_i` is None and the mission has no usable
+            `simulation_time.dt_s`.
+    """
+    if tau_i is None:
+        dt_s = (cfg.get("simulation_time") or {}).get("dt_s")
+        if isinstance(dt_s, bool) or not isinstance(dt_s, (int, float)) or not dt_s > 0:
+            raise ValueError("no time step: give tau_i, or a simulation_time.dt_s above 0 "
+                             "in the mission")
 
     FT = 0.3048
     KT = 0.514444

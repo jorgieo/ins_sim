@@ -7,7 +7,10 @@ The module has no Qt dependency.
 
 `mission_from_dict` builds a `Mission` from the mapping that
 `ins_sim.config.checks.read_mission` returns, which is always format 2,
-and `dump_mission` writes a `Mission` as format 2 YAML:
+and `dump_mission` writes a `Mission` as format 2 YAML. `validate` checks
+a `Mission` against the rules of the mission reference, and `build` flies
+it, both from the YAML `dump_mission` writes, so a mission in memory meets
+exactly the rules a file does:
 
 Examples:
     >>> from ins_sim.config import default_trajectory_path
@@ -29,7 +32,7 @@ import yaml
 __all__ = [
     "Mission", "Defaults", "Site", "OnGround", "Airborne", "GroundRoll", "Takeoff",
     "Climb", "Waypoint", "Loiter", "SpeedRamp", "Phase", "Start", "mission_from_dict",
-    "dump_mission",
+    "dump_mission", "validate", "build",
 ]
 
 
@@ -443,3 +446,70 @@ def dump_mission(mission: Mission) -> str:
     doc["phases"] = [_phase_dict(p) for p in mission.phases]
     return yaml.dump(doc, Dumper=_Dumper, sort_keys=False, default_flow_style=False,
                      allow_unicode=True, width=1000)
+
+
+# --------------------------------------------------------------------------
+# Checking and building
+# --------------------------------------------------------------------------
+
+def _checked(mission: Mission, name: str, need_dt: bool) -> dict:
+    # Imported here: ins_sim.config.checks needs nothing from this module.
+    from ins_sim.config.checks import read_mission_text
+    return read_mission_text(dump_mission(mission), name, need_dt=need_dt)
+
+
+def validate(mission: Mission, name: str = "mission.yaml") -> None:
+    """Checks a mission against the rules of the mission reference.
+
+    The mission is written with `dump_mission` and checked as
+    `ins_sim.config.checks.read_mission_text` checks a file, so it passes
+    exactly when a saved copy would load. Messages name the phase, by its
+    label when it has one; their line numbers count lines of the written
+    YAML.
+
+    Args:
+        mission: The mission.
+        name: The name the messages give the mission. Defaults to
+            "mission.yaml".
+
+    Raises:
+        ConfigError: If the mission breaks a rule, naming the first one.
+
+    Examples:
+        >>> from ins_sim.config.mission import Airborne, Climb, Mission, validate
+        >>> mission = Mission(
+        ...     start=Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,
+        ...                    heading_deg=90.0, speed_kt=250.0),
+        ...     phases=[Climb(pitch_deg=0.0, speed_kt=250.0, to_altitude_ft=8000.0,
+        ...                   label="Up")])
+        >>> validate(mission, name="draft")
+        Traceback (most recent call last):
+        ...
+        ins_sim.config.checks.ConfigError: draft, line 17: phase 1 (climb "Up"): `pitch_deg` must not be 0
+    """
+    _checked(mission, name, need_dt=False)
+
+
+def build(mission: Mission, tau_i: float | None = None, oversample: int | None = None):
+    """Flies a mission, as `build_trajectory` flies a file.
+
+    The mission is checked as `validate` checks it, then built with
+    `ins_sim.trajectory.kinematics.build_trajectory_from_config`, so a
+    mission and its saved file give the same truth.
+
+    Args:
+        mission: The mission.
+        tau_i: Sample interval [s]. When None, the mission's `dt_s`.
+        oversample: As for `build_trajectory`.
+
+    Returns:
+        MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`
+            returns it.
+
+    Raises:
+        ConfigError: If the mission breaks a rule of the mission reference,
+            or `tau_i` is None and the mission has no `dt_s`.
+    """
+    from ins_sim.trajectory.kinematics import build_trajectory_from_config
+    cfg = _checked(mission, "mission.yaml", need_dt=tau_i is None)
+    return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample)

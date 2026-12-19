@@ -3,13 +3,14 @@
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
 from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Loiter, Mission,
                                     OnGround, Site, SpeedRamp, Takeoff, Waypoint,
-                                    dump_mission, mission_from_dict)
+                                    build, dump_mission, mission_from_dict, validate)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -244,3 +245,83 @@ def test_every_mission_round_trips(tmp_path, path):
     second = mission_from_dict(read_mission(copy))
     assert second == first
     assert dump_mission(second) == text
+
+
+# --------------------------------------------------------------------------
+# Checking and building (#148)
+# --------------------------------------------------------------------------
+
+from ins_sim.config.checks import ConfigError  # noqa: E402
+from ins_sim.trajectory.kinematics import build_trajectory, build_trajectory_from_config  # noqa: E402
+
+
+@pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
+def test_the_file_and_the_model_build_the_same_truth(path):
+    from_file = build_trajectory(str(path), tau_i=1.0)
+    from_model = build(mission_from_dict(read_mission(path)), tau_i=1.0)
+    for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb", "f_ib_b", "omega_ib_b"):
+        np.testing.assert_array_equal(getattr(from_model.truth, name), getattr(from_file.truth, name))
+    assert (from_model.v_sprint, from_model.R_turn) == (from_file.v_sprint, from_file.R_turn)
+
+
+@pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
+def test_every_mission_in_the_repo_validates(path):
+    validate(mission_from_dict(read_mission(path)))
+
+
+def test_build_uses_the_missions_time_step_when_given_none(tmp_path):
+    mission = _model(tmp_path, AIRBORNE)                       # dt_s: 0.5
+    assert build(mission).truth.tau_i == 0.5
+    mission.dt_s = None
+    with pytest.raises(ConfigError, match="has no `dt_s`"):
+        build(mission)
+
+
+def test_build_from_config_needs_a_time_step(tmp_path):
+    cfg = read_mission(default_trajectory_path())
+    cfg["simulation_time"] = {}
+    with pytest.raises(ValueError, match="no time step"):
+        build_trajectory_from_config(cfg)
+
+
+def _airborne(*phases):
+    return Mission(start=Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,
+                                  heading_deg=90.0, speed_kt=250.0), phases=list(phases))
+
+
+def _on_ground(*phases):
+    return Mission(start=OnGround(site=Site(lat_deg=18.5, lon_deg=-67.0, elevation_ft=0.0,
+                                            heading_deg=90.0)), phases=list(phases))
+
+
+ROLL = GroundRoll(run_length_m=1500.0, speed_final_kt=150.0)
+TAKEOFF = Takeoff(pitch_deg=5.0, speed_kt=200.0, duration_s=10.0)
+
+
+@pytest.mark.parametrize("mission, reason", [
+    (_airborne(Climb(pitch_deg=0.0, speed_kt=250.0, to_altitude_ft=8000.0, label="Up")),
+     'phase 1 (climb "Up"): `pitch_deg` must not be 0'),
+    (_airborne(ROLL), "phase 1 (ground_roll): a mission with an airborne start can't have"),
+    (_airborne(TAKEOFF), "phase 1 (takeoff): a 'takeoff' must come straight after"),
+    (_on_ground(TAKEOFF), "the first phase must be a 'ground_roll'"),
+    (_on_ground(ROLL, SpeedRamp(duration_s=10.0, speed_end_mach=0.5)),
+     "phase 2 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint'"),
+    (_on_ground(ROLL, TAKEOFF, SpeedRamp(duration_s=10.0)),
+     "phase 3 (speed_ramp) has neither `speed_end_kt` nor `speed_end_mach`"),
+    (_on_ground(ROLL, TAKEOFF, Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=3000.0,
+                                        loiter=Loiter(n_turns=0, bank_angle_deg=30.0))),
+     "phase 3 (waypoint), `loiter`: `n_turns` must be above 0"),
+])
+def test_validate_names_the_rule_a_mission_breaks(mission, reason):
+    with pytest.raises(ConfigError) as caught:
+        validate(mission)
+    assert caught.value.reason.startswith(reason)
+    with pytest.raises(ConfigError):
+        build(mission, tau_i=1.0)
+
+
+def test_validate_checks_the_defaults(tmp_path):
+    mission = _model(tmp_path, AIRBORNE)
+    mission.defaults.bank_angle_deg = 90.0
+    with pytest.raises(ConfigError, match="`bank_angle_deg` must be below 90"):
+        validate(mission, name="draft")

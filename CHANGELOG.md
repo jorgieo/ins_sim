@@ -47,6 +47,13 @@ version may change the API.
   and checks a mission given as YAML text, with the same results and
   errors as `read_mission` gives for a file holding that text; its line
   numbers count from the text's first line. ([#147])
+- **Checking and flying a mission in memory.** `validate(mission)` checks
+  a mission model against the rules of the mission reference, and
+  `build(mission)` flies it; both work from the YAML `dump_mission`
+  writes, so a mission and its saved file pass the same rules and give
+  the same truth. `build_trajectory_from_config` builds the truth of a
+  mission that has already been read, and `build_trajectory` now reads
+  the file and calls it. ([#148])
 
 ### Fixed
 
@@ -244,6 +251,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#144]: https://github.com/jorgieo/ins_sim/issues/144
 [#145]: https://github.com/jorgieo/ins_sim/issues/145
 [#147]: https://github.com/jorgieo/ins_sim/issues/147
+[#148]: https://github.com/jorgieo/ins_sim/issues/148
 
 ## [0.4.0] - 2026-11-23
 
