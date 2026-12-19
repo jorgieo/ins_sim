@@ -85,14 +85,23 @@ def _heading_between(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
 
 
 def _move(lat: float, lon: float, heading_deg: float, distance_m: float,
-          height_m: float) -> tuple[float, float]:
-    """Moves a point a short distance along a true heading on the WGS-84 ellipsoid."""
+          height_m: float, label: str) -> tuple[float, float]:
+    """Moves a point a short distance along a true heading on the WGS-84 ellipsoid.
+
+    The east offset divides by cos(latitude), so a point within 0.1 deg of
+    a pole, or one the move would take past it, is rejected.
+    """
+    if abs(lat) > 89.9:
+        raise ValueError(f"{label}: a displaced threshold this close to a pole is not supported")
     L = math.radians(lat)
     R_N, R_E = wgs84_radii(L)
     psi = math.radians(heading_deg)
     d_lat = distance_m * math.cos(psi) / (float(R_N) + height_m)
     d_lon = distance_m * math.sin(psi) / ((float(R_E) + height_m) * math.cos(L))
-    return lat + math.degrees(d_lat), (lon + math.degrees(d_lon) + 180.0) % 360.0 - 180.0
+    moved_lat = lat + math.degrees(d_lat)
+    if abs(moved_lat) > 90.0:
+        raise ValueError(f"{label}: the displaced threshold moves past a pole")
+    return moved_lat, (lon + math.degrees(d_lon) + 180.0) % 360.0 - 180.0
 
 
 def runway_ends(rows: Iterable[dict[str, str]]) -> Iterator[dict[str, object]]:
@@ -117,7 +126,8 @@ def runway_ends(rows: Iterable[dict[str, str]]) -> Iterator[dict[str, object]]:
         ('26', 270.0, None)
     """
     for row in rows:
-        if row["closed"].strip() != "0":
+        airport = row["airport_ident"].strip()
+        if row["closed"].strip() != "0" or not airport:
             continue
         length_ft = _number(row, "length_ft", 0.0, 100_000.0)
         for end, other in (("le", "he"), ("he", "le")):
@@ -137,8 +147,9 @@ def runway_ends(rows: Iterable[dict[str, str]]) -> Iterator[dict[str, object]]:
             elevation_ft = _number(row, f"{end}_elevation_ft", -2_000.0, 30_000.0)
             displaced_ft = _number(row, f"{end}_displaced_threshold_ft", 0.0, 20_000.0)
             if displaced_ft:
-                lat, lon = _move(lat, lon, heading, displaced_ft * FT, (elevation_ft or 0.0) * FT)
-            yield {"airport": row["airport_ident"].strip(), "runway": ident,
+                lat, lon = _move(lat, lon, heading, displaced_ft * FT, (elevation_ft or 0.0) * FT,
+                                 f"runway {ident} at {airport}")
+            yield {"airport": airport, "runway": ident,
                    "lat_deg": lat, "lon_deg": lon, "elevation_ft": elevation_ft,
                    "heading_deg": heading, "length_ft": length_ft}
 
@@ -182,19 +193,17 @@ def build_table(source_text: str, data_date: str) -> bytes:
     return buffer.getvalue()
 
 
-def download(url: str = URL) -> tuple[str, str]:
-    """Downloads runways.csv, and returns its text and its date (Last-Modified)."""
+def download(url: str = URL) -> tuple[str, str | None]:
+    """Downloads runways.csv, and returns its text and its date (Last-Modified, or None)."""
     with urllib.request.urlopen(url, timeout=60) as response:
-        content_type = response.headers.get("Content-Type", "")
-        if not content_type.startswith("text/csv"):
+        content_type = response.headers.get_content_type()
+        if content_type != "text/csv":
             raise ValueError(f"{url} served {content_type!r}, not text/csv")
         data = response.read(MAX_DOWNLOAD + 1)
         modified = response.headers.get("Last-Modified")
     if len(data) > MAX_DOWNLOAD:
         raise ValueError(f"{url} is larger than {MAX_DOWNLOAD} bytes")
     date = parsedate_to_datetime(modified).date().isoformat() if modified else None
-    if date is None:
-        raise ValueError(f"{url} gave no Last-Modified date: pass --input and --date")
     return data.decode("utf-8"), date
 
 
@@ -211,6 +220,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         text, date = download()
         date = args.date or date
+        if not date:
+            parser.error("the download gave no Last-Modified date: pass --date")
     table = build_table(text, date)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(table)

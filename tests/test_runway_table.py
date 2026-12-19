@@ -45,6 +45,7 @@ def test_keeps_open_runway_ends_with_coordinates_and_a_heading():
         "4,DDDD,5000,0,H1,10,20,100,,,,,,,,\n",                       # no heading, no other end
         "5,EEEE,,0,36,10,20,,360,,18,,,,,\n",                          # 360 becomes 0; blanks kept blank
         "6,FFFF,5000,0,36,10,20,,359.97,,18,,,,,\n",                 # rounds to 360, written as 0
+        "7, ,5000,0,09,10,20,100,90,,27,10,20.01,110,270,\n",         # no airport ident
     )
     assert [(r["airport"], r["runway"]) for r in rows] == [
         ("AAAA", "09"), ("AAAA", "27"), ("CCCC", "27"), ("EEEE", "36"), ("FFFF", "36")]
@@ -87,10 +88,18 @@ def test_output_is_deterministic_and_credits_the_source():
     (HEADER + "1,AAAA,5000,0,09,95,20,,90,,,,,,,\n", "out of range"),
     (HEADER + "1,AAAA,5000,0,09,10,20,,nan,,,,,,,\n", "out of range"),
     (HEADER + "1,AAAA,5000,0,09,10,20,,90,,,,,,,\n2,AAAA,5000,0,09,11,20,,90,,,,,,,\n", "twice"),
+    (HEADER + "1,AAAA,5000,0,36,89.95,0,,0,1000,,,,,,\n", "close to a pole"),
 ])
 def test_rejects_bad_input(source, message):
     with pytest.raises(ValueError, match=message):
         brt.build_table(source, "2026-12-19")
+
+
+def test_a_move_past_a_pole_is_rejected():
+    # Unreachable from a table row (displaced thresholds stop at 20,000 ft),
+    # so call the helper directly.
+    with pytest.raises(ValueError, match="past a pole"):
+        brt._move(89.89, 0.0, 0.0, 20_000.0, 0.0, "runway 36 at AAAA")
 
 
 # The packaged table
@@ -113,7 +122,7 @@ def test_packaged_table_is_readable_and_in_range():
 
 
 def test_packaged_table_ships_in_the_wheel_and_the_bundle():
-    package_data = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["setuptools"]["package-data"]
+    package_data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]["package-data"]
     assert any(Path("data/runways.csv.gz").match(p) for p in package_data["ins_sim"])
     assert '"ins_sim" / "data" / "runways.csv.gz"' in (ROOT / "ins_sim.spec").read_text(encoding="utf-8")
 
