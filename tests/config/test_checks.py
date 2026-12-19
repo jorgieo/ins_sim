@@ -496,3 +496,98 @@ def test_a_text_name_is_kept_as_given(name):
     with pytest.raises(ConfigError) as caught:
         read_mission_text("", name)
     assert str(caught.value) == f"{name}: the file is empty"
+
+
+# --------------------------------------------------------------------------
+# Runway references in the start (#152)
+# --------------------------------------------------------------------------
+
+from ins_sim.config.runways import find_runway  # noqa: E402
+
+RUNWAY_START = (Path(__file__).parents[1] / "fixtures" / "bqn_runway_start.yaml").read_text(
+    encoding="utf-8")
+
+
+def _with_start(body):
+    """The runway-start mission with the `on_ground` block replaced."""
+    return re.sub(r"  on_ground:\n(    .*\n)+", "  on_ground:\n" + body, RUNWAY_START, count=1)
+
+
+def _site_of(end, elevation_ft=None):
+    return {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
+            "elevation_ft": end.elevation_ft if elevation_ft is None else elevation_ft,
+            "heading_deg": end.heading_deg}
+
+
+def test_a_runway_start_is_read_as_its_site():
+    start = read_mission_text(RUNWAY_START)["start"]["on_ground"]
+    assert start["runway"] == {"airport": "TJBQ", "runway": "08"}
+    assert {k: start[k] for k in ("lat_deg", "lon_deg", "elevation_ft", "heading_deg")} == \
+        _site_of(find_runway("TJBQ", "08"))
+
+
+@pytest.mark.parametrize("body", [
+    '    runway: {airport: tjbq, runway: "08"}\n',
+    "    runway: {airport: TJBQ, runway: 26}\n",          # YAML reads 26 as a number
+])
+def test_runway_idents_ignore_case_and_may_be_numbers(body):
+    start = read_mission_text(_with_start(body))["start"]["on_ground"]
+    assert start["heading_deg"] in (72.0, 252.0)
+
+
+def test_a_runway_without_an_elevation_takes_one_from_the_reference():
+    body = '    runway: {airport: FR-0330, runway: "15", elevation_ft: 300}\n'
+    start = read_mission_text(_with_start(body))["start"]["on_ground"]
+    assert {k: start[k] for k in ("lat_deg", "lon_deg", "elevation_ft", "heading_deg")} == \
+        _site_of(find_runway("FR-0330", "15"), elevation_ft=300)
+
+
+@pytest.mark.parametrize("body, at, reason", [
+    ('    runway: {airport: TJBX, runway: "08"}\n', r"runway: \{",
+     '`start`, `on_ground`, `runway`: no airport "TJBX" in the runway table (did you mean TJBQ'),
+    ("    runway: {airport: TJBQ, runway: 8}\n", r"runway: \{",
+     '`start`, `on_ground`, `runway`: no runway "8" at TJBQ in the runway table '
+     "(did you mean 08?); its runways are 08, 26"),
+    ("    runway:\n      airport: TJBQ\n      runway: '8'\n", r"runway: '8'",
+     '`start`, `on_ground`, `runway`: no runway "8" at TJBQ'),
+    ("    runway:\n      airport: TJBX\n      runway: '08'\n", r"airport: TJBX",
+     '`start`, `on_ground`, `runway`: no airport "TJBX"'),
+    ("    runway: {airport: TJBQ}\n", r"runway: \{", "`start`, `on_ground`, `runway` has no `runway`"),
+    ('    runway: {airprot: TJBQ, runway: "08"}\n', r"runway: \{",
+     "`start`, `on_ground`, `runway` has no `airport` (is `airprot` a misspelling of it?)"),
+    ("    runway: TJBQ 08\n", r"runway: TJBQ", "`start`, `on_ground`, `runway` must be a mapping"),
+    ("    runway: {airport: TJBQ, runway: 8.0}\n", r"runway: \{",
+     "`start`, `on_ground`, `runway`: `runway` must be an ident such as \"08\", not 8.0"),
+    ('    runway: {airport: "", runway: "08"}\n', r"runway: \{",
+     "`start`, `on_ground`, `runway`: `airport` must be an ident such as TJBQ"),
+    ('    runwy: {airport: TJBQ, runway: "08"}\n', r"^  on_ground:",
+     "`start`, `on_ground` needs a `runway`, or `lat_deg`, `lon_deg`, `elevation_ft` and "
+     "`heading_deg` (is `runwy` a misspelling of it?)"),
+    ('    runway: {airport: TJBQ, runway: "08"}\n    heading_deg: 72\n', r"heading_deg: 72",
+     "`start`, `on_ground`: give either a `runway` or `heading_deg` and the other site keys, "
+     "not both"),
+    ('    runway: {airport: TJBQ, runway: "08", elevation_ft: 240}\n', r"runway: \{",
+     "`start`, `on_ground`, `runway`: the runway table gives TJBQ 08 an elevation of 237 ft, "
+     "so remove `elevation_ft` here"),
+    ('    runway: {airport: FR-0330, runway: "15"}\n', r"runway: \{",
+     "`start`, `on_ground`, `runway`: the runway table has no elevation for FR-0330 15, "
+     "so give `elevation_ft`"),
+    ('    runway: {airport: FR-0330, runway: "15", elevation_ft: high}\n', r"runway: \{",
+     "`start`, `on_ground`, `runway`: `elevation_ft` must be a number"),
+])
+def test_runway_reference_rules(tmp_path, body, at, reason):
+    text = _with_start(body)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason)
+
+
+def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
+    end = find_runway("TJBQ", "08")
+    site = "".join(f"    {k}: {v!r}\n" for k, v in _site_of(end).items())
+    by_runway = build_trajectory(str(_write(tmp_path, RUNWAY_START, "runway.yaml")), tau_i=1.0).truth
+    by_site = build_trajectory(str(_write(tmp_path, _with_start(site), "site.yaml")), tau_i=1.0).truth
+    for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
+        np.testing.assert_array_equal(getattr(by_runway, name), getattr(by_site, name))
+    assert by_runway.L_b[0] == pytest.approx(np.radians(end.lat_deg))
+    assert np.degrees(by_runway.euler_nb[0, 2]) % 360 == pytest.approx(end.heading_deg)

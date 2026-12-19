@@ -232,7 +232,8 @@ def test_left_out_values_are_not_written(tmp_path):
 def test_the_round_trip_covers_every_kind_of_mission_file():
     names = {path.name for path in MISSION_FILES}
     assert {"bqn_departure.yaml", "training_flight.yaml", "tiny_phases.yaml",
-            "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml"} <= names
+            "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml",
+            "bqn_runway_start.yaml"} <= names
 
 
 @pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
@@ -329,3 +330,39 @@ def test_validate_checks_the_defaults(tmp_path):
     mission.defaults.bank_angle_deg = 90.0
     with pytest.raises(ConfigError, match="`bank_angle_deg` must be below 90"):
         validate(mission, name="draft")
+
+
+# --------------------------------------------------------------------------
+# Runway references (#152)
+# --------------------------------------------------------------------------
+
+from ins_sim.config.checks import read_mission_text  # noqa: E402
+from ins_sim.config.mission import RunwayRef  # noqa: E402
+
+
+def test_a_runway_start_is_kept_as_a_reference():
+    mission = mission_from_dict(read_mission(FIXTURES / "bqn_runway_start.yaml"))
+    assert mission.start == OnGround(runway=RunwayRef(airport="TJBQ", runway="08"))
+    assert '    runway:\n      airport: TJBQ\n      runway: "08"\n' in dump_mission(mission)
+
+
+def test_a_runway_elevation_is_kept_and_written():
+    start = OnGround(runway=RunwayRef(airport="FR-0330", runway="15", elevation_ft=300.0))
+    mission = _on_ground(ROLL, TAKEOFF)
+    mission.start = start
+    validate(mission)
+    assert mission_from_dict(read_mission_text(dump_mission(mission))).start == start
+
+
+@pytest.mark.parametrize("start, reason", [
+    (OnGround(), "`start`, `on_ground` needs a `runway`"),
+    (OnGround(site=Site(lat_deg=18.5, lon_deg=-67.0, elevation_ft=0.0, heading_deg=90.0),
+              runway=RunwayRef(airport="TJBQ", runway="08")),
+     "`start`, `on_ground`: give either a `runway` or"),
+    (OnGround(runway=RunwayRef(airport="TJBQ", runway="8")), 'no runway "8" at TJBQ'),
+])
+def test_validate_checks_the_start(start, reason):
+    mission = _on_ground(ROLL, TAKEOFF)
+    mission.start = start
+    with pytest.raises(ConfigError, match=re.escape(reason)):
+        validate(mission)

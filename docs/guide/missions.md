@@ -38,7 +38,9 @@ The file has these parts:
   differences.
 - **`start`** is the starting point: here `on_ground`, on the runway, with
   its elevation in feet above mean sea level and the runway heading that
-  the ground roll and takeoff fly.
+  the ground roll and takeoff fly. To start on a real runway, give it by
+  name instead, as `runway: {airport: TJBQ, runway: "08"}`, and ins_sim
+  looks up its position, elevation and heading in its runway table.
 - **`defaults`** holds settings that several phases share, here the bank
   angle for the turns onto each leg.
 - **`simulation_time`** holds a time step that only a Python script uses,
@@ -146,6 +148,8 @@ script or `main.py` raises the same message as a `ConfigError`, a kind of
 | `phase 3 has an unknown type 'clmb'...` | A misspelt phase type. |
 | `phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'` | Another phase between the ground roll and the takeoff. |
 | ``phase 1 (ground_roll): format 2 takes the heading from `start`...`` | A `heading_deg` left on the ground roll or takeoff after updating a format 1 file: the runway heading belongs in `start`. |
+| `` `start`, `on_ground`, `runway`: no runway "8" at TJBQ in the runway table (did you mean 08?)... `` | The runway table has no such airport or runway; the message suggests close matches, or lists the airport's runways. |
+| `` `start`, `on_ground`, `runway`: the runway table has no elevation for ... `` | OurAirports has no elevation for that runway end: add `elevation_ft` to the `runway` mapping. |
 | `phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...` | A Mach `speed_ramp` before any phase has set the altitude. |
 | ``phase 3 (climb): `pitch_deg` must not be 0`` | A climb needs a flight-path angle. |
 | `YAML syntax error: ...` | The file isn't valid YAML at that line: often a tab, or a missing colon or dash. |

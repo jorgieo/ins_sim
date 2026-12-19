@@ -28,14 +28,30 @@ The app lists a file as a mission only if it has a `phases` key.
 It holds exactly one of these:
 
 **`on_ground`**: the mission starts from rest, and its first phase must be
-a `ground_roll`.
+a `ground_roll`. It gives either a site, with these four keys:
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `lat_deg` | yes | ° | Latitude of the starting point, positive north |
 | `lon_deg` | yes | ° | Longitude, positive east |
 | `elevation_ft` | yes | ft | Elevation of the starting point above mean sea level. With no geoid model, ins_sim uses it as the height above the WGS-84 ellipsoid. |
-| `heading_deg` | yes | ° | Runway heading, flown by the ground roll and the takeoff |
+| `heading_deg` | yes | ° | Runway heading, clockwise from true north, flown by the ground roll and the takeoff |
+
+or a `runway` from the runway table that ships with ins_sim, which gives
+the runway end's threshold position, elevation and true heading:
+
+| Key of `runway` | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `airport` | yes | | The airport ident, as [OurAirports](https://ourairports.com/data/) gives it: usually the ICAO code, such as TJBQ |
+| `runway` | yes | | The runway end, such as `"08"` or `10L`. Quote an ident that starts with 0: YAML readers other than ins_sim's take `08` as the number 8. |
+| `elevation_ft` | only where the table has none | ft | Elevation of the runway end above mean sea level. Give it only for a runway end the table has no elevation for; the error says when. |
+
+Idents are matched without regard to case. An unknown airport gets close
+matches in the error, and an unknown runway gets the airport's runways. The
+table holds about 36,000 open runway ends from OurAirports, which may be
+wrong or out of date: use them for simulation only, never for navigation.
+A runway end's displaced threshold is applied only where OurAirports lists
+one.
 
 **`airborne`**: the mission starts in flight, and no phase can be a
 `ground_roll` or `takeoff`. The flight begins with about 8 seconds of
@@ -59,6 +75,15 @@ start:
     lon_deg: -67.1294
     elevation_ft: 237.0
     heading_deg: 82.0
+```
+
+or, from runway 08 at Rafael Hernández Airport:
+
+```yaml
+format: 2
+start:
+  on_ground:
+    runway: {airport: TJBQ, runway: "08"}
 ```
 
 ## defaults

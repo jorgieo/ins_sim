@@ -33,7 +33,7 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
     from ins_sim.trajectory.kinematics import MissionTrajectory
 
 __all__ = [
-    "Mission", "Defaults", "Site", "OnGround", "Airborne", "GroundRoll", "Takeoff",
+    "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
     "Climb", "Waypoint", "Loiter", "SpeedRamp", "Phase", "Start", "mission_from_dict",
     "dump_mission", "validate", "build",
 ]
@@ -76,14 +76,37 @@ class Site:
 
 
 @dataclass(kw_only=True)
+class RunwayRef:
+    """A runway end in the runway table, by its airport and runway idents.
+
+    The table gives the threshold's position, elevation and true heading;
+    see `ins_sim.config.runways.find_runway`.
+
+    Attributes:
+        airport: The airport ident, such as TJBQ.
+        runway: The runway end's ident, such as 08.
+        elevation_ft: Elevation above mean sea level [ft], given only for a
+            runway end that has none in the table.
+    """
+
+    airport: str
+    runway: str
+    elevation_ft: float | None = None
+
+
+@dataclass(kw_only=True)
 class OnGround:
     """A start from rest on the ground; the first phase is a `GroundRoll`.
 
+    Give exactly one of `site` and `runway`.
+
     Attributes:
         site: Where the ground roll starts, and its heading.
+        runway: A runway end from the runway table, in place of a site.
     """
 
-    site: Site
+    site: Site | None = None
+    runway: RunwayRef | None = None
 
 
 @dataclass(kw_only=True)
@@ -282,6 +305,12 @@ def _start(cfg) -> Start:
                         alt_ft=_number(a["alt_ft"]), heading_deg=_number(a["heading_deg"]),
                         speed_kt=_number(a["speed_kt"]))
     g = start["on_ground"]
+    if "runway" in g:
+        # The reader also fills in the runway end's site; the model keeps
+        # the reference, so the mission is written back as it was read.
+        r = g["runway"]
+        return OnGround(runway=RunwayRef(airport=str(r["airport"]), runway=str(r["runway"]),
+                                         elevation_ft=_optional_number(r, "elevation_ft")))
     return OnGround(site=Site(lat_deg=_number(g["lat_deg"]), lon_deg=_number(g["lon_deg"]),
                               elevation_ft=_number(g["elevation_ft"]),
                               heading_deg=_number(g["heading_deg"])))
@@ -356,8 +385,10 @@ class _Dumper(yaml.SafeDumper):
 
 
 def _represent_str(dumper, text):
-    # Multi-line text, such as a description, as a literal block.
-    style = "|" if "\n" in text else None
+    # Multi-line text, such as a description, as a literal block. Text of
+    # digits only, such as runway 08, in quotes: other YAML readers would
+    # take `08` as the number 8.
+    style = "|" if "\n" in text else '"' if text.isdigit() else None
     return dumper.represent_scalar("tag:yaml.org,2002:str", text, style=style)
 
 
@@ -385,7 +416,10 @@ def _phase_dict(phase) -> dict:
 def _start_dict(start) -> dict:
     if isinstance(start, Airborne):
         return {"airborne": _fields(start)}
-    return {"on_ground": _fields(start.site)}
+    # Both or neither are written as they are, so `validate` reports them.
+    site = {} if start.site is None else _fields(start.site)
+    runway = {} if start.runway is None else {"runway": _fields(start.runway)}
+    return {"on_ground": {**runway, **site}}
 
 
 def dump_mission(mission: Mission) -> str:

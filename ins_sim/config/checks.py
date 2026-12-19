@@ -54,7 +54,8 @@ _IMU_OPTIONAL = {
 }
 _ABOVE_ZERO = {"bias_tau_s", "drift_tau_s"}
 
-#: The keys of each kind of format 2 `start`, all required.
+#: The keys of each kind of format 2 `start`, all required, except that an
+#: `on_ground` start can give a `runway` from the runway table in their place.
 START_KEYS = {
     "on_ground": ("lat_deg", "lon_deg", "elevation_ft", "heading_deg"),
     "airborne": ("lat_deg", "lon_deg", "alt_ft", "heading_deg", "speed_kt"),
@@ -443,10 +444,72 @@ def _check_start(check: _Checker, data: _Map) -> str:
     if not isinstance(value, _Map):
         check.fail(start.key_lines[kind], f"{where} must be a mapping of keys")
     value.line = start.key_lines[kind]      # a missing key is reported at `on_ground:`
+    if kind == "on_ground" and "runway" in value:
+        given = [k for k in START_KEYS[kind] if k in value]
+        if given:
+            check.fail(value.key_lines[given[0]],
+                       f"{where}: give either a `runway` or `{given[0]}` and the other site "
+                       "keys, not both")
+        value.update(_resolve_runway(check, value, "runway", where))
+        return kind
+    if kind == "on_ground" and not any(k in value for k in START_KEYS[kind]):
+        hint = check._hint(value, "runway", START_KEYS[kind])
+        check.fail(value.line, f"{where} needs a `runway`, or `lat_deg`, `lon_deg`, "
+                               f"`elevation_ft` and `heading_deg`{hint}")
     for key in START_KEYS[kind]:
         check.number(value, key, where, known=START_KEYS[kind],
                      above=0 if key == "speed_kt" else None)
     return kind
+
+
+#: The keys of a runway reference; `elevation_ft` only where the table has none.
+RUNWAY_KEYS = ("airport", "runway", "elevation_ft")
+
+
+def _resolve_runway(check: _Checker, m: _Map, key: str, where: str) -> dict:
+    """Looks up the runway reference ``m[key]`` in the runway table.
+
+    Returns:
+        dict: The runway end's ``lat_deg``, ``lon_deg``, ``elevation_ft``
+            and ``heading_deg``, as a site gives them.
+    """
+    from ins_sim.config.runways import RunwayNotFoundError, find_runway
+
+    ref = m[key]
+    where = f"{where}, `{key}`"
+    if not isinstance(ref, _Map):
+        check.fail(m.key_lines[key], f"{where} must be a mapping such as "
+                                     '`{airport: TJBQ, runway: "08"}`')
+    ref.line = m.key_lines[key]
+    idents = {}
+    for k in ("airport", "runway"):
+        if k not in ref:
+            check.fail(ref.line, f"{where} has no `{k}`{check._hint(ref, k, RUNWAY_KEYS)}")
+        value = ref[k]
+        # YAML reads `runway: 26` as a number; a whole number is an ident too.
+        if isinstance(value, bool) or not isinstance(value, (str, int)) or not str(value).strip():
+            example = "TJBQ" if k == "airport" else '"08"'
+            check.fail(ref.key_lines[k], f"{where}: `{k}` must be an ident such as "
+                                         f"{example}, not {value!r}")
+        idents[k] = str(value)
+    try:
+        end = find_runway(idents["airport"], idents["runway"])
+    except RunwayNotFoundError as exc:
+        bad = "airport" if str(exc).startswith("no airport") else "runway"
+        check.fail(ref.key_lines[bad], f"{where}: {exc}")
+    elevation_ft = end.elevation_ft
+    if "elevation_ft" in ref:
+        if elevation_ft is not None:
+            check.fail(ref.key_lines["elevation_ft"],
+                       f"{where}: the runway table gives {end.airport} {end.runway} an "
+                       f"elevation of {elevation_ft:g} ft, so remove `elevation_ft` here")
+        check.number(ref, "elevation_ft", where)
+        elevation_ft = ref["elevation_ft"]
+    elif elevation_ft is None:
+        check.fail(ref.line, f"{where}: the runway table has no elevation for "
+                             f"{end.airport} {end.runway}, so give `elevation_ft`")
+    return {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
+            "elevation_ft": elevation_ft, "heading_deg": end.heading_deg}
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:

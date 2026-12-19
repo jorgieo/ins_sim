@@ -65,6 +65,14 @@ version may change the API.
   a `RunwayEnd` with its threshold position, elevation, true heading and
   length. It ignores case; an unknown airport gets close-match
   suggestions, and an unknown runway lists the airport's runways. ([#151])
+- **Starting on a runway by name.** An `on_ground` start can give
+  `runway: {airport: TJBQ, runway: "08"}` in place of its position,
+  elevation and heading, which then come from the runway table; where the
+  table has no elevation for that runway end, the reference gives
+  `elevation_ft`. Errors give the line, with close matches for an unknown
+  airport or runway. The mission model keeps the reference as a
+  `RunwayRef`, and `dump_mission` writes it back, quoting runway idents
+  made of digits. ([#152])
 
 ### Fixed
 
@@ -265,6 +273,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#148]: https://github.com/jorgieo/ins_sim/issues/148
 [#150]: https://github.com/jorgieo/ins_sim/issues/150
 [#151]: https://github.com/jorgieo/ins_sim/issues/151
+[#152]: https://github.com/jorgieo/ins_sim/issues/152
 
 ## [0.4.0] - 2026-11-23
 
