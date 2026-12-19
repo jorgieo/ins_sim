@@ -34,7 +34,7 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
 
 __all__ = [
     "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
-    "Climb", "Waypoint", "Loiter", "SpeedRamp", "Phase", "Start", "mission_from_dict",
+    "Climb", "Waypoint", "Orbit", "Pattern", "SpeedRamp", "Phase", "Start", "mission_from_dict",
     "dump_mission", "validate", "build",
 ]
 
@@ -188,18 +188,24 @@ class Climb:
 
 
 @dataclass(kw_only=True)
-class Loiter:
-    """Whole circles flown at the end of a waypoint leg.
+class Orbit:
+    """A pattern of whole circles, entered at its waypoint: the file's `pattern: {type: orbit}`.
 
     Attributes:
-        n_turns: Number of full circles.
-        bank_angle_deg: Bank angle of the circles [deg].
-        direction: 'right' or 'left'.
+        turns: Number of full circles.
+        direction: 'right' (clockwise seen from above) or 'left'.
+        bank_angle_deg: Bank angle of the circles [deg], or None for
+            `defaults.bank_angle_deg`. With the speed, it sets their radius.
     """
 
-    n_turns: int
-    bank_angle_deg: float
+    TYPE: ClassVar[str] = "orbit"
+    turns: int
     direction: str = "right"
+    bank_angle_deg: float | None = None
+
+
+#: The patterns a waypoint can fly.
+Pattern = Orbit
 
 
 @dataclass(kw_only=True)
@@ -211,7 +217,7 @@ class Waypoint:
         lon_deg: Longitude of the fix, positive east [deg].
         alt_ft: Altitude at the end of the leg, above mean sea level [ft].
         speed_kt: Speed on the leg [kt], or None to keep the current speed.
-        loiter: Circles to fly at the fix, or None.
+        pattern: A pattern entered at the fix, or None.
         label: A short name for the phase, or None.
     """
 
@@ -220,7 +226,7 @@ class Waypoint:
     lon_deg: float
     alt_ft: float
     speed_kt: float | None = None
-    loiter: Loiter | None = None
+    pattern: Pattern | None = None
     label: str | None = None
 
 
@@ -329,13 +335,13 @@ def _phase(p) -> Phase:
         return Climb(pitch_deg=_number(p["pitch_deg"]), speed_kt=_number(p["speed_kt"]),
                      to_altitude_ft=_number(p["to_altitude_ft"]), label=label)
     if cls is Waypoint:
-        loiter = p.get("loiter")
+        pattern = p.get("pattern")
         return Waypoint(
             lat_deg=_number(p["lat_deg"]), lon_deg=_number(p["lon_deg"]),
             alt_ft=_number(p["alt_ft"]), speed_kt=_optional_number(p, "speed_kt"),
-            loiter=None if loiter is None else Loiter(
-                n_turns=int(loiter["n_turns"]), bank_angle_deg=_number(loiter["bank_angle_deg"]),
-                direction=loiter.get("direction", "right")),
+            pattern=None if pattern is None else Orbit(
+                turns=int(pattern["turns"]), direction=pattern.get("direction", "right"),
+                bank_angle_deg=_optional_number(pattern, "bank_angle_deg")),
             label=label)
     return SpeedRamp(duration_s=_number(p["duration_s"]),
                      speed_end_kt=_optional_number(p, "speed_end_kt"),
@@ -351,8 +357,8 @@ def mission_from_dict(cfg: dict) -> Mission:
             filled in. It is not checked again.
 
     Returns:
-        Mission: The mission. Numbers become floats, except a loiter's
-            `n_turns`, an int. Keys the model doesn't know are left out, as
+        Mission: The mission. Numbers become floats, except an orbit's
+            `turns`, an int. Keys the model doesn't know are left out, as
             the reader ignores them. So is a value the reader leaves
             unchecked because it won't use it: a `dt_s` that is not a number
             above 0, or a `speed_end_kt` that is not a number next to a
@@ -402,7 +408,10 @@ def _fields(obj) -> dict:
         value = getattr(obj, f.name)
         if value is None:
             continue
-        out[f.name] = _fields(value) if hasattr(value, "__dataclass_fields__") else value
+        if hasattr(value, "__dataclass_fields__"):
+            # A nested object with a type, such as a pattern, writes it first.
+            value = {**({"type": value.TYPE} if hasattr(value, "TYPE") else {}), **_fields(value)}
+        out[f.name] = value
     return out
 
 

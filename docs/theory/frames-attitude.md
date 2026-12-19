@@ -252,7 +252,7 @@ navigation-grade IMU spec. The North and East tilts stay within a few
 hundredths of a degree throughout, rippling in the turns: the Schuler loop
 bounds them (see [INS error model](error-model.md)). The heading error starts
 at the spread of the initial alignment, 0.04° (1σ), and steps up during the
-two loiters. There the gyros' axis misalignments act on large turn rates;
+two orbits. There the gyros' axis misalignments act on large turn rates;
 with the misalignments switched off, the heading error stays at 0.04°.
 Nothing bounds the heading error of a free-inertial navigator.
 

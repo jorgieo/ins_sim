@@ -364,7 +364,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
             check.fail(type_line, f"{where}: a 'takeoff' must come straight after a "
                                   "'ground_roll'")
 
-        optional = {"waypoint": ("speed_kt", "loiter"),
+        optional = {"waypoint": ("speed_kt", "loiter" if fmt == 1 else "pattern"),
                     "speed_ramp": ("speed_end_kt", "speed_end_mach")}.get(ptype, ())
         required = PHASE_KEYS[ptype]
         if fmt == 2 and ptype in _HEADING_FROM_START:
@@ -380,8 +380,20 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
 
         if ptype == "waypoint":
             check.number(phase, "speed_kt", where, required=False)
-            if phase.get("loiter") is not None:     # empty: no loiter
-                _check_loiter(check, phase, where)
+            if fmt == 1:
+                if "pattern" in phase:
+                    check.fail(phase.key_lines["pattern"],
+                               f"{where}: `pattern` needs `format: 2`; a format 1 "
+                               "mission circles with `loiter`")
+                if phase.get("loiter") is not None:     # empty: no loiter
+                    _check_loiter(check, phase, where)
+            else:
+                if "loiter" in phase:
+                    check.fail(phase.key_lines["loiter"],
+                               f"{where}: format 2 circles with `pattern: {{type: orbit, "
+                               "turns: ...}` in place of `loiter`")
+                if phase.get("pattern") is not None:    # empty: no pattern
+                    _check_pattern(check, phase, where)
         elif ptype == "speed_ramp":
             if "speed_end_mach" in phase:
                 check.number(phase, "speed_end_mach", where)
@@ -421,6 +433,13 @@ def _convert_format_1(data: _Map) -> None:
     for phase in phases:
         if phase["type"] in _HEADING_FROM_START:
             del phase["heading_deg"]
+        if phase["type"] == "waypoint" and "loiter" in phase:
+            loiter = phase.pop("loiter")
+            if loiter is not None:          # an empty loiter: no circles
+                phase["pattern"] = {"type": "orbit", "turns": loiter["n_turns"],
+                                    **({"direction": loiter["direction"]}
+                                       if "direction" in loiter else {}),
+                                    "bank_angle_deg": loiter["bank_angle_deg"]}
 
 
 def _check_start(check: _Checker, data: _Map) -> str:
@@ -533,6 +552,40 @@ def _find_runway_or_padded(airport: str, runway: str, raw):
             return find_runway(airport, f"{raw:02d}")
         except RunwayNotFoundError:
             return exc
+
+
+#: The pattern types and their own keys, after the common `type` and
+#: `bank_angle_deg`.
+PATTERN_KEYS = {"orbit": ("turns", "direction")}
+
+
+def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
+    """Checks a format 2 waypoint's `pattern`."""
+    pattern = phase["pattern"]
+    if not isinstance(pattern, _Map):
+        check.fail(phase.key_lines["pattern"], f"{where}: `pattern` must be a mapping of keys")
+    pattern.line = phase.key_lines["pattern"]
+    where = f"{where}, `pattern`"
+    types = " and ".join(PATTERN_KEYS)
+    if "type" not in pattern:
+        check.fail(pattern.line, f"{where} has no `type`; the types are {types}")
+    ptype = pattern["type"]
+    if not isinstance(ptype, str) or ptype not in PATTERN_KEYS:
+        check.fail(pattern.key_lines["type"],
+                   f"{where} has an unknown type {ptype!r}; the types are {types}")
+    where = f"{where} ({ptype})"
+    if "exit" in pattern:
+        # Checked here, so it isn't ignored as an unknown key, until patterns fly it.
+        check.fail(pattern.key_lines["exit"],
+                   f"{where}: `exit` is not supported yet; change altitude or speed "
+                   "in the next phase")
+    known = ("type", "bank_angle_deg") + PATTERN_KEYS[ptype]
+    check.number(pattern, "bank_angle_deg", where, required=False, above=0, below=90)
+    check.number(pattern, "turns", where, known=known, above=0, whole=True)
+    direction = pattern.get("direction", "right")
+    if direction not in ("right", "left"):
+        check.fail(pattern.key_lines["direction"],
+                   f"{where}: `direction` must be right or left, not {direction!r}")
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:

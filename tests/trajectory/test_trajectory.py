@@ -10,7 +10,7 @@ from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
-    _straight, _climb, _turn, _loiter, _join,
+    _straight, _climb, _turn, _orbit, _join,
 )
 
 FIXTURE_YAML = os.path.join(os.path.dirname(__file__), "..", "fixtures", "tiny_phases.yaml")
@@ -357,7 +357,7 @@ def test_a_join_gives_the_shared_sample_the_next_velocity():
 
 @pytest.mark.parametrize("dt", [0.1, 1.0])
 def test_a_loiter_closes_its_circles(dt):
-    pos, vel = _loiter(np.array([5.0, 7.0, -900.0]), 40.0, 128.6, -900.0, 2, 3000.0, dt=dt)
+    pos, vel = _orbit(np.array([5.0, 7.0, -900.0]), 40.0, 128.6, -900.0, 2, 3000.0, dt=dt)
     np.testing.assert_allclose(pos[-1], pos[0], atol=1e-6)
     np.testing.assert_allclose(vel[-1], vel[0], atol=1e-9)
 

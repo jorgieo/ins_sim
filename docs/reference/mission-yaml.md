@@ -165,15 +165,29 @@ end of the turn to the fix: see
 | `lon_deg` | yes | ° | Longitude of the fix |
 | `alt_ft` | yes | ft | Altitude at the end of the leg, above mean sea level |
 | `speed_kt` | no | kt | Speed on the leg, from the end of the turn. Without it, the current speed. |
-| `loiter` | no | – | Circles to fly at the end of the leg: see below |
+| `pattern` | no | – | A pattern to fly at the end of the leg, entered at the fix: see below |
 
-The `loiter` block:
+The `pattern` block names its `type`. The only type so far is `orbit`:
+whole circles, entered at the fix on the course flown in, at the leg's
+altitude and speed.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
-| `n_turns` | yes | – | Number of full circles, a whole number |
-| `bank_angle_deg` | yes | ° | Bank angle of the circles. With the speed, it sets their radius. |
+| `type` | yes | – | `orbit` |
+| `turns` | yes | – | Number of full circles, a whole number above 0 |
 | `direction` | no, default `right` | – | `right` (clockwise seen from above) or `left` |
+| `bank_angle_deg` | no, default `defaults.bank_angle_deg` | ° | Bank angle of the circles, above 0 and below 90. With the speed, it sets their radius. |
+
+```yaml
+  - type: waypoint
+    lat_deg: 18.85
+    lon_deg: -66.80
+    alt_ft: 15000.0
+    pattern:
+      type: orbit
+      turns: 5
+      bank_angle_deg: 30.0
+```
 
 ### speed_ramp
 
@@ -191,7 +205,7 @@ Give the final speed either in knots or as a Mach number.
 The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, `pitch_deg` not 0 in a `climb`, a whole number of
-loiter `n_turns` above 0, and `direction` `right` or `left`. A mistake
+orbit `turns` above 0, and `direction` `right` or `left`. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)
@@ -201,7 +215,7 @@ guide lists the common messages.
 
 A file without `format`, or with `format: 1`, is format 1, the format of
 ins_sim before 0.6.0. It still loads: ins_sim converts it to format 2 when
-it reads it. Format 1 differs in three places:
+it reads it. Format 1 differs in four places:
 
 - **`departure`** in place of `start` and `defaults`, with `lat_deg`,
   `lon_deg`, `alt_ft` (the elevation) and, optionally,
@@ -210,10 +224,14 @@ it reads it. Format 1 differs in three places:
   It becomes the start's heading, so the takeoff's must equal the ground
   roll's.
 - Every mission starts on the ground.
+- A waypoint circles with a **`loiter`** block in place of `pattern`:
+  `n_turns`, `bank_angle_deg` (required) and `direction`. It becomes an
+  orbit with the same circles.
 
 To update a format 1 file, add `format: 2`, replace `departure` with
-`start: {on_ground: ...}` and `defaults`, and move the ground roll's
-heading into the start.
+`start: {on_ground: ...}` and `defaults`, move the ground roll's
+heading into the start, and turn each `loiter` into
+`pattern: {type: orbit, turns: ...}`.
 
 ## The packaged mission
 

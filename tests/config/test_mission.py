@@ -8,7 +8,7 @@ import pytest
 
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
-from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Loiter, Mission,
+from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Mission, Orbit,
                                     OnGround, Site, SpeedRamp, Takeoff, Waypoint,
                                     build, dump_mission, mission_from_dict, validate)
 
@@ -45,7 +45,7 @@ phases:
     alt_ft: 6000
     speed_kt: 280
     label: Box
-    loiter: {n_turns: 2, bank_angle_deg: 30, direction: left}
+    pattern: {type: orbit, turns: 2, direction: left, bank_angle_deg: 30}
   - {type: climb, pitch_deg: -4, speed_kt: 280, to_altitude_ft: 3000}
   - {type: speed_ramp, duration_s: 10, speed_end_kt: 200}
 """
@@ -89,7 +89,7 @@ def test_an_airborne_start_defaults_labels_and_optional_keys(tmp_path):
     assert ramp == SpeedRamp(duration_s=30.0, speed_end_mach=0.5, label="Faster")
     assert waypoint == Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=6000.0, speed_kt=280.0,
                                 label="Box",
-                                loiter=Loiter(n_turns=2, bank_angle_deg=30.0, direction="left"))
+                                pattern=Orbit(turns=2, direction="left", bank_angle_deg=30.0))
     assert climb == Climb(pitch_deg=-4.0, speed_kt=280.0, to_altitude_ft=3000.0)
     assert ramp_kt == SpeedRamp(duration_s=10.0, speed_end_kt=200.0)
 
@@ -98,16 +98,16 @@ def test_numbers_become_floats_and_turns_an_int(tmp_path):
     mission = _model(tmp_path, AIRBORNE)
     assert type(mission.start.alt_ft) is float
     assert type(mission.defaults.bank_angle_deg) is float
-    assert type(mission.phases[1].loiter.n_turns) is int
+    assert type(mission.phases[1].pattern.turns) is int
 
 
 def test_optional_keys_left_out(tmp_path):
     text = AIRBORNE.replace("    speed_kt: 280\n", "").replace(
-        "    loiter: {n_turns: 2, bank_angle_deg: 30, direction: left}\n", "")
+        "    pattern: {type: orbit, turns: 2, direction: left, bank_angle_deg: 30}\n", "")
     waypoint = _model(tmp_path, text).phases[1]
-    assert (waypoint.speed_kt, waypoint.loiter) == (None, None)
-    no_direction = AIRBORNE.replace(", direction: left", "")
-    assert _model(tmp_path, no_direction).phases[1].loiter.direction == "right"
+    assert (waypoint.speed_kt, waypoint.pattern) == (None, None)
+    plain = AIRBORNE.replace(", direction: left, bank_angle_deg: 30", "")
+    assert _model(tmp_path, plain).phases[1].pattern == Orbit(turns=2)
 
 
 def test_each_phase_class_names_its_type():
@@ -187,7 +187,8 @@ def test_the_key_order_is_fixed(tmp_path):
     top = [line.split(":")[0] for line in text.splitlines() if line[:1].isalpha()]
     assert top == ["format", "name", "description", "start", "defaults", "simulation_time", "phases"]
     assert "  - type: speed_ramp\n    label: Faster\n    duration_s: 30.0\n" in text
-    assert "    loiter:\n      n_turns: 2\n      bank_angle_deg: 30.0\n      direction: left\n" in text
+    assert ("    pattern:\n      type: orbit\n      turns: 2\n      direction: left\n"
+            "      bank_angle_deg: 30.0\n") in text
 
 
 @pytest.mark.parametrize("text", [
@@ -314,8 +315,8 @@ TAKEOFF = Takeoff(pitch_deg=5.0, speed_kt=200.0, duration_s=10.0)
     (_on_ground(ROLL, TAKEOFF, SpeedRamp(duration_s=10.0)),
      "phase 3 (speed_ramp) has neither `speed_end_kt` nor `speed_end_mach`"),
     (_on_ground(ROLL, TAKEOFF, Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=3000.0,
-                                        loiter=Loiter(n_turns=0, bank_angle_deg=30.0))),
-     "phase 3 (waypoint), `loiter`: `n_turns` must be above 0"),
+                                        pattern=Orbit(turns=0))),
+     "phase 3 (waypoint), `pattern` (orbit): `turns` must be above 0"),
 ])
 def test_validate_names_the_rule_a_mission_breaks(mission, reason):
     with pytest.raises(ConfigError) as caught:

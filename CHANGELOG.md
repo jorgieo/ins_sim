@@ -75,6 +75,14 @@ version may change the API.
   runway. The mission model keeps the reference as a
   `RunwayRef`, and `dump_mission` writes it back, quoting runway idents
   made of digits. ([#152])
+- **Orbits replace loiters, as the first waypoint pattern.** A format 2
+  waypoint flies a `pattern` entered at its fix; the first type is
+  `orbit`, with `turns`, `direction` and an optional `bank_angle_deg`
+  (`defaults.bank_angle_deg` when left out). A format 2 file can no longer
+  give a `loiter`; a format 1 file's `loiter` still loads, read as an
+  orbit with the same circles, so it flies the same truth. The mission
+  model's `Loiter` is now `Orbit`, under `Waypoint.pattern`. The packaged
+  and example missions use orbits. ([#154])
 
 ### Fixed
 
@@ -276,6 +284,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#150]: https://github.com/jorgieo/ins_sim/issues/150
 [#151]: https://github.com/jorgieo/ins_sim/issues/151
 [#152]: https://github.com/jorgieo/ins_sim/issues/152
+[#154]: https://github.com/jorgieo/ins_sim/issues/154
 
 ## [0.4.0] - 2026-11-23
 

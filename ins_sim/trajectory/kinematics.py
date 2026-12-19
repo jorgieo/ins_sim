@@ -548,7 +548,7 @@ def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
     return pos, vel, exit_hdg
 
 
-def _loiter(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt=0.1):
+def _orbit(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt=0.1):
     """Generates n complete horizontal circles at constant altitude.
 
     The turn rate is adjusted slightly so the last circle closes on a
@@ -557,8 +557,8 @@ def _loiter(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', d
     Args:
         entry: Entry NED position, shape (3,) [m].
         hdg_deg: Initial heading [deg].
-        speed: Speed [m/s], assumed constant through the loiter.
-        alt_ned: Constant NED Down coordinate during the loiter [m].
+        speed: Speed [m/s], assumed constant through the orbit.
+        alt_ned: Constant NED Down coordinate during the orbit [m].
         n_revs: Number of complete revolutions.
         R_turn: Turn radius [m].
         direction: Turn direction, 'right' or 'left'. Defaults to
@@ -1069,19 +1069,19 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
 
             # Concatenate turn + transit into one block
             sub_pos, sub_vel = _join([(pos_t, vel_t), (pos_s, vel_s)])
-            state["alt_ned"] = float(sub_pos[-1, 2])   # a loiter flies at the leg's end
+            state["alt_ned"] = float(sub_pos[-1, 2])   # an orbit flies at the leg's end
 
-            # Optional loiter on arrival
-            loiter_cfg = phase.get("loiter")
-            if loiter_cfg is not None:
-                bank_rad = np.radians(float(loiter_cfg["bank_angle_deg"]))
+            # Optional orbit on arrival: whole circles at the fix
+            pattern = phase.get("pattern")
+            if pattern is not None:
+                bank_rad = np.radians(float(pattern.get("bank_angle_deg", nav_bank_deg)))
                 R_loit   = state["speed"] ** 2 / (g0 * np.tan(bank_rad))
                 if R_turn_global is None:
                     R_turn_global = R_loit
-                pos_l, vel_l = _loiter(
+                pos_l, vel_l = _orbit(
                     sub_pos[-1], state["hdg_deg"], state["speed"],
-                    state["alt_ned"], int(loiter_cfg["n_turns"]),
-                    R_loit, direction=loiter_cfg.get("direction", "right"), dt=tau_i)
+                    state["alt_ned"], int(pattern["turns"]),
+                    R_loit, direction=pattern.get("direction", "right"), dt=tau_i)
                 sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_l, vel_l)])
 
             pos = sub_pos

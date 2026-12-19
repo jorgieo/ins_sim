@@ -83,8 +83,8 @@ def test_text_where_a_number_belongs(tmp_path):
      "phase 2 (ground_roll): only the first phase can be a 'ground_roll'"),
     (lambda t: re.sub(r"direction:(\s+)\w+", r"direction:\1sideways", t, count=1),
      "`direction` must be right or left, not 'sideways'"),
-    (lambda t: re.sub(r"n_turns:(\s+)\d+", r"n_turns:\g<1>1.5", t, count=1),
-     "`n_turns` must be a whole number, not 1.5"),
+    (lambda t: re.sub(r"turns:(\s+)\d+", r"turns:\g<1>1.5", t, count=1),
+     "`turns` must be a whole number, not 1.5"),
 ])
 def test_mission_rules(tmp_path, edit, reason):
     text = edit(MISSION)
@@ -378,8 +378,8 @@ def test_non_finite_numbers_are_rejected(tmp_path, value):
     text = re.sub(r"(bias_tau_s:\s*)[\d.e+]+", rf"\g<1>{value}", IMU, count=1)
     assert _error(read_imu_spec, tmp_path, text).reason.startswith(
         "`gyro`: `bias_tau_s` must be a finite number")
-    text = re.sub(r"n_turns:(\s+)\d+", rf"n_turns:\g<1>{value}", MISSION, count=1)
-    assert "`n_turns` must be a finite number" in _error(read_mission, tmp_path, text).reason
+    text = re.sub(r"turns:(\s+)\d+", rf"turns:\g<1>{value}", MISSION, count=1)
+    assert "`turns` must be a finite number" in _error(read_mission, tmp_path, text).reason
 
 
 @pytest.mark.parametrize("value", ["[climb]", "{a: 1}", "3"])
@@ -395,11 +395,12 @@ def test_an_unhashable_key_is_a_yaml_error_with_its_line(tmp_path):
     assert error.line == _line_of(text, r"^\? \[a, b\]")
 
 
-def test_an_empty_loiter_means_no_loiter(tmp_path):
-    text = re.sub(r"loiter:[^\n]*\n(?:\s{6,}\S[^\n]*\n)+", "loiter:\n", MISSION, count=1)
-    assert text != MISSION
+@pytest.mark.parametrize("source, key", [(MISSION, "pattern"), (MISSION_1, "loiter")])
+def test_an_empty_pattern_or_loiter_means_none(tmp_path, source, key):
+    text = re.sub(key + r":[^\n]*\n(?:\s{6,}\S[^\n]*\n)+", key + ":\n", source, count=1)
+    assert text != source
     path = _write(tmp_path, text)
-    read_mission(path)
+    assert read_mission(path)["phases"][3].get("pattern") is None
     build_trajectory(str(path), tau_i=5.0)
 
 
@@ -612,3 +613,70 @@ def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
         np.testing.assert_array_equal(getattr(by_runway, name), getattr(by_site, name))
     assert by_runway.L_b[0] == pytest.approx(np.radians(end.lat_deg))
     assert np.degrees(by_runway.euler_nb[0, 2]) % 360 == pytest.approx(end.heading_deg)
+
+
+# --------------------------------------------------------------------------
+# Patterns: orbit (#154)
+# --------------------------------------------------------------------------
+
+_ORBIT = ("    pattern:\n      type:           orbit\n      turns:          5\n"
+          "      direction:      right\n      bank_angle_deg: 30.0\n")
+
+
+def _with_orbit(body):
+    """The packaged mission with its first orbit replaced."""
+    assert _ORBIT in MISSION
+    return MISSION.replace(_ORBIT, body, 1)
+
+
+@pytest.mark.parametrize("body, at, reason", [
+    ("    loiter: {n_turns: 5, bank_angle_deg: 30.0}\n", r"loiter:",
+     "phase 4 (waypoint): format 2 circles with `pattern: {type: orbit, turns: ...}` in place "
+     "of `loiter`"),
+    ("    pattern: orbit\n", r"pattern: orbit", "phase 4 (waypoint): `pattern` must be a mapping"),
+    ("    pattern: {turns: 5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit"),
+    ("    pattern: {type: racetrack, turns: 5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` has an unknown type 'racetrack'; the types are orbit"),
+    ("    pattern: {type: orbit}\n", r"pattern: \{", "phase 4 (waypoint), `pattern` (orbit) has no `turns`"),
+    ("    pattern: {type: orbit, turn: 5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit) has no `turns` (is `turn` a misspelling of it?)"),
+    ("    pattern: {type: orbit, turns: 0}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit): `turns` must be above 0"),
+    ("    pattern: {type: orbit, turns: 5, bank_angle_deg: 0}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit): `bank_angle_deg` must be above 0"),
+    ("    pattern: {type: orbit, turns: 5, bank_angle_deg: 90}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit): `bank_angle_deg` must be below 90"),
+    ("    pattern: {type: orbit, turns: 5, exit: {alt_ft: 9000}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit): `exit` is not supported yet"),
+])
+def test_pattern_rules(tmp_path, body, at, reason):
+    text = _with_orbit(body)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason)
+
+
+def test_format_1_has_no_pattern(tmp_path):
+    text = MISSION_1.replace("    loiter:", "    pattern: {type: orbit, turns: 1}\n    loiter:", 1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"pattern:")
+    assert error.reason.startswith("phase 4 (waypoint): `pattern` needs `format: 2`")
+
+
+def test_a_format_1_loiter_reads_as_an_orbit():
+    phase = read_mission(Path(__file__).parents[1] / "fixtures" / "bqn_departure_format1.yaml")["phases"][3]
+    assert "loiter" not in phase
+    assert phase["pattern"] == {"type": "orbit", "turns": 5, "direction": "right",
+                                "bank_angle_deg": 30.0}
+
+
+def test_an_orbit_without_a_bank_angle_flies_the_default(tmp_path):
+    # Defaults of 30 deg, and the first orbit's 30 deg left out: the same truth.
+    with_bank = MISSION.replace("bank_angle_deg: 25.0", "bank_angle_deg: 30.0", 1)
+    without = with_bank.replace(_ORBIT, _ORBIT.replace("      bank_angle_deg: 30.0\n", ""), 1)
+    assert without != with_bank
+    one = build_trajectory(str(_write(tmp_path, with_bank, "one.yaml")), tau_i=1.0).truth
+    two = build_trajectory(str(_write(tmp_path, without, "two.yaml")), tau_i=1.0).truth
+    for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
+        np.testing.assert_array_equal(getattr(two, name), getattr(one, name))

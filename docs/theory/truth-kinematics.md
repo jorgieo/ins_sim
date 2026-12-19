@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 A mission is a list of phases flown one after another: a ground roll, the
-takeoff, a climb, legs to waypoints with optional loiters, and speed
+takeoff, a climb, legs to waypoints with optional orbits, and speed
 changes. Each phase produces a stretch of position and velocity in metres
 from the start point, in that point's North, East and Down axes:
 
@@ -51,7 +51,7 @@ from the start point, in that point's North, East and Down axes:
 | `ground_roll` | Constant acceleration along the runway heading, up to the rotation speed |
 | `takeoff` | Pitch and speed ramp up together over a set time |
 | `climb` | Constant speed and flight-path angle, up to a target altitude |
-| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a loiter of whole circles at a set bank angle |
+| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally an orbit of whole circles, at its own bank angle or `defaults.bank_angle_deg` |
 | `speed_ramp` | A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude |
 
 A turn at speed \(v\) and bank angle \(\phi\) has radius
@@ -374,7 +374,7 @@ its rate to fit: a leg of length \(s\) at speed \(v\) takes
 \(n = \operatorname{round}(s / v\tau_i)\) steps at speed
 \(v' = s / n\tau_i\). A climb or descent scales its
 speed the same way, so that it ends on its altitude. A turn scales its
-rate, so that it ends on its heading, and a loiter so that its last circle closes. The change is at most
+rate, so that it ends on its heading, and an orbit so that its last circle closes. The change is at most
 \(1/(2n)\) of the rate: under 0.1% for a typical leg at 0.1 s.
 
 === "Equation"
@@ -497,7 +497,7 @@ What a perfect IMU measures along the packaged mission, at the app's default
 \(\tau_i\) = 0.1 s. Every feature has a simple physical reading:
 
 - **Accelerometer z**: −9.8 m/s² in level flight, the reaction to gravity.
-  It reaches −11.3 m/s² in the 30° banks of the two loiters,
+  It reaches −11.3 m/s² in the 30° banks of the two orbits,
   \(g/\cos 30°\), and −10.8 m/s² in the 25° turns to the waypoints. In the
   10° climb it is \(-g\cos 10°\) = −9.6 m/s².
 - **Accelerometer x**: the takeoff run, then +1.7 m/s² during the climb,
@@ -535,7 +535,7 @@ that residual.
       forward difference across a step, so during a turn it has a small
       component along the direction of flight, about
       \(-v_h\dot\psi_{nb}^2\tau_i/2\). At \(\tau_i\) = 1 s that is about
-      −0.1 m/s² in the loiters, as the example below prints; at 0.1 s it is
+      −0.1 m/s² in the orbits, as the example below prints; at 0.1 s it is
       ten times smaller. The navigator undoes it exactly.
     - **Legs are rhumb lines.** A waypoint leg keeps a constant heading
       from the end of its turn to the fix, so it follows the WGS-84 rhumb

@@ -29,27 +29,29 @@ phases:
     speed_kt:       250.0
     to_altitude_ft: 15000.0
 
-  - type:     waypoint             # entrance into first loiter
+  - type:     waypoint             # entrance into the first orbit
     lat_deg:  18.85
     lon_deg:  -66.80
     alt_ft:   15000.0
     speed_kt: 250.0
-    loiter:
-      n_turns:        5
-      bank_angle_deg: 30.0
+    pattern:
+      type:           orbit
+      turns:          5
       direction:      right
+      bank_angle_deg: 30.0
 
   - type:          speed_ramp
     speed_end_kt:  300.0
     duration_s:    20.0
 
-  - type:     waypoint             # entrance into second loiter
+  - type:     waypoint             # entrance into the second orbit
     lat_deg:  17.00
     lon_deg:  -66.50
     alt_ft:   15000.0
     speed_kt: 300.0
-    loiter:
-      n_turns:        5
+    pattern:
+      type:           orbit
+      turns:          5
       bank_angle_deg: 30.0
 
   - type:            speed_ramp
