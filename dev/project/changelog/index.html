@@ -2438,6 +2438,10 @@ version may change the API.</p>
   <code>Airborne</code>, and a class per phase), with the same field names and units
   as the file's keys, and <code>mission_from_dict</code> builds one from what
   <code>read_mission</code> returns. It has no Qt dependency. (<a href="https://github.com/jorgieo/ins_sim/issues/144">#144</a>)</li>
+<li><strong>Writing a mission.</strong> <code>dump_mission</code> writes a <code>Mission</code> as format 2
+  <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>, block style, with its keys in a fixed order and its floats in
+  their shortest exact form, so the file reads back to the same mission.
+  (<a href="https://github.com/jorgieo/ins_sim/issues/145">#145</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
