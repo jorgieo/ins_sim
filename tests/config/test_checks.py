@@ -489,3 +489,10 @@ def test_text_errors_are_named_mission_yaml_by_default():
 
 def test_text_may_start_with_a_byte_order_mark():
     assert read_mission_text("\ufeff" + MISSION) == read_mission_text(MISSION)
+
+
+@pytest.mark.parametrize("name", ["Plan A / B", "unsaved/draft", "C:\\plans\\draft", "/"])
+def test_a_text_name_is_kept_as_given(name):
+    with pytest.raises(ConfigError) as caught:
+        read_mission_text("", name)
+    assert str(caught.value) == f"{name}: the file is empty"

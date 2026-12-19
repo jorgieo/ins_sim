@@ -131,10 +131,10 @@ _Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_SEQUENCE_TAG, _constr
 
 
 class _Checker:
-    """Raises ConfigError for one file."""
+    """Raises ConfigError for one file or text, named in each message as given."""
 
-    def __init__(self, path):
-        self.name = Path(path).name
+    def __init__(self, name: str):
+        self.name = name
 
     def fail(self, line, reason):
         raise ConfigError(self.name, line, reason)
@@ -248,7 +248,7 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         ConfigError: If the file can't be read or breaks a rule of the
             mission reference.
     """
-    check = _Checker(path)
+    check = _Checker(Path(path).name)
     return _check_mission(check, check.load(path), need_dt)
 
 
@@ -257,8 +257,9 @@ def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = Fal
 
     Args:
         text: The mission, as the text of a YAML file.
-        name: The name errors give for the text, as `read_mission` gives
-            the file's name. Defaults to "mission.yaml".
+        name: The name errors give for the text, exactly as given, where
+            `read_mission` gives the file's name. Defaults to
+            "mission.yaml".
         need_dt: True when the caller gives no time step, so the text's
             ``simulation_time.dt_s`` is required.
 
@@ -285,7 +286,7 @@ def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = Fal
         Traceback (most recent call last):
         ...
         ins_sim.config.checks.ConfigError: draft.yaml, line 6: phase 1 (climb) has no `to_altitude_ft`
-        >>> fixed = draft.replace("speed_kt: 250}", "speed_kt: 250, to_altitude_ft: 8000}")
+        >>> fixed = draft.replace("pitch_deg: 5", "pitch_deg: 5, to_altitude_ft: 8000")
         >>> read_mission_text(fixed)["phases"][0]["to_altitude_ft"]
         8000
     """
@@ -476,7 +477,7 @@ def read_imu_spec(path: str | Path) -> dict:
             IMU-spec reference: a missing required key, a value that is not
             a number or is below 0, or a correlation time that is not above 0.
     """
-    check = _Checker(path)
+    check = _Checker(Path(path).name)
     data = check.load(path)
     for name in ("gyro", "accel", "alignment", "baro"):
         required = _IMU_SECTIONS.get(name, ())
