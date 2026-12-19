@@ -2417,8 +2417,7 @@ version may change the API.</p>
   that its ground roll and takeoff fly, or <code>start: {airborne: ...}</code> with an
   altitude, heading and speed. An on-ground start must be followed by a
   <code>ground_roll</code>, a takeoff must come straight after the ground roll, and
-  an airborne start has neither. Airborne starts are read and checked but
-  not yet flown. (<a href="https://github.com/jorgieo/ins_sim/issues/140">#140</a>)</li>
+  an airborne start has neither. (<a href="https://github.com/jorgieo/ins_sim/issues/140">#140</a>)</li>
 <li><strong>Mission <code>defaults</code>, and format 1 files read as format 2.</strong> A format 2
   file can set <code>bank_angle_deg</code>, <code>max_climb_angle_deg</code> and
   <code>max_descent_angle_deg</code> under <code>defaults</code> (25°, 15° and 6° when left
@@ -2428,6 +2427,12 @@ version may change the API.</p>
   its <code>nav_bank_angle_deg</code> as the default bank angle. The packaged
   mission and the docs' example are now format 2. A format 1 takeoff must
   come straight after the ground roll, on the same heading. (<a href="https://github.com/jorgieo/ins_sim/issues/141">#141</a>)</li>
+<li><strong>Missions that start in the air.</strong> A format 2 mission with an
+  <code>airborne</code> start is flown from the start's position, altitude, heading
+  and speed, with no ground roll. It flies about 8 s of steady, level
+  flight before its first phase, so its first sample is exactly the start,
+  and the start's altitude sets the speed of sound for a Mach speed ramp
+  that comes first. (<a href="https://github.com/jorgieo/ins_sim/issues/142">#142</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

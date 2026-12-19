@@ -3064,19 +3064,11 @@ positionally as <code>truth, v_sprint, R_turn = build_trajectory(...)</code>.</p
           <div class="doc-md-description">
             <p>A ValueError naming the file and line, if the file
 can't be read or breaks a rule of the mission reference: for
-example a missing key, a first phase that is not a
-<code>ground_roll</code> or a later phase that is one, an unrecognized
+example a missing key, an on-ground start whose first phase is
+not a <code>ground_roll</code>, a <code>ground_roll</code> anywhere else, an unrecognized
 phase <code>type</code>, or a <code>speed_end_mach</code> speed_ramp phase before any
 <code>climb</code> or <code>waypoint</code> phase has set the altitude. See
 <code>ins_sim.config.checks.read_mission</code>.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-              <code><span title="NotImplementedError">NotImplementedError</span></code>
-            –
-          <div class="doc-md-description">
-            <p>If the mission starts in the air: such a
-mission can be read but not yet flown.</p>
           </div>
         </li>
     </ul>
@@ -3342,7 +3334,22 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="normal">1082</span>
 <span class="normal">1083</span>
 <span class="normal">1084</span>
-<span class="normal">1085</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span>
+<span class="normal">1091</span>
+<span class="normal">1092</span>
+<span class="normal">1093</span>
+<span class="normal">1094</span>
+<span class="normal">1095</span>
+<span class="normal">1096</span>
+<span class="normal">1097</span>
+<span class="normal">1098</span>
+<span class="normal">1099</span>
+<span class="normal">1100</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
 
@@ -3367,13 +3374,11 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="sd">    Raises:</span>
 <span class="sd">        ConfigError: A ValueError naming the file and line, if the file</span>
 <span class="sd">            can't be read or breaks a rule of the mission reference: for</span>
-<span class="sd">            example a missing key, a first phase that is not a</span>
-<span class="sd">            `ground_roll` or a later phase that is one, an unrecognized</span>
+<span class="sd">            example a missing key, an on-ground start whose first phase is</span>
+<span class="sd">            not a `ground_roll`, a `ground_roll` anywhere else, an unrecognized</span>
 <span class="sd">            phase `type`, or a `speed_end_mach` speed_ramp phase before any</span>
 <span class="sd">            `climb` or `waypoint` phase has set the altitude. See</span>
 <span class="sd">            `ins_sim.config.checks.read_mission`.</span>
-<span class="sd">        NotImplementedError: If the mission starts in the air: such a</span>
-<span class="sd">            mission can be read but not yet flown.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        The packaged mission at coarse 5 s steps (each phase is sampled on</span>
@@ -3395,18 +3400,17 @@ whole steps, so coarse sampling shortens it slightly):</p>
     <span class="n">sim</span>    <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"simulation_time"</span><span class="p">]</span>
     <span class="n">phases</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span>
 
-    <span class="c1"># read_mission has checked the file: every mission starts from rest on</span>
-    <span class="c1"># the runway at the departure point (only the first phase is a ground</span>
-    <span class="c1"># roll), each phase has its keys, and a Mach speed follows an altitude.</span>
+    <span class="c1"># read_mission has checked the file: an on-ground start is followed by</span>
+    <span class="c1"># its ground roll and an airborne one has none, each phase has its keys,</span>
+    <span class="c1"># and a Mach speed follows an altitude.</span>
 
-    <span class="c1"># read_mission returns format 2, converting a format 1 file.</span>
-    <span class="k">if</span> <span class="s2">"airborne"</span> <span class="ow">in</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"start"</span><span class="p">]:</span>
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"a mission with an airborne start can be read "</span>
-                                  <span class="s2">"but not yet flown"</span><span class="p">)</span>
-    <span class="n">dep</span>          <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"start"</span><span class="p">][</span><span class="s2">"on_ground"</span><span class="p">]</span>
+    <span class="c1"># read_mission returns format 2, converting a format 1 file. The flat</span>
+    <span class="c1"># NED frame of the phases has its origin at the start.</span>
+    <span class="n">airborne</span>     <span class="o">=</span> <span class="s2">"airborne"</span> <span class="ow">in</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"start"</span><span class="p">]</span>
+    <span class="n">dep</span>          <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"start"</span><span class="p">][</span><span class="s2">"airborne"</span> <span class="k">if</span> <span class="n">airborne</span> <span class="k">else</span> <span class="s2">"on_ground"</span><span class="p">]</span>
     <span class="n">lat0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">])</span>
     <span class="n">lon0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"lon_deg"</span><span class="p">])</span>
-    <span class="n">alt0_msl</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"elevation_ft"</span><span class="p">])</span> <span class="o">*</span> <span class="n">FT</span>
+    <span class="n">alt0_msl</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"alt_ft"</span> <span class="k">if</span> <span class="n">airborne</span> <span class="k">else</span> <span class="s2">"elevation_ft"</span><span class="p">])</span> <span class="o">*</span> <span class="n">FT</span>
     <span class="n">hdg0_deg</span>     <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">])</span>
     <span class="n">nav_bank_deg</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"defaults"</span><span class="p">][</span><span class="s2">"bank_angle_deg"</span><span class="p">])</span>
 
@@ -3419,22 +3423,40 @@ whole steps, so coarse sampling shortens it slightly):</p>
         <span class="n">T_isa</span> <span class="o">=</span> <span class="mf">288.15</span> <span class="o">-</span> <span class="mf">0.0065</span> <span class="o">*</span> <span class="n">alt_m_msl</span>
         <span class="k">return</span> <span class="n">mach</span> <span class="o">*</span> <span class="mf">340.294</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">T_isa</span> <span class="o">/</span> <span class="mf">288.15</span><span class="p">)</span>
 
-    <span class="n">ALT_CRUISE</span>     <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># An airborne start's altitude fixes the speed of sound for a Mach</span>
+    <span class="c1"># speed_ramp before any climb or waypoint.</span>
+    <span class="n">ALT_CRUISE</span>     <span class="o">=</span> <span class="n">alt0_msl</span> <span class="k">if</span> <span class="n">airborne</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="n">ALT_NED_CRUISE</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">v_sprint</span>       <span class="o">=</span> <span class="kc">None</span>
     <span class="n">R_turn_global</span>  <span class="o">=</span> <span class="kc">None</span>
 
+    <span class="c1"># An on-ground start is at rest until its ground roll; an airborne one</span>
+    <span class="c1"># flies on at its heading and speed.</span>
     <span class="n">state</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">"hdg_deg"</span><span class="p">:</span>  <span class="kc">None</span><span class="p">,</span>
-        <span class="s2">"speed"</span><span class="p">:</span>    <span class="mf">0.0</span><span class="p">,</span>
+        <span class="s2">"hdg_deg"</span><span class="p">:</span>  <span class="n">hdg0_deg</span> <span class="k">if</span> <span class="n">airborne</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"speed"</span><span class="p">:</span>    <span class="nb">float</span><span class="p">(</span><span class="n">dep</span><span class="p">[</span><span class="s2">"speed_kt"</span><span class="p">])</span> <span class="o">*</span> <span class="n">KT</span> <span class="k">if</span> <span class="n">airborne</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="s2">"alt_ned"</span><span class="p">:</span>  <span class="mf">0.0</span><span class="p">,</span>
-        <span class="s2">"pos_last"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"pos_last"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">airborne</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">}</span>
     <span class="c1"># Where the truth is, (L_b, lambda_b, h_b), at the end of the phases</span>
     <span class="c1"># built so far: legs are aimed from here, not from the flat NED offset.</span>
     <span class="n">geo</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">lat0_deg</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">lon0_deg</span><span class="p">),</span> <span class="n">alt0_msl</span><span class="p">)</span>
 
     <span class="n">segments</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">_att_sigma</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">tau_i</span><span class="p">))</span>   <span class="c1"># velocity smoothing, below [samples]</span>
+
+    <span class="k">if</span> <span class="n">airborne</span><span class="p">:</span>
+        <span class="c1"># Steady, level flight at the start's heading and speed, long enough</span>
+        <span class="c1"># that the smoothing (4 sigma each way) can't carry the first phase</span>
+        <span class="c1"># back to the first three samples, which the starting heading rate</span>
+        <span class="c1"># uses (np.gradient with edge_order=2 for an oversampled truth). The</span>
+        <span class="c1"># first sample is then exactly the start, with no roll.</span>
+        <span class="n">lead_steps</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">_att_sigma</span> <span class="o">+</span> <span class="mi">3</span>
+        <span class="n">pos</span><span class="p">,</span> <span class="n">vel</span> <span class="o">=</span> <span class="n">_straight</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">],</span> <span class="n">hdg0_deg</span><span class="p">,</span>
+                             <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span> <span class="o">*</span> <span class="n">lead_steps</span> <span class="o">*</span> <span class="n">tau_i</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">],</span> <span class="n">tau_i</span><span class="p">)</span>
+        <span class="n">segments</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pos</span><span class="p">,</span> <span class="n">vel</span><span class="p">))</span>
+        <span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">geo</span> <span class="o">=</span> <span class="n">_advance_geodetic</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">vel</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>
 
     <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">phases</span><span class="p">:</span>
         <span class="n">ptype</span> <span class="o">=</span> <span class="n">phase</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span>
@@ -3574,7 +3596,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
     <span class="c1"># Smooth velocity to eliminate C1 kinks at phase boundaries.</span>
     <span class="c1"># Sigma ~2 s → roll/pitch transitions over 4–6 s, matching transport-category dynamics.</span>
     <span class="c1"># --8&lt;-- [start:velocity_smoothing]</span>
-    <span class="n">_att_sigma</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">tau_i</span><span class="p">))</span>
+    <span class="c1"># _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples</span>
     <span class="n">all_vel</span> <span class="o">=</span> <span class="n">gaussian_filter1d</span><span class="p">(</span><span class="n">all_vel</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="n">_att_sigma</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="c1"># --8&lt;-- [end:velocity_smoothing]</span>
 

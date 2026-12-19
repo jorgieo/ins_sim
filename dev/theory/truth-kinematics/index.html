@@ -2315,7 +2315,7 @@ the navigator's discrete update rather than of the continuous equations.</p>
 <p>where <span class="arithmatex">\(G_\sigma\)</span> is a Gaussian kernel and <span class="arithmatex">\(*\)</span> is convolution.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="n">_att_sigma</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">tau_i</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples</span>
 <span class="n">all_vel</span> <span class="o">=</span> <span class="n">gaussian_filter1d</span><span class="p">(</span><span class="n">all_vel</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="n">_att_sigma</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </code></pre></div>
 </div>

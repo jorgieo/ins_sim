@@ -2307,8 +2307,10 @@ a <code>ground_roll</code>.</p>
 </tbody>
 </table>
 <p><strong><code>airborne</code></strong>: the mission starts in flight, and no phase can be a
-<code>ground_roll</code> or <code>takeoff</code>. A mission that starts in the air can be read
-and checked, but not yet flown.</p>
+<code>ground_roll</code> or <code>takeoff</code>. The flight begins with about 8 seconds of
+steady, level flight at the start's heading and speed before the first
+phase, so the first sample is exactly the start: the smoothing of a first
+turn or climb would otherwise reach back to it.</p>
 <table>
 <thead>
 <tr>
