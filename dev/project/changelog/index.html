@@ -2464,6 +2464,16 @@ version may change the API.</p>
   a <code>RunwayEnd</code> with its threshold position, elevation, true heading and
   length. It ignores case; an unknown airport gets close-match
   suggestions, and an unknown runway lists the airport's runways. (<a href="https://github.com/jorgieo/ins_sim/issues/151">#151</a>)</li>
+<li><strong>Starting on a runway by name.</strong> An <code>on_ground</code> start can give
+  <code>runway: {airport: TJBQ, runway: "08"}</code> in place of its position,
+  elevation and heading, which then come from the runway table; where the
+  table has no elevation for that runway end, the reference gives
+  <code>elevation_ft</code>. <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> reads an unquoted <code>07</code> as the number 7, so a
+  single-digit runway number that isn't found is tried with its leading 0.
+  Errors give the line, with close matches for an unknown airport or
+  runway. The mission model keeps the reference as a
+  <code>RunwayRef</code>, and <code>dump_mission</code> writes it back, quoting runway idents
+  made of digits. (<a href="https://github.com/jorgieo/ins_sim/issues/152">#152</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

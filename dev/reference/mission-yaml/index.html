@@ -2269,7 +2269,7 @@ them all to SI units when it reads the file; the
 <h2 id="start">start<a class="headerlink" href="#start" title="Permanent link">&para;</a></h2>
 <p>It holds exactly one of these:</p>
 <p><strong><code>on_ground</code></strong>: the mission starts from rest, and its first phase must be
-a <code>ground_roll</code>.</p>
+a <code>ground_roll</code>. It gives either a site, with these four keys:</p>
 <table>
 <thead>
 <tr>
@@ -2302,10 +2302,48 @@ a <code>ground_roll</code>.</p>
 <td><code>heading_deg</code></td>
 <td>yes</td>
 <td>°</td>
-<td>Runway heading, flown by the ground roll and the takeoff</td>
+<td>Runway heading, clockwise from true north, flown by the ground roll and the takeoff</td>
 </tr>
 </tbody>
 </table>
+<p>or a <code>runway</code> from the runway table that ships with ins_sim, which gives
+the runway end's threshold position, elevation and true heading:</p>
+<table>
+<thead>
+<tr>
+<th>Key of <code>runway</code></th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>airport</code></td>
+<td>yes</td>
+<td></td>
+<td>The airport ident, as <a href="https://ourairports.com/data/">OurAirports</a> gives it: usually the ICAO code, such as TJBQ</td>
+</tr>
+<tr>
+<td><code>runway</code></td>
+<td>yes</td>
+<td></td>
+<td>The runway end, such as <code>"08"</code> or <code>10L</code>. Quote an ident that starts with 0: <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> reads <code>01</code>–<code>07</code> as the numbers 1–7 (dropping the 0, in ins_sim too), and <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> 1.2 readers take <code>08</code> and <code>09</code> as numbers too. An unquoted single-digit number that isn't a runway at the airport is tried with its leading 0, so <code>07</code> still finds runway 07.</td>
+</tr>
+<tr>
+<td><code>elevation_ft</code></td>
+<td>only where the table has none</td>
+<td>ft</td>
+<td>Elevation of the runway end above mean sea level. Give it only for a runway end the table has no elevation for; the error says when.</td>
+</tr>
+</tbody>
+</table>
+<p>Idents are matched without regard to case. An unknown airport gets close
+matches in the error, and an unknown runway gets the airport's runways. The
+table holds about 36,000 open runway ends from OurAirports, which may be
+wrong or out of date: use them for simulation only, never for navigation.
+A runway end's displaced threshold is applied only where OurAirports lists
+one.</p>
 <p><strong><code>airborne</code></strong>: the mission starts in flight, and no phase can be a
 <code>ground_roll</code> or <code>takeoff</code>. The flight begins with about 8 seconds of
 steady, level flight at the start's heading and speed before the first
@@ -2360,6 +2398,12 @@ turn or climb would otherwise reach back to it.</p>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
 <span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span>
 <span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
+</code></pre></div>
+<p>or, from runway 08 at Rafael Hernández Airport:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="nt">start</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runway</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">airport</span><span class="p">:</span><span class="w"> </span><span class="nv">TJBQ</span><span class="p p-Indicator">,</span><span class="nt"> runway</span><span class="p">:</span><span class="w"> </span><span class="s">"08"</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <h2 id="defaults">defaults<a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h2>
 <p>Each key is optional, and must be above 0 and below 90.</p>
