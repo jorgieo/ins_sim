@@ -535,6 +535,27 @@ def test_runway_idents_ignore_case_and_may_be_numbers(body):
     assert start["heading_deg"] in (72.0, 252.0)
 
 
+@pytest.mark.parametrize("ident", ["07", '"07"', "'07'"])
+def test_runway_07_is_found_quoted_or_not(ident):
+    # YAML reads an unquoted 07 as the number 7 (octal); the two-digit ident is tried.
+    body = f"    runway: {{airport: EDDS, runway: {ident}}}\n"
+    start = read_mission_text(_with_start(body))["start"]["on_ground"]
+    assert start["heading_deg"] == find_runway("EDDS", "07").heading_deg
+
+
+def test_a_runway_number_found_as_written_is_not_padded():
+    # 00AN has a runway "3" and no "03"; its elevation is not in the table.
+    body = "    runway: {airport: 00AN, runway: 3, elevation_ft: 100}\n"
+    start = read_mission_text(_with_start(body))["start"]["on_ground"]
+    assert start["heading_deg"] == find_runway("00AN", "3").heading_deg
+
+
+def test_a_quoted_single_digit_is_matched_exactly(tmp_path):
+    text = _with_start("    runway: {airport: EDDS, runway: '7'}\n")
+    error = _error(read_mission, tmp_path, text)
+    assert error.reason.startswith('`start`, `on_ground`, `runway`: no runway "7" at EDDS')
+
+
 def test_a_runway_without_an_elevation_takes_one_from_the_reference():
     body = '    runway: {airport: FR-0330, runway: "15", elevation_ft: 300}\n'
     start = read_mission_text(_with_start(body))["start"]["on_ground"]
@@ -545,9 +566,9 @@ def test_a_runway_without_an_elevation_takes_one_from_the_reference():
 @pytest.mark.parametrize("body, at, reason", [
     ('    runway: {airport: TJBX, runway: "08"}\n', r"runway: \{",
      '`start`, `on_ground`, `runway`: no airport "TJBX" in the runway table (did you mean TJBQ'),
-    ("    runway: {airport: TJBQ, runway: 8}\n", r"runway: \{",
-     '`start`, `on_ground`, `runway`: no runway "8" at TJBQ in the runway table '
-     "(did you mean 08?); its runways are 08, 26"),
+    ("    runway: {airport: TJBQ, runway: 7}\n", r"runway: \{",
+     '`start`, `on_ground`, `runway`: no runway "7" at TJBQ in the runway table; '
+     "its runways are 08, 26"),
     ("    runway:\n      airport: TJBQ\n      runway: '8'\n", r"runway: '8'",
      '`start`, `on_ground`, `runway`: no runway "8" at TJBQ'),
     ("    runway:\n      airport: TJBX\n      runway: '08'\n", r"airport: TJBX",

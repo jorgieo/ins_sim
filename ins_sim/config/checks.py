@@ -473,7 +473,7 @@ def _resolve_runway(check: _Checker, m: _Map, key: str, where: str) -> dict:
         dict: The runway end's ``lat_deg``, ``lon_deg``, ``elevation_ft``
             and ``heading_deg``, as a site gives them.
     """
-    from ins_sim.config.runways import RunwayNotFoundError, find_runway
+    from ins_sim.config.runways import RunwayNotFoundError
 
     ref = m[key]
     where = f"{where}, `{key}`"
@@ -492,11 +492,13 @@ def _resolve_runway(check: _Checker, m: _Map, key: str, where: str) -> dict:
             check.fail(ref.key_lines[k], f"{where}: `{k}` must be an ident such as "
                                          f"{example}, not {value!r}")
         idents[k] = str(value)
-    try:
-        end = find_runway(idents["airport"], idents["runway"])
-    except RunwayNotFoundError as exc:
-        bad = "airport" if str(exc).startswith("no airport") else "runway"
-        check.fail(ref.key_lines[bad], f"{where}: {exc}")
+    end = _find_runway_or_padded(idents["airport"], idents["runway"], ref["runway"])
+    if isinstance(end, RunwayNotFoundError):
+        bad = "airport" if str(end).startswith("no airport") else "runway"
+        check.fail(ref.key_lines[bad], f"{where}: {end}")
+    if isinstance(ref["runway"], int):
+        # Keep the table's ident, so an unquoted 07 is written back as "07".
+        ref["runway"] = end.runway
     elevation_ft = end.elevation_ft
     if "elevation_ft" in ref:
         if elevation_ft is not None:
@@ -510,6 +512,27 @@ def _resolve_runway(check: _Checker, m: _Map, key: str, where: str) -> dict:
                              f"{end.airport} {end.runway}, so give `elevation_ft`")
     return {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
             "elevation_ft": elevation_ft, "heading_deg": end.heading_deg}
+
+
+def _find_runway_or_padded(airport: str, runway: str, raw):
+    """Looks up a runway end, or returns the RunwayNotFoundError.
+
+    YAML reads an unquoted `07` as the number 7 (octal), and YAML 1.2
+    readers read `08` as 8, so a single-digit number may have lost its
+    leading 0: if it isn't found as written, its two-digit ident is tried.
+    If that fails too, the error for the ident as written is returned.
+    """
+    from ins_sim.config.runways import RunwayNotFoundError, find_runway
+
+    try:
+        return find_runway(airport, runway)
+    except RunwayNotFoundError as exc:
+        if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 9:
+            return exc
+        try:
+            return find_runway(airport, f"{raw:02d}")
+        except RunwayNotFoundError:
+            return exc
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:

@@ -69,8 +69,10 @@ version may change the API.
   `runway: {airport: TJBQ, runway: "08"}` in place of its position,
   elevation and heading, which then come from the runway table; where the
   table has no elevation for that runway end, the reference gives
-  `elevation_ft`. Errors give the line, with close matches for an unknown
-  airport or runway. The mission model keeps the reference as a
+  `elevation_ft`. YAML reads an unquoted `07` as the number 7, so a
+  single-digit runway number that isn't found is tried with its leading 0.
+  Errors give the line, with close matches for an unknown airport or
+  runway. The mission model keeps the reference as a
   `RunwayRef`, and `dump_mission` writes it back, quoting runway idents
   made of digits. ([#152])
 

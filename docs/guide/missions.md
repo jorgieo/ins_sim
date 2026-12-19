@@ -40,7 +40,8 @@ The file has these parts:
   its elevation in feet above mean sea level and the runway heading that
   the ground roll and takeoff fly. To start on a real runway, give it by
   name instead, as `runway: {airport: TJBQ, runway: "08"}`, and ins_sim
-  looks up its position, elevation and heading in its runway table.
+  looks up its position, elevation and heading in its runway table. Quote
+  a runway that starts with 0: YAML reads `07` unquoted as the number 7.
 - **`defaults`** holds settings that several phases share, here the bank
   angle for the turns onto each leg.
 - **`simulation_time`** holds a time step that only a Python script uses,

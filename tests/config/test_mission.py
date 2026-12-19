@@ -366,3 +366,13 @@ def test_validate_checks_the_start(start, reason):
     mission.start = start
     with pytest.raises(ConfigError, match=re.escape(reason)):
         validate(mission)
+
+
+def test_an_unquoted_runway_number_keeps_its_leading_zero():
+    # YAML reads `runway: 07` as 7; the model keeps the table's "07", so the
+    # mission is written back quoted and reads back the same.
+    text = (FIXTURES / "bqn_runway_start.yaml").read_text(encoding="utf-8").replace(
+        '{airport: TJBQ, runway: "08"}', "{airport: EDDS, runway: 07}")
+    mission = mission_from_dict(read_mission_text(text))
+    assert mission.start.runway == RunwayRef(airport="EDDS", runway="07")
+    assert mission_from_dict(read_mission_text(dump_mission(mission))) == mission

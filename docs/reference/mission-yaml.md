@@ -43,7 +43,7 @@ the runway end's threshold position, elevation and true heading:
 | Key of `runway` | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `airport` | yes | | The airport ident, as [OurAirports](https://ourairports.com/data/) gives it: usually the ICAO code, such as TJBQ |
-| `runway` | yes | | The runway end, such as `"08"` or `10L`. Quote an ident that starts with 0: YAML readers other than ins_sim's take `08` as the number 8. |
+| `runway` | yes | | The runway end, such as `"08"` or `10L`. Quote an ident that starts with 0: YAML reads `01`–`07` as the numbers 1–7 (dropping the 0, in ins_sim too), and YAML 1.2 readers take `08` and `09` as numbers too. An unquoted single-digit number that isn't a runway at the airport is tried with its leading 0, so `07` still finds runway 07. |
 | `elevation_ft` | only where the table has none | ft | Elevation of the runway end above mean sea level. Give it only for a runway end the table has no elevation for; the error says when. |
 
 Idents are matched without regard to case. An unknown airport gets close
