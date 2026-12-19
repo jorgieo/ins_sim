@@ -6,7 +6,8 @@ seconds), so a mission can be read, changed and written back unchanged.
 The module has no Qt dependency.
 
 `mission_from_dict` builds a `Mission` from the mapping that
-`ins_sim.config.checks.read_mission` returns, which is always format 2:
+`ins_sim.config.checks.read_mission` returns, which is always format 2,
+and `dump_mission` writes a `Mission` as format 2 YAML:
 
 Examples:
     >>> from ins_sim.config import default_trajectory_path
@@ -23,9 +24,12 @@ import math
 from dataclasses import dataclass, field, fields
 from typing import ClassVar, Union
 
+import yaml
+
 __all__ = [
     "Mission", "Defaults", "Site", "OnGround", "Airborne", "GroundRoll", "Takeoff",
     "Climb", "Waypoint", "Loiter", "SpeedRamp", "Phase", "Start", "mission_from_dict",
+    "dump_mission",
 ]
 
 
@@ -332,3 +336,77 @@ def mission_from_dict(cfg: dict) -> Mission:
         name=None if name is None else str(name),
         description=cfg.get("description"),
     )
+
+
+# --------------------------------------------------------------------------
+# Writing
+# --------------------------------------------------------------------------
+
+class _Dumper(yaml.SafeDumper):
+    """Block style, with each list item indented under its key."""
+
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
+def _represent_str(dumper, text):
+    # Multi-line text, such as a description, as a literal block.
+    style = "|" if "\n" in text else None
+    return dumper.represent_scalar("tag:yaml.org,2002:str", text, style=style)
+
+
+_Dumper.add_representer(str, _represent_str)
+
+
+def _fields(obj) -> dict:
+    """An object's fields in class order, without those that are None."""
+    out = {}
+    for f in fields(obj):
+        value = getattr(obj, f.name)
+        if value is None:
+            continue
+        out[f.name] = _fields(value) if hasattr(value, "__dataclass_fields__") else value
+    return out
+
+
+def _phase_dict(phase) -> dict:
+    # `type` first, then the label, then the phase's own keys in class order.
+    keys = _fields(phase)
+    label = keys.pop("label", None)
+    return {"type": phase.TYPE, **({} if label is None else {"label": label}), **keys}
+
+
+def _start_dict(start) -> dict:
+    if isinstance(start, Airborne):
+        return {"airborne": _fields(start)}
+    return {"on_ground": _fields(start.site)}
+
+
+def dump_mission(mission: Mission) -> str:
+    """Writes a mission as format 2 YAML.
+
+    The text is block style, with the keys in a fixed order: `format`,
+    `name`, `description`, `start`, `defaults`, `simulation_time` and
+    `phases`; in each phase `type`, then `label`, then the phase's keys in
+    the order of the mission reference. Keys whose value is None are left
+    out, and every default is written. Floats are written in their shortest
+    exact form, so they read back to the same value; multi-line text is
+    written as a literal block.
+
+    Args:
+        mission: The mission.
+
+    Returns:
+        str: The YAML text, which `read_mission` accepts.
+    """
+    doc = {"format": Mission.FORMAT}
+    if mission.name is not None:
+        doc["name"] = mission.name
+    if mission.description is not None:
+        doc["description"] = mission.description
+    doc["start"] = _start_dict(mission.start)
+    doc["defaults"] = _fields(mission.defaults)
+    doc["simulation_time"] = {} if mission.dt_s is None else {"dt_s": mission.dt_s}
+    doc["phases"] = [_phase_dict(p) for p in mission.phases]
+    return yaml.dump(doc, Dumper=_Dumper, sort_keys=False, default_flow_style=False,
+                     allow_unicode=True, width=1000)

@@ -8,7 +8,7 @@ from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
 from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Loiter, Mission,
                                     OnGround, Site, SpeedRamp, Takeoff, Waypoint,
-                                    mission_from_dict)
+                                    dump_mission, mission_from_dict)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -145,3 +145,77 @@ def test_a_speed_ramp_with_both_speeds(tmp_path):
                                          ("'Survey'", "Survey")])
 def test_a_name_becomes_text(tmp_path, value, name):
     assert _model(tmp_path, AIRBORNE.replace("name: Survey", f"name: {value}")).name == name
+
+
+# --------------------------------------------------------------------------
+# Writing (#145)
+# --------------------------------------------------------------------------
+
+GOLDEN = FIXTURES / "bqn_departure_dumped.yaml"
+
+
+def _reread(tmp_path, mission):
+    path = tmp_path / "dumped.yaml"
+    path.write_text(dump_mission(mission), encoding="utf-8")
+    return mission_from_dict(read_mission(path, need_dt=mission.dt_s is not None))
+
+
+def test_the_packaged_mission_dumps_as_the_golden_file():
+    # To refresh the golden file after a deliberate change to the writer,
+    # write dump_mission's output for the packaged mission to it, and check
+    # the diff.
+    mission = mission_from_dict(read_mission(default_trajectory_path()))
+    assert dump_mission(mission) == GOLDEN.read_text(encoding="utf-8")
+
+
+def test_read_mission_accepts_the_golden_file():
+    assert mission_from_dict(read_mission(GOLDEN, need_dt=True)) == mission_from_dict(
+        read_mission(default_trajectory_path()))
+
+
+def test_an_airborne_mission_with_labels_and_text_reads_back_the_same(tmp_path):
+    mission = _model(tmp_path, AIRBORNE)
+    assert _reread(tmp_path, mission) == mission
+
+
+def test_the_key_order_is_fixed(tmp_path):
+    text = dump_mission(_model(tmp_path, AIRBORNE))
+    top = [line.split(":")[0] for line in text.splitlines() if line[:1].isalpha()]
+    assert top == ["format", "name", "description", "start", "defaults", "simulation_time", "phases"]
+    assert "  - type: speed_ramp\n    label: Faster\n    duration_s: 30.0\n" in text
+    assert "    loiter:\n      n_turns: 2\n      bank_angle_deg: 30.0\n      direction: left\n" in text
+
+
+@pytest.mark.parametrize("text", [
+    "101", "2026-12-19", "yes", "null", "a: b", "#tag", "- dash", "Café ° 30°",
+    "two\nlines", "two\nlines\n", " leading space", "",
+])
+def test_text_reads_back_as_written(tmp_path, text):
+    mission = _model(tmp_path, AIRBORNE)
+    mission.name = mission.description = text
+    mission.phases[0].label = text if text.strip() else "x"
+    assert _reread(tmp_path, mission) == mission
+
+
+def test_a_multiline_description_is_a_literal_block(tmp_path):
+    mission = _model(tmp_path, AIRBORNE)
+    mission.description = "Take off from BQN 08,\nsurvey a box, and land.\n"
+    assert "description: |\n  Take off from BQN 08,\n  survey a box, and land.\n" in dump_mission(mission)
+
+
+@pytest.mark.parametrize("value", [18.4949, 0.1, 1e-05, 123456.789, 1 / 3, -67.1294, 2e17])
+def test_floats_read_back_exactly(tmp_path, value):
+    mission = _model(tmp_path, AIRBORNE)
+    mission.start.lat_deg = value
+    assert _reread(tmp_path, mission).start.lat_deg == value
+
+
+def test_left_out_values_are_not_written(tmp_path):
+    mission = Mission(start=Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,
+                                     heading_deg=90.0, speed_kt=250.0),
+                      phases=[Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=5000.0)])
+    text = dump_mission(mission)
+    assert "name" not in text and "description" not in text and "label" not in text
+    assert "speed_kt" not in text.split("phases:")[1] and "loiter" not in text
+    assert "simulation_time: {}\n" in text
+    assert _reread(tmp_path, mission) == mission

@@ -39,6 +39,10 @@ version may change the API.
   `Airborne`, and a class per phase), with the same field names and units
   as the file's keys, and `mission_from_dict` builds one from what
   `read_mission` returns. It has no Qt dependency. ([#144])
+- **Writing a mission.** `dump_mission` writes a `Mission` as format 2
+  YAML, block style, with its keys in a fixed order and its floats in
+  their shortest exact form, so the file reads back to the same mission.
+  ([#145])
 
 ### Fixed
 
@@ -234,6 +238,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#141]: https://github.com/jorgieo/ins_sim/issues/141
 [#142]: https://github.com/jorgieo/ins_sim/issues/142
 [#144]: https://github.com/jorgieo/ins_sim/issues/144
+[#145]: https://github.com/jorgieo/ins_sim/issues/145
 
 ## [0.4.0] - 2026-11-23
 

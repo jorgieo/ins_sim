@@ -19,8 +19,9 @@ through these functions.
 
 A mission as Python objects, with the same field names and units as the
 keys of the [mission reference](../mission-yaml.md). `mission_from_dict`
-builds one from what `read_mission` returns.
+builds one from what `read_mission` returns, and `dump_mission` writes one
+as format 2 YAML.
 
 ::: ins_sim.config.mission
     options:
-      members: [mission_from_dict, Mission, Defaults, Site, OnGround, Airborne, GroundRoll, Takeoff, Climb, Waypoint, Loiter, SpeedRamp]
+      members: [mission_from_dict, dump_mission, Mission, Defaults, Site, OnGround, Airborne, GroundRoll, Takeoff, Climb, Waypoint, Loiter, SpeedRamp]
