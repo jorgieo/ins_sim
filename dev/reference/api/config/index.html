@@ -4531,6 +4531,39 @@ written as a literal block.</p>
     </ul>
 
 
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A mission that starts in the air and flies to one fix:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.mission</span><span class="w"> </span><span class="kn">import</span> <span class="n">Airborne</span><span class="p">,</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">Waypoint</span><span class="p">,</span> <span class="n">dump_mission</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mission</span> <span class="o">=</span> <span class="n">Mission</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">start</span><span class="o">=</span><span class="n">Airborne</span><span class="p">(</span><span class="n">lat_deg</span><span class="o">=</span><span class="mf">18.5</span><span class="p">,</span> <span class="n">lon_deg</span><span class="o">=-</span><span class="mf">67.0</span><span class="p">,</span> <span class="n">alt_ft</span><span class="o">=</span><span class="mf">5000.0</span><span class="p">,</span>
+<span class="gp">... </span>                   <span class="n">heading_deg</span><span class="o">=</span><span class="mf">90.0</span><span class="p">,</span> <span class="n">speed_kt</span><span class="o">=</span><span class="mf">250.0</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">phases</span><span class="o">=</span><span class="p">[</span><span class="n">Waypoint</span><span class="p">(</span><span class="n">lat_deg</span><span class="o">=</span><span class="mf">18.6</span><span class="p">,</span> <span class="n">lon_deg</span><span class="o">=-</span><span class="mf">66.9</span><span class="p">,</span> <span class="n">alt_ft</span><span class="o">=</span><span class="mf">6000.0</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Box"</span><span class="p">)],</span>
+<span class="gp">... </span>    <span class="n">dt_s</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"Survey"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+<span class="go">format: 2</span>
+<span class="go">name: Survey</span>
+<span class="go">start:</span>
+<span class="go">  airborne:</span>
+<span class="go">    lat_deg: 18.5</span>
+<span class="go">    lon_deg: -67.0</span>
+<span class="go">    alt_ft: 5000.0</span>
+<span class="go">    heading_deg: 90.0</span>
+<span class="go">    speed_kt: 250.0</span>
+<span class="go">defaults:</span>
+<span class="go">  bank_angle_deg: 25.0</span>
+<span class="go">  max_climb_angle_deg: 15.0</span>
+<span class="go">  max_descent_angle_deg: 6.0</span>
+<span class="go">simulation_time:</span>
+<span class="go">  dt_s: 0.1</span>
+<span class="go">phases:</span>
+<span class="go">  - type: waypoint</span>
+<span class="go">    label: Box</span>
+<span class="go">    lat_deg: 18.6</span>
+<span class="go">    lon_deg: -66.9</span>
+<span class="go">    alt_ft: 6000.0</span>
+</code></pre></div>
+
+
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
               <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">385</span>
@@ -4561,7 +4594,39 @@ written as a literal block.</p>
 <span class="normal">410</span>
 <span class="normal">411</span>
 <span class="normal">412</span>
-<span class="normal">413</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="normal">413</span>
+<span class="normal">414</span>
+<span class="normal">415</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span>
+<span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span>
+<span class="normal">441</span>
+<span class="normal">442</span>
+<span class="normal">443</span>
+<span class="normal">444</span>
+<span class="normal">445</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Writes a mission as format 2 YAML.</span>
 
 <span class="sd">    The text is block style, with the keys in a fixed order: `format`,</span>
@@ -4578,6 +4643,38 @@ written as a literal block.</p>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        str: The YAML text, which `read_mission` accepts.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        A mission that starts in the air and flies to one fix:</span>
+
+<span class="sd">        &gt;&gt;&gt; from ins_sim.config.mission import Airborne, Mission, Waypoint, dump_mission</span>
+<span class="sd">        &gt;&gt;&gt; mission = Mission(</span>
+<span class="sd">        ...     start=Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,</span>
+<span class="sd">        ...                    heading_deg=90.0, speed_kt=250.0),</span>
+<span class="sd">        ...     phases=[Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=6000.0, label="Box")],</span>
+<span class="sd">        ...     dt_s=0.1, name="Survey")</span>
+<span class="sd">        &gt;&gt;&gt; print(dump_mission(mission), end="")</span>
+<span class="sd">        format: 2</span>
+<span class="sd">        name: Survey</span>
+<span class="sd">        start:</span>
+<span class="sd">          airborne:</span>
+<span class="sd">            lat_deg: 18.5</span>
+<span class="sd">            lon_deg: -67.0</span>
+<span class="sd">            alt_ft: 5000.0</span>
+<span class="sd">            heading_deg: 90.0</span>
+<span class="sd">            speed_kt: 250.0</span>
+<span class="sd">        defaults:</span>
+<span class="sd">          bank_angle_deg: 25.0</span>
+<span class="sd">          max_climb_angle_deg: 15.0</span>
+<span class="sd">          max_descent_angle_deg: 6.0</span>
+<span class="sd">        simulation_time:</span>
+<span class="sd">          dt_s: 0.1</span>
+<span class="sd">        phases:</span>
+<span class="sd">          - type: waypoint</span>
+<span class="sd">            label: Box</span>
+<span class="sd">            lat_deg: 18.6</span>
+<span class="sd">            lon_deg: -66.9</span>
+<span class="sd">            alt_ft: 6000.0</span>
 <span class="sd">    """</span>
     <span class="n">doc</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="n">Mission</span><span class="o">.</span><span class="n">FORMAT</span><span class="p">}</span>
     <span class="k">if</span> <span class="n">mission</span><span class="o">.</span><span class="n">name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
