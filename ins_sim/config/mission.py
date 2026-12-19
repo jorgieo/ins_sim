@@ -399,6 +399,38 @@ def dump_mission(mission: Mission) -> str:
 
     Returns:
         str: The YAML text, which `read_mission` accepts.
+
+    Examples:
+        A mission that starts in the air and flies to one fix:
+
+        >>> from ins_sim.config.mission import Airborne, Mission, Waypoint, dump_mission
+        >>> mission = Mission(
+        ...     start=Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,
+        ...                    heading_deg=90.0, speed_kt=250.0),
+        ...     phases=[Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=6000.0, label="Box")],
+        ...     dt_s=0.1, name="Survey")
+        >>> print(dump_mission(mission), end="")
+        format: 2
+        name: Survey
+        start:
+          airborne:
+            lat_deg: 18.5
+            lon_deg: -67.0
+            alt_ft: 5000.0
+            heading_deg: 90.0
+            speed_kt: 250.0
+        defaults:
+          bank_angle_deg: 25.0
+          max_climb_angle_deg: 15.0
+          max_descent_angle_deg: 6.0
+        simulation_time:
+          dt_s: 0.1
+        phases:
+          - type: waypoint
+            label: Box
+            lat_deg: 18.6
+            lon_deg: -66.9
+            alt_ft: 6000.0
     """
     doc = {"format": Mission.FORMAT}
     if mission.name is not None:

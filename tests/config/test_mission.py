@@ -1,5 +1,6 @@
 """The mission model: dataclasses built from a checked mission mapping (#144)."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -12,11 +13,13 @@ from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Loite
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
-MISSION_FILES = [
-    Path(default_trajectory_path()),
-    *sorted((ROOT / "docs" / "examples" / "missions").glob("*.yaml")),
-    FIXTURES / "tiny_phases.yaml",
-    FIXTURES / "bqn_departure_format1.yaml",
+# Every mission in the repo: the packaged one, the docs missions and the
+# test fixtures (format 1 included). A YAML file counts as a mission when it
+# has `phases`, as in the app; new missions join the tests by themselves.
+MISSION_FILES = [Path(default_trajectory_path())] + [
+    path for folder in (ROOT / "docs" / "examples" / "missions", FIXTURES)
+    for path in sorted(folder.glob("*.yaml"))
+    if re.search(r"^phases:", path.read_text(encoding="utf-8"), re.M)
 ]
 
 
@@ -219,3 +222,25 @@ def test_left_out_values_are_not_written(tmp_path):
     assert "speed_kt" not in text.split("phases:")[1] and "loiter" not in text
     assert "simulation_time: {}\n" in text
     assert _reread(tmp_path, mission) == mission
+
+
+# --------------------------------------------------------------------------
+# Round trip (#146)
+# --------------------------------------------------------------------------
+
+def test_the_round_trip_covers_every_kind_of_mission_file():
+    names = {path.name for path in MISSION_FILES}
+    assert {"bqn_departure.yaml", "training_flight.yaml", "tiny_phases.yaml",
+            "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml"} <= names
+
+
+@pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
+def test_every_mission_round_trips(tmp_path, path):
+    # Read, model, dump, read: the same model, and the same text again.
+    first = mission_from_dict(read_mission(path))
+    text = dump_mission(first)
+    copy = tmp_path / path.name
+    copy.write_text(text, encoding="utf-8")
+    second = mission_from_dict(read_mission(copy))
+    assert second == first
+    assert dump_mission(second) == text
