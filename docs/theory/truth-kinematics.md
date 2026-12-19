@@ -403,12 +403,29 @@ climb too high.
     --8<-- "ins_sim/trajectory/kinematics.py:join_segments"
     ```
 
-**What is left.** The velocity smoothing rounds every corner:
+**Levelling off at a waypoint.** If the aircraft descends right up to
+the fix, smoothing carries some of the descent past it. The training
+flight used to pass its second waypoint nearly 4 m high. The builder
+keeps the horizontal steps of the sloping leg and finishes the height
+change two smoothing widths (normally 4 s) before the fix. It also
+leaves that much level flight after a preceding fix, counting the turn
+as level flight. After an explicit `climb` phase it allows three widths
+before starting a sloping leg so the two transitions overlap less.
 
-- where a turn starts, the track cuts inside it by a few metres;
-- where a climb or descent ends, the track levels off early, about
-  \(|\Delta v_D|\,\sigma/\sqrt{2\pi} \approx 0.8\,|\Delta v_D|\) s high or
-  low, for a step \(\Delta v_D\) in vertical speed.
+The vertical speed is the height change divided by the time left for
+it. The builder checks the resulting slope against the mission's climb
+or descent limit. A step in vertical speed gives a Gaussian pulse of
+vertical acceleration, with a peak of about the step divided by
+\(\sigma\sqrt{2\pi}\), where \(\sigma\) is the smoothing width in seconds.
+The builder checks the combined acceleration after smoothing. If it
+exceeds half of gravity on the leg, the slope is too steep or the
+height error at arrival exceeds 1 m, the error names the waypoint and
+its altitude line.
+
+**What is left.** The Gaussian tails still round the level-off slightly.
+On the training flight the remaining height error is under 0.1 m at
+both 0.1 s and 1 s steps. At a turn the track still cuts inside by a few
+metres.
 
 On the packaged mission, at 0.1 s or 1 s, the truth passes within 6 m
 of every waypoint, at its altitude to within a millimetre. The

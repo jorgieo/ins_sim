@@ -6,6 +6,7 @@ import pytest
 import yaml
 from scipy.spatial.transform import Rotation as Rot
 
+from ins_sim.config.checks import ConfigError
 from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
@@ -300,13 +301,15 @@ def test_missions_reach_their_waypoints(path, tau_i):
     # phase ends on a whole step, so the truth passes over each fix at its
     # altitude. It missed them by kilometres when legs were measured from
     # the turn start on a flat Earth.
-    from ins_sim.core.earth_model import wgs84_radii
     truth = build_trajectory(str(path), tau_i=tau_i).truth
+    _check_waypoints(path, truth)
+    assert np.max(np.abs(truth.v_eb_n_dot[:, 2])) < 0.5 * 9.81
+
+
+def _check_waypoints(path, truth):
+    from ins_sim.core.earth_model import wgs84_radii
     phases = yaml.safe_load(path.read_text(encoding="utf-8"))["phases"]
-    alt_ft = None
     for phase in phases:
-        if phase["type"] == "climb":
-            alt_ft = phase["to_altitude_ft"]
         if phase["type"] != "waypoint":
             continue
         L, lam = np.radians(phase["lat_deg"]), np.radians(phase["lon_deg"])
@@ -314,13 +317,14 @@ def test_missions_reach_their_waypoints(path, tau_i):
         north = (truth.L_b - L) * (R_N + truth.h_b)
         east = (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L)
         miss = np.hypot(north, east)
-        k = int(miss.argmin())
+        # Check the first arrival, not a closer pass after a loiter.
+        near = np.flatnonzero(miss < 10.0)
+        assert near.size, phase
+        k = near[0]
+        while k + 1 < len(miss) and miss[k + 1] < miss[k]:
+            k += 1
         assert miss[k] < 10.0, phase
-        # A leg that ends a climb or descent is rounded off by the velocity
-        # smoothing, by about 0.8 s of its vertical speed; a level one is not.
-        tolerance = 1.0 if phase["alt_ft"] == alt_ft else 5.0
-        assert truth.h_b[k] == pytest.approx(phase["alt_ft"] * 0.3048, abs=tolerance), phase
-        alt_ft = phase["alt_ft"]
+        assert truth.h_b[k] == pytest.approx(phase["alt_ft"] * 0.3048, abs=1.0), phase
 
 
 @pytest.mark.parametrize("dist", [100.0, 1234.5, 98765.4])
@@ -438,6 +442,65 @@ start:
 simulation_time: {dt_s: 0.1}
 phases:
 """
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("leg", [
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.76, alt_ft: 8000,"
+    " loiter: {bank_angle_deg: 25, n_turns: 1}}\n"
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.4, alt_ft: 8000}\n",
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.92, alt_ft: 3000}\n"
+    "  - {type: waypoint, lat_deg: 18.8, lon_deg: -66.92, alt_ft: 3000}\n",
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.9, alt_ft: 7000}\n"
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.8, alt_ft: 5000}\n",
+    "  - {type: climb, pitch_deg: 10, speed_kt: 270, to_altitude_ft: 8000}\n"
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.84, alt_ft: 5000}\n",
+    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.9, alt_ft: 7000}\n"
+    "  - {type: climb, pitch_deg: 5, speed_kt: 250, to_altitude_ft: 8000}\n",
+], ids=["climb-into-loiter", "dogleg-descent", "reverse-slope",
+        "climb-before-descent", "climb-after-fix"])
+def test_waypoint_level_off(tmp_path, tau_i, leg):
+    path = tmp_path / "arrival.yaml"
+    path.write_text(AIRBORNE_START + leg, encoding="utf-8")
+    truth = build_trajectory(str(path), tau_i=tau_i).truth
+    _check_waypoints(path, truth)
+    pitch = np.degrees(truth.euler_nb[:, 1])
+    assert pitch.min() >= -6.0 and pitch.max() <= 15.0
+    assert np.max(np.abs(truth.v_eb_n_dot[:, 2])) < 0.5 * 9.81
+    assert np.max(np.abs(np.degrees(truth.euler_nb[:, 0]))) < 25.1
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("alt_ft, defaults, limit", [
+    (7000, "", "15 deg"), (4000, "", "6 deg"), (6100, "", "0.5 g"),
+    (6000, "defaults: {max_climb_angle_deg: 4}\n", "4"),
+    (4500, "defaults: {max_descent_angle_deg: 2}\n", "2"),
+])
+def test_unreachable_waypoint(tmp_path, tau_i, alt_ft, defaults, limit):
+    path = tmp_path / "short.yaml"
+    text = defaults + AIRBORNE_START + (
+        "  - type: waypoint\n    lat_deg: 18.5\n    lon_deg: -66.97\n"
+        f"    alt_ft: {alt_ft}\n")
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ConfigError, match="waypoint 1") as exc:
+        build_trajectory(str(path), tau_i=tau_i)
+    assert exc.value.file == path.name and exc.value.line == len(text.splitlines())
+    assert limit in exc.value.reason
+
+
+@pytest.mark.parametrize("tau_i, lon", [(0.1, -66.938367), (1.0, -66.935080)])
+def test_waypoint_too_close_after_climb(tmp_path, tau_i, lon):
+    # Two seconds after reaching the target, the smoothed climb is still low.
+    path = tmp_path / "short.yaml"
+    path.write_text(AIRBORNE_START +
+                    "  - {type: climb, pitch_deg: 10, speed_kt: 250, to_altitude_ft: 8000}\n"
+                    f"  - {{type: waypoint, lat_deg: 18.5, lon_deg: {lon}, alt_ft: 8000}}\n"
+                    "  - {type: waypoint, lat_deg: 18.5, lon_deg: -66.8, alt_ft: 8000}\n",
+                    encoding="utf-8")
+    with pytest.raises(ConfigError, match="line 7: waypoint 1"):
+        build_trajectory(str(path), tau_i=tau_i)
+
+
 FIRST_PHASES = {
     "turn": "  - {type: waypoint, lat_deg: 18.8, lon_deg: -66.9, alt_ft: 6000.0}\n",
     # Within half a step of the start's heading, so the turn is one sample.

@@ -68,8 +68,8 @@ Each key is optional, and must be above 0 and below 90.
 | Key | Default | Unit | Meaning |
 | --- | ------- | ---- | ------- |
 | `bank_angle_deg` | 25 | ° | Bank angle of the turn onto each waypoint leg |
-| `max_climb_angle_deg` | 15 | ° | Steepest climb a phase may fly. Checked, but not yet used by any phase. |
-| `max_descent_angle_deg` | 6 | ° | Steepest descent a phase may fly. Checked, but not yet used by any phase. |
+| `max_climb_angle_deg` | 15 | ° | Steepest climb on a waypoint leg. |
+| `max_descent_angle_deg` | 6 | ° | Steepest descent on a waypoint leg. |
 
 ## simulation_time
 
@@ -129,9 +129,9 @@ speed and flight-path angle, until it reaches the target altitude.
 ### waypoint
 
 Turns toward the fix at `defaults.bank_angle_deg`, the shorter
-way round, then flies straight toward it, changing altitude at a constant
-angle. The leg is the rhumb line, a line of constant heading, from the
-end of the turn to the fix: see
+way round, then flies straight toward it, levelling off before the
+fix if the altitude changes. The leg follows a rhumb line (constant
+heading) from the turn exit to the fix. See
 [How the simulator flies a plan](../guide/missions.md#how-the-simulator-flies-a-plan).
 
 | Key | Required | Unit | Meaning |

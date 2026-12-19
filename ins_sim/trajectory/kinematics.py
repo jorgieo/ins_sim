@@ -21,7 +21,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import read_mission
+from ins_sim.config.checks import ConfigError, read_mission
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -462,6 +462,26 @@ def _climb(entry, hdg_deg, speed, alt_ned_start, alt_ned_end, pitch_deg=10.0, dt
     return pos, vel
 
 
+def _waypoint_slope(entry, hdg_deg, dist_m, speed, delta_down, angle_deg,
+                    dt, sigma, first):
+    """Keep the leg's horizontal steps and level off before its fix."""
+    # Keep the same sample count as a constant slope. Only the vertical
+    # velocity changes, so the turn and loiter still meet the same leg.
+    steps = round(np.hypot(dist_m, delta_down) / (speed * dt))
+    stop = steps - 2 * sigma
+    if stop <= first:
+        raise ValueError("leg too short to level off")
+    v_h = dist_m / (steps * dt)
+    v_d = delta_down / ((stop - first) * dt)
+    if abs(v_d) > v_h * np.tan(np.radians(angle_deg)):
+        raise ValueError("leg too short to reach altitude within the angle limit")
+
+    pos, vel = _straight(entry, hdg_deg, dist_m, v_h, dt)
+    vel[first:stop, 2] = v_d
+    pos[1:, 2] += np.cumsum(vel[:-1, 2]) * dt
+    return pos, vel
+
+
 def _straight(entry, hdg_deg, dist_m, speed, dt):
     """Generates a straight, level, constant-speed segment.
 
@@ -863,7 +883,8 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             example a missing key, an on-ground start whose first phase is
             not a `ground_roll`, a `ground_roll` anywhere else, an unrecognized
             phase `type`, or a `speed_end_mach` speed_ramp phase before any
-            `climb` or `waypoint` phase has set the altitude. See
+            `climb` or `waypoint` phase has set the altitude. A leg too
+            short to level off at its waypoint also raises ConfigError. See
             `ins_sim.config.checks.read_mission`.
 
     Examples:
@@ -944,6 +965,10 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         state["pos_last"] = pos[-1]
         geo = _advance_geodetic(geo, vel, tau_i)
 
+    fixes = []
+    step = len(segments[0][0]) - 1 if airborne else 0
+    level_needed = 0
+    after_climb = False
     for phase in phases:
         ptype = phase["type"]
 
@@ -972,9 +997,20 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
                 state["pos_last"], state["hdg_deg"], climb_speed,
                 state["pos_last"][2], ALT_NED_CRUISE,
                 pitch_deg=float(phase["pitch_deg"]), dt=tau_i)
+            if len(pos) > 1:
+                # Keep an explicit climb from smoothing back across a fix.
+                if level_needed > 0 and not after_climb:
+                    level = _straight(state["pos_last"], state["hdg_deg"],
+                                      state["speed"] * level_needed * tau_i, state["speed"], tau_i)
+                    pos += level[0][-1] - state["pos_last"]
+                    pos, vel = _join([level, (pos, vel)])
+                # At three sigma the previous acceleration pulse is down to 1%.
+                level_needed = 3 * _att_sigma
+                after_climb = True
             state["speed"]   = climb_speed
 
         elif ptype == "waypoint":
+            waypoint = len(fixes) + 1
             wp_lat   = float(phase["lat_deg"])
             wp_lon   = float(phase["lon_deg"])
             wp_alt_m = float(phase["alt_ft"]) * FT
@@ -1022,12 +1058,16 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
 
             # Fly to waypoint (with altitude change if needed)
             alt_diff = wp_alt_ned - state["alt_ned"]
-            if abs(alt_diff) > 1.0:
-                implied_pitch = float(np.degrees(np.arctan2(-alt_diff, max(dist_h_m, 1.0))))
-                pos_s, vel_s = _climb(
-                    pos_t[-1], exit_hdg, wp_speed,
-                    state["alt_ned"], wp_alt_ned,
-                    pitch_deg=implied_pitch, dt=tau_i)
+            if abs(alt_diff) > 1e-8:
+                limit = "max_climb_angle_deg" if alt_diff < 0 else "max_descent_angle_deg"
+                angle = float(cfg["defaults"][limit])
+                try:
+                    pos_s, vel_s = _waypoint_slope(
+                        pos_t[-1], exit_hdg, dist_h_m, wp_speed, alt_diff, angle,
+                        tau_i, _att_sigma, max(0, level_needed - (len(pos_t) - 1)))
+                except ValueError as exc:
+                    raise ConfigError(cfg.source_name, phase.key_lines["alt_ft"],
+                                      f"waypoint {waypoint}: {exc} ({limit} = {angle:g} deg)") from exc
             else:
                 pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
 
@@ -1039,6 +1079,9 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             state["alt_ned"] = float(sub_pos[-1, 2])   # a loiter flies at the leg's end
 
             # Optional loiter on arrival
+            fixes.append((step, step + len(sub_pos) - 1, wp_alt_ned, phase.key_lines["alt_ft"]))
+            level_needed = 2 * _att_sigma
+            after_climb = False
             loiter_cfg = phase.get("loiter")
             if loiter_cfg is not None:
                 bank_rad = np.radians(float(loiter_cfg["bank_angle_deg"]))
@@ -1049,6 +1092,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
                     sub_pos[-1], state["hdg_deg"], state["speed"],
                     state["alt_ned"], int(loiter_cfg["n_turns"]),
                     R_loit, direction=loiter_cfg.get("direction", "right"), dt=tau_i)
+                level_needed = max(0, level_needed - (len(pos_l) - 1))
                 sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_l, vel_l)])
 
             pos = sub_pos
@@ -1066,14 +1110,16 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
                 v_start, v_end_val, state["alt_ned"],
                 dur=float(phase["duration_s"]), dt=tau_i)
             state["speed"] = v_end_val
+            level_needed = max(0, level_needed - (len(pos) - 1))
 
         else:
             raise ValueError(f"Unknown phase type: {ptype!r}")
 
         segments.append((pos, vel))
+        step += len(pos) - 1
         state["pos_last"] = pos[-1]
         # The altitude reached, not the one aimed for: a climb of under half
-        # a step, or a level leg within 1 m, leaves the two apart.
+        # a step leaves the two apart.
         state["alt_ned"] = float(pos[-1, 2])
         geo = _advance_geodetic(geo, vel, tau_i)
 
@@ -1085,6 +1131,19 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
     # _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples
     all_vel = gaussian_filter1d(all_vel, sigma=_att_sigma, axis=0)
     # --8<-- [end:velocity_smoothing]
+
+    # Check the combined transitions, including a nominally level leg
+    # immediately after a climb. Use the truth's forward-Euler intervals.
+    if fixes:
+        down = np.r_[0.0, np.cumsum(all_vel[:-1, 2]) * tau_i]
+        accel = np.gradient(all_vel[:, 2], tau_i)
+        for waypoint, (start, end, target, line) in enumerate(fixes, 1):
+            if abs(down[end] - target) > 1.0:
+                raise ConfigError(cfg.source_name, line,
+                                  f"waypoint {waypoint}: leg too short to level off at altitude")
+            if np.max(np.abs(accel[start:end + 1])) > 0.5 * g0:
+                raise ConfigError(cfg.source_name, line,
+                                  f"waypoint {waypoint}: leg too short to level off within 0.5 g")
 
     g_ref = normal_gravity(np.deg2rad(lat0_deg), alt0_msl)
     # An oversampled truth is integrated sample by sample, so first-order
