@@ -2442,6 +2442,10 @@ version may change the API.</p>
   <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>, block style, with its keys in a fixed order and its floats in
   their shortest exact form, so the file reads back to the same mission.
   (<a href="https://github.com/jorgieo/ins_sim/issues/145">#145</a>)</li>
+<li><strong>Reading a mission from text.</strong> <code>read_mission_text(text, name)</code> reads
+  and checks a mission given as <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> text, with the same results and
+  errors as <code>read_mission</code> gives for a file holding that text; its line
+  numbers count from the text's first line. (<a href="https://github.com/jorgieo/ins_sim/issues/147">#147</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
