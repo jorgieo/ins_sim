@@ -14,3 +14,13 @@ through these functions.
 ::: ins_sim.config.checks
     options:
       members: [ConfigError, read_mission, read_imu_spec, PHASE_KEYS]
+
+## The mission model
+
+A mission as Python objects, with the same field names and units as the
+keys of the [mission reference](../mission-yaml.md). `mission_from_dict`
+builds one from what `read_mission` returns.
+
+::: ins_sim.config.mission
+    options:
+      members: [mission_from_dict, Mission, Defaults, Site, OnGround, Airborne, GroundRoll, Takeoff, Climb, Waypoint, Loiter, SpeedRamp]

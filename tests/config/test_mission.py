@@ -1,0 +1,119 @@
+"""The mission model: dataclasses built from a checked mission mapping (#144)."""
+
+from pathlib import Path
+
+import pytest
+
+from ins_sim.config import default_trajectory_path
+from ins_sim.config.checks import read_mission
+from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Loiter, Mission,
+                                    OnGround, Site, SpeedRamp, Takeoff, Waypoint,
+                                    mission_from_dict)
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "tests" / "fixtures"
+MISSION_FILES = [
+    Path(default_trajectory_path()),
+    *sorted((ROOT / "docs" / "examples" / "missions").glob("*.yaml")),
+    FIXTURES / "tiny_phases.yaml",
+    FIXTURES / "bqn_departure_format1.yaml",
+]
+
+
+def _model(tmp_path, text):
+    path = tmp_path / "mission.yaml"
+    path.write_text(text, encoding="utf-8")
+    return mission_from_dict(read_mission(path))
+
+
+AIRBORNE = """format: 2
+name: Survey
+description: A short survey.
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 5000, heading_deg: 90, speed_kt: 250}
+defaults: {bank_angle_deg: 30}
+simulation_time: {dt_s: 0.5}
+phases:
+  - {type: speed_ramp, duration_s: 30, speed_end_mach: 0.5, label: Faster}
+  - type: waypoint
+    lat_deg: 18.6
+    lon_deg: -66.9
+    alt_ft: 6000
+    speed_kt: 280
+    label: Box
+    loiter: {n_turns: 2, bank_angle_deg: 30, direction: left}
+  - {type: climb, pitch_deg: -4, speed_kt: 280, to_altitude_ft: 3000}
+  - {type: speed_ramp, duration_s: 10, speed_end_kt: 200}
+"""
+
+
+@pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
+def test_every_packaged_docs_and_fixture_mission_converts(path):
+    mission = mission_from_dict(read_mission(path))
+    assert isinstance(mission, Mission)
+    assert len(mission.phases) == len(read_mission(path)["phases"])
+    assert [p.TYPE for p in mission.phases] == [p["type"] for p in read_mission(path)["phases"]]
+
+
+def test_a_format_1_file_gives_the_same_model_as_its_twin():
+    one = mission_from_dict(read_mission(FIXTURES / "bqn_departure_format1.yaml"))
+    two = mission_from_dict(read_mission(default_trajectory_path()))
+    assert one == two
+
+
+def test_an_on_ground_start_and_its_phases(tmp_path):
+    mission = mission_from_dict(read_mission(default_trajectory_path()))
+    assert mission.start == OnGround(site=Site(lat_deg=18.4949, lon_deg=-67.1294,
+                                               elevation_ft=237.0, heading_deg=82.0))
+    assert mission.phases[0] == GroundRoll(run_length_m=1800.0, speed_final_kt=150.0)
+    assert mission.phases[1] == Takeoff(pitch_deg=10.0, speed_kt=250.0, duration_s=20.0)
+    assert mission.phases[2] == Climb(pitch_deg=10.0, speed_kt=250.0, to_altitude_ft=15000.0)
+    assert mission.defaults == Defaults()
+    assert mission.dt_s == 0.1
+    assert mission.name == "BQN Rafael Hernandez Departure"
+    assert mission.description is None
+
+
+def test_an_airborne_start_defaults_labels_and_optional_keys(tmp_path):
+    mission = _model(tmp_path, AIRBORNE)
+    assert mission.start == Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,
+                                     heading_deg=90.0, speed_kt=250.0)
+    assert mission.defaults == Defaults(bank_angle_deg=30.0, max_climb_angle_deg=15.0,
+                                        max_descent_angle_deg=6.0)
+    assert (mission.name, mission.description, mission.dt_s) == ("Survey", "A short survey.", 0.5)
+    ramp, waypoint, climb, ramp_kt = mission.phases
+    assert ramp == SpeedRamp(duration_s=30.0, speed_end_mach=0.5, label="Faster")
+    assert waypoint == Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=6000.0, speed_kt=280.0,
+                                label="Box",
+                                loiter=Loiter(n_turns=2, bank_angle_deg=30.0, direction="left"))
+    assert climb == Climb(pitch_deg=-4.0, speed_kt=280.0, to_altitude_ft=3000.0)
+    assert ramp_kt == SpeedRamp(duration_s=10.0, speed_end_kt=200.0)
+
+
+def test_numbers_become_floats_and_turns_an_int(tmp_path):
+    mission = _model(tmp_path, AIRBORNE)
+    assert type(mission.start.alt_ft) is float
+    assert type(mission.defaults.bank_angle_deg) is float
+    assert type(mission.phases[1].loiter.n_turns) is int
+
+
+def test_optional_keys_left_out(tmp_path):
+    text = AIRBORNE.replace("    speed_kt: 280\n", "").replace(
+        "    loiter: {n_turns: 2, bank_angle_deg: 30, direction: left}\n", "")
+    waypoint = _model(tmp_path, text).phases[1]
+    assert (waypoint.speed_kt, waypoint.loiter) == (None, None)
+    no_direction = AIRBORNE.replace(", direction: left", "")
+    assert _model(tmp_path, no_direction).phases[1].loiter.direction == "right"
+
+
+def test_each_phase_class_names_its_type():
+    assert [cls.TYPE for cls in (GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp)] == [
+        "ground_roll", "takeoff", "climb", "waypoint", "speed_ramp"]
+
+
+def test_the_classes_take_keywords_and_have_defaults():
+    mission = Mission(start=Airborne(lat_deg=0, lon_deg=0, alt_ft=1000, heading_deg=0, speed_kt=200))
+    assert (mission.phases, mission.defaults, mission.dt_s, mission.name) == ([], Defaults(), None, None)
+    assert Mission.FORMAT == 2
+    with pytest.raises(TypeError):
+        Climb(5.0, 250.0, 3000.0)               # keyword arguments only

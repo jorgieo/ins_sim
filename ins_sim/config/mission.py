@@ -1,0 +1,315 @@
+"""A mission as Python objects: the model that the mission planner edits.
+
+Each class mirrors a part of a format 2 mission file, with the same field
+names and units as the file's keys (degrees, feet, knots, metres and
+seconds), so a mission can be read, changed and written back unchanged.
+The module has no Qt dependency.
+
+`mission_from_dict` builds a `Mission` from the mapping that
+`ins_sim.config.checks.read_mission` returns, which is always format 2:
+
+Examples:
+    >>> from ins_sim.config import default_trajectory_path
+    >>> from ins_sim.config.checks import read_mission
+    >>> from ins_sim.config.mission import mission_from_dict
+    >>> mission = mission_from_dict(read_mission(default_trajectory_path()))
+    >>> mission.start.site.heading_deg, mission.defaults.bank_angle_deg
+    (82.0, 25.0)
+    >>> [phase.TYPE for phase in mission.phases][:3]
+    ['ground_roll', 'takeoff', 'climb']
+"""
+
+from dataclasses import dataclass, field
+from typing import ClassVar, Union
+
+__all__ = [
+    "Mission", "Defaults", "Site", "OnGround", "Airborne", "GroundRoll", "Takeoff",
+    "Climb", "Waypoint", "Loiter", "SpeedRamp", "Phase", "Start", "mission_from_dict",
+]
+
+
+# --------------------------------------------------------------------------
+# Settings and the start
+# --------------------------------------------------------------------------
+
+@dataclass(kw_only=True)
+class Defaults:
+    """Settings that several phases share: the file's `defaults`.
+
+    Attributes:
+        bank_angle_deg: Bank angle of the turn onto each waypoint leg [deg].
+        max_climb_angle_deg: Steepest climb a phase may fly [deg].
+        max_descent_angle_deg: Steepest descent a phase may fly [deg].
+    """
+
+    bank_angle_deg: float = 25.0
+    max_climb_angle_deg: float = 15.0
+    max_descent_angle_deg: float = 6.0
+
+
+@dataclass(kw_only=True)
+class Site:
+    """A place on the ground to start from: a runway end, a field or a road.
+
+    Attributes:
+        lat_deg: Latitude, positive north [deg].
+        lon_deg: Longitude, positive east [deg].
+        elevation_ft: Elevation above mean sea level [ft].
+        heading_deg: Runway heading, clockwise from true north [deg].
+    """
+
+    lat_deg: float
+    lon_deg: float
+    elevation_ft: float
+    heading_deg: float
+
+
+@dataclass(kw_only=True)
+class OnGround:
+    """A start from rest on the ground; the first phase is a `GroundRoll`.
+
+    Attributes:
+        site: Where the ground roll starts, and its heading.
+    """
+
+    site: Site
+
+
+@dataclass(kw_only=True)
+class Airborne:
+    """A start in flight; the mission has no `GroundRoll` or `Takeoff`.
+
+    Attributes:
+        lat_deg: Latitude, positive north [deg].
+        lon_deg: Longitude, positive east [deg].
+        alt_ft: Altitude above mean sea level [ft].
+        heading_deg: Heading, clockwise from true north [deg].
+        speed_kt: Speed [kt].
+    """
+
+    lat_deg: float
+    lon_deg: float
+    alt_ft: float
+    heading_deg: float
+    speed_kt: float
+
+
+Start = Union[OnGround, Airborne]
+
+
+# --------------------------------------------------------------------------
+# Phases
+# --------------------------------------------------------------------------
+
+@dataclass(kw_only=True)
+class GroundRoll:
+    """Accelerates from rest along the runway heading.
+
+    Attributes:
+        run_length_m: Distance covered while accelerating [m].
+        speed_final_kt: Speed at the end of the roll [kt].
+        label: A short name for the phase, or None.
+    """
+
+    TYPE: ClassVar[str] = "ground_roll"
+    run_length_m: float
+    speed_final_kt: float
+    label: str | None = None
+
+
+@dataclass(kw_only=True)
+class Takeoff:
+    """Pitches up for lift-off on the runway heading while the speed changes.
+
+    Attributes:
+        pitch_deg: Pitch at the end of the phase [deg].
+        speed_kt: Speed at the end of the phase [kt].
+        duration_s: Duration [s].
+        label: A short name for the phase, or None.
+    """
+
+    TYPE: ClassVar[str] = "takeoff"
+    pitch_deg: float
+    speed_kt: float
+    duration_s: float
+    label: str | None = None
+
+
+@dataclass(kw_only=True)
+class Climb:
+    """Climbs or descends straight ahead to an altitude.
+
+    Attributes:
+        pitch_deg: Flight-path angle; only its size is used [deg].
+        speed_kt: Speed along the flight path [kt].
+        to_altitude_ft: Target altitude above mean sea level [ft].
+        label: A short name for the phase, or None.
+    """
+
+    TYPE: ClassVar[str] = "climb"
+    pitch_deg: float
+    speed_kt: float
+    to_altitude_ft: float
+    label: str | None = None
+
+
+@dataclass(kw_only=True)
+class Loiter:
+    """Whole circles flown at the end of a waypoint leg.
+
+    Attributes:
+        n_turns: Number of full circles.
+        bank_angle_deg: Bank angle of the circles [deg].
+        direction: 'right' or 'left'.
+    """
+
+    n_turns: int
+    bank_angle_deg: float
+    direction: str = "right"
+
+
+@dataclass(kw_only=True)
+class Waypoint:
+    """Turns toward a fix and flies to it, changing altitude on the way.
+
+    Attributes:
+        lat_deg: Latitude of the fix, positive north [deg].
+        lon_deg: Longitude of the fix, positive east [deg].
+        alt_ft: Altitude at the end of the leg, above mean sea level [ft].
+        speed_kt: Speed on the leg [kt], or None to keep the current speed.
+        loiter: Circles to fly at the fix, or None.
+        label: A short name for the phase, or None.
+    """
+
+    TYPE: ClassVar[str] = "waypoint"
+    lat_deg: float
+    lon_deg: float
+    alt_ft: float
+    speed_kt: float | None = None
+    loiter: Loiter | None = None
+    label: str | None = None
+
+
+@dataclass(kw_only=True)
+class SpeedRamp:
+    """Changes speed steadily, keeping the heading and altitude.
+
+    Give `speed_end_kt` or `speed_end_mach`; the Mach number is used when a
+    file gives both.
+
+    Attributes:
+        duration_s: Duration [s].
+        speed_end_kt: Speed at the end of the phase [kt], or None.
+        speed_end_mach: Mach number at the end of the phase, or None.
+        label: A short name for the phase, or None.
+    """
+
+    TYPE: ClassVar[str] = "speed_ramp"
+    duration_s: float
+    speed_end_kt: float | None = None
+    speed_end_mach: float | None = None
+    label: str | None = None
+
+
+Phase = Union[GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp]
+
+_PHASE_CLASSES = {cls.TYPE: cls for cls in (GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp)}
+
+
+# --------------------------------------------------------------------------
+# The mission
+# --------------------------------------------------------------------------
+
+@dataclass(kw_only=True)
+class Mission:
+    """A whole mission, as a format 2 file describes it.
+
+    Attributes:
+        start: Where and how the mission starts.
+        phases: The flight, in the order it is flown.
+        defaults: Settings that several phases share.
+        dt_s: The file's `simulation_time.dt_s` [s], or None. Only a
+            script that gives no time step of its own uses it.
+        name: Free text, or None.
+        description: Free text describing the mission, or None.
+    """
+
+    FORMAT: ClassVar[int] = 2
+    start: Start
+    phases: list[Phase] = field(default_factory=list)
+    defaults: Defaults = field(default_factory=Defaults)
+    dt_s: float | None = None
+    name: str | None = None
+    description: str | None = None
+
+
+def _number(value) -> float:
+    return float(value)
+
+
+def _optional_number(mapping, key) -> float | None:
+    value = mapping.get(key)
+    return None if value is None else float(value)
+
+
+def _start(cfg) -> Start:
+    start = cfg["start"]
+    if "airborne" in start:
+        a = start["airborne"]
+        return Airborne(lat_deg=_number(a["lat_deg"]), lon_deg=_number(a["lon_deg"]),
+                        alt_ft=_number(a["alt_ft"]), heading_deg=_number(a["heading_deg"]),
+                        speed_kt=_number(a["speed_kt"]))
+    g = start["on_ground"]
+    return OnGround(site=Site(lat_deg=_number(g["lat_deg"]), lon_deg=_number(g["lon_deg"]),
+                              elevation_ft=_number(g["elevation_ft"]),
+                              heading_deg=_number(g["heading_deg"])))
+
+
+def _phase(p) -> Phase:
+    cls = _PHASE_CLASSES[p["type"]]
+    label = p.get("label")
+    if cls is GroundRoll:
+        return GroundRoll(run_length_m=_number(p["run_length_m"]),
+                          speed_final_kt=_number(p["speed_final_kt"]), label=label)
+    if cls is Takeoff:
+        return Takeoff(pitch_deg=_number(p["pitch_deg"]), speed_kt=_number(p["speed_kt"]),
+                       duration_s=_number(p["duration_s"]), label=label)
+    if cls is Climb:
+        return Climb(pitch_deg=_number(p["pitch_deg"]), speed_kt=_number(p["speed_kt"]),
+                     to_altitude_ft=_number(p["to_altitude_ft"]), label=label)
+    if cls is Waypoint:
+        loiter = p.get("loiter")
+        return Waypoint(
+            lat_deg=_number(p["lat_deg"]), lon_deg=_number(p["lon_deg"]),
+            alt_ft=_number(p["alt_ft"]), speed_kt=_optional_number(p, "speed_kt"),
+            loiter=None if loiter is None else Loiter(
+                n_turns=int(loiter["n_turns"]), bank_angle_deg=_number(loiter["bank_angle_deg"]),
+                direction=loiter.get("direction", "right")),
+            label=label)
+    return SpeedRamp(duration_s=_number(p["duration_s"]),
+                     speed_end_kt=_optional_number(p, "speed_end_kt"),
+                     speed_end_mach=_optional_number(p, "speed_end_mach"), label=label)
+
+
+def mission_from_dict(cfg: dict) -> Mission:
+    """Builds a `Mission` from a checked format 2 mission mapping.
+
+    Args:
+        cfg: The mapping `ins_sim.config.checks.read_mission` returns,
+            which is format 2 even for a format 1 file, with every default
+            filled in. It is not checked again.
+
+    Returns:
+        Mission: The mission. Numbers become floats, except a loiter's
+            `n_turns`, an int.
+    """
+    defaults = cfg.get("defaults") or {}
+    sim = cfg.get("simulation_time") or {}
+    return Mission(
+        start=_start(cfg),
+        phases=[_phase(p) for p in cfg["phases"]],
+        defaults=Defaults(**{k: _number(v) for k, v in defaults.items()}),
+        dt_s=_optional_number(sim, "dt_s"),
+        name=cfg.get("name"),
+        description=cfg.get("description"),
+    )
