@@ -13,7 +13,7 @@ through these functions.
 
 ::: ins_sim.config.checks
     options:
-      members: [ConfigError, read_mission, read_imu_spec, PHASE_KEYS]
+      members: [ConfigError, read_mission, read_mission_text, read_imu_spec, PHASE_KEYS]
 
 ## The mission model
 

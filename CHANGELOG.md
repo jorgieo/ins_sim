@@ -43,6 +43,10 @@ version may change the API.
   YAML, block style, with its keys in a fixed order and its floats in
   their shortest exact form, so the file reads back to the same mission.
   ([#145])
+- **Reading a mission from text.** `read_mission_text(text, name)` reads
+  and checks a mission given as YAML text, with the same results and
+  errors as `read_mission` gives for a file holding that text; its line
+  numbers count from the text's first line. ([#147])
 
 ### Fixed
 
@@ -239,6 +243,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#142]: https://github.com/jorgieo/ins_sim/issues/142
 [#144]: https://github.com/jorgieo/ins_sim/issues/144
 [#145]: https://github.com/jorgieo/ins_sim/issues/145
+[#147]: https://github.com/jorgieo/ins_sim/issues/147
 
 ## [0.4.0] - 2026-11-23
 

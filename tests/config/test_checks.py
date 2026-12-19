@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from ins_sim.config import default_imu_spec_path, default_trajectory_path
-from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission
+from ins_sim.config.checks import ConfigError, read_imu_spec, read_mission, read_mission_text
 from ins_sim.sensors.imu import load_imu_spec
 from ins_sim.trajectory.kinematics import build_trajectory
 
@@ -430,3 +430,62 @@ def test_dt_s_is_checked_only_without_a_time_step(tmp_path, value):
     build_trajectory(str(path), tau_i=5.0)
     with pytest.raises(ConfigError, match="`simulation_time`: `dt_s` must be"):
         read_mission(path, need_dt=True)
+
+
+# --------------------------------------------------------------------------
+# Reading text (#147)
+# --------------------------------------------------------------------------
+
+_REPO = Path(__file__).resolve().parents[2]
+_MISSION_FILES = [Path(default_trajectory_path()), *sorted(
+    (_REPO / "docs" / "examples" / "missions").glob("*.yaml")), *sorted(
+    p for p in (_REPO / "tests" / "fixtures").glob("*.yaml")
+    if re.search(r"^phases:", p.read_text(encoding="utf-8"), re.M))]
+
+
+@pytest.mark.parametrize("path", _MISSION_FILES, ids=lambda p: p.name)
+@pytest.mark.parametrize("need_dt", [False, True])
+def test_text_and_file_read_the_same(path, need_dt):
+    text = path.read_text(encoding="utf-8")
+    assert read_mission_text(text, path.name, need_dt=need_dt) == read_mission(path, need_dt=need_dt)
+
+
+_BROKEN = {
+    "syntax error": lambda: MISSION.replace("simulation_time:", "simulation_time: : x", 1),
+    "missing key, with a hint": lambda: re.sub(r"(type:\s+climb[\s\S]*?)speed_kt",
+                                               r"\1speed_kts", MISSION, count=1),
+    "text for a number": lambda: re.sub(r"(run_length_m:\s*)[\d.]+", r"\1long", MISSION, count=1),
+    "unknown type": lambda: re.sub(r"type:(\s+)climb", r"type:\1clmb", MISSION, count=1),
+    "labelled phase": lambda: re.sub(r"type:(\s+)climb([\s\S]*?)speed_kt",
+                                     r"type:\1climb\n    label: Hold\2speed_kts", MISSION, count=1),
+    "bad format": lambda: re.sub(r"^format: 2", "format: 3", MISSION, flags=re.M),
+    "both starts": lambda: MISSION.replace("  on_ground:\n", "  airborne: {}\n  on_ground:\n"),
+    "format 1 takeoff heading": lambda: re.sub(r"(type:\s+takeoff\s+heading_deg:\s+)82\.0",
+                                               r"\g<1>90.0", MISSION_1, count=1),
+    "no phases": lambda: MISSION.replace("phases:", "legs:"),
+    "no time step": lambda: re.sub(r"\n\s+dt_s:.*", "", MISSION, count=1),
+    "empty": lambda: "",
+    "not a mapping": lambda: "- just\n- a list\n",
+}
+
+
+@pytest.mark.parametrize("case", _BROKEN)
+def test_text_and_file_give_the_same_errors(tmp_path, case):
+    text = _BROKEN[case]()
+    path = _write(tmp_path, text, "draft.yaml")
+    with pytest.raises(ConfigError) as from_file:
+        read_mission(path, need_dt=True)
+    with pytest.raises(ConfigError) as from_text:
+        read_mission_text(text, "draft.yaml", need_dt=True)
+    assert str(from_text.value) == str(from_file.value)
+    assert from_text.value.line == from_file.value.line
+
+
+def test_text_errors_are_named_mission_yaml_by_default():
+    with pytest.raises(ConfigError) as caught:
+        read_mission_text("")
+    assert str(caught.value) == "mission.yaml: the file is empty"
+
+
+def test_text_may_start_with_a_byte_order_mark():
+    assert read_mission_text("\ufeff" + MISSION) == read_mission_text(MISSION)

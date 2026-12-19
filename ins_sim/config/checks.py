@@ -8,6 +8,8 @@ imu-yaml.md), and return the parsed mapping. A problem raises
     bqn_copy.yaml, line 23: phase 4 (climb) has no `speed_kt`
 
 A phase with a `label` is named by it too: ``phase 4 (waypoint "Hold")``.
+`read_mission_text` reads and checks a mission given as text in the same
+way, with line numbers counted from the text's first line.
 
 `build_trajectory` and `load_imu_spec` read their files through these
 functions, so the app, `main.py` and scripts all report mistakes the same
@@ -138,21 +140,27 @@ class _Checker:
         raise ConfigError(self.name, line, reason)
 
     def load(self, path) -> _Map:
+        """Reads a file and parses it with `parse`."""
         try:
             raw = Path(path).read_bytes()
-            try:
-                text = raw.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                # Not UTF-8: for example a comment with a ° typed in a
-                # Windows editor. Only comments, `name`, `description` and
-                # phase labels can hold non-ASCII text, and none of them
-                # steers the flight, so take the bytes as Latin-1, which
-                # accepts any byte, as the loaders' old open() with the
-                # system code page mostly did.
-                text = raw.decode("latin-1")
-            data = yaml.load(text, Loader=_Loader)
         except OSError as exc:
             self.fail(None, f"the file can't be read ({exc.strerror or exc})")
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            # Not UTF-8: for example a comment with a ° typed in a
+            # Windows editor. Only comments, `name`, `description` and
+            # phase labels can hold non-ASCII text, and none of them
+            # steers the flight, so take the bytes as Latin-1, which
+            # accepts any byte, as the loaders' old open() with the
+            # system code page mostly did.
+            text = raw.decode("latin-1")
+        return self.parse(text)
+
+    def parse(self, text: str) -> _Map:
+        """Parses YAML text into a `_Map`, whose line numbers count from the text's first line."""
+        try:
+            data = yaml.load(text.removeprefix("\ufeff"), Loader=_Loader)
         except yaml.MarkedYAMLError as exc:
             mark = exc.problem_mark or exc.context_mark
             problem = exc.problem or exc.context or "not valid YAML"
@@ -221,6 +229,9 @@ class _Checker:
 def read_mission(path: str | Path, need_dt: bool = False) -> dict:
     """Reads and checks a mission YAML file.
 
+    `read_mission_text` does the same for YAML text, such as a mission the
+    planner hasn't saved.
+
     Args:
         path: The mission file.
         need_dt: True when the caller gives no time step, so the file's
@@ -238,7 +249,52 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
             mission reference.
     """
     check = _Checker(path)
-    data = check.load(path)
+    return _check_mission(check, check.load(path), need_dt)
+
+
+def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = False) -> dict:
+    """Reads and checks a mission given as YAML text, as `read_mission` reads a file.
+
+    Args:
+        text: The mission, as the text of a YAML file.
+        name: The name errors give for the text, as `read_mission` gives
+            the file's name. Defaults to "mission.yaml".
+        need_dt: True when the caller gives no time step, so the text's
+            ``simulation_time.dt_s`` is required.
+
+    Returns:
+        dict: The parsed mission, in format 2, exactly as `read_mission`
+            returns it for a file holding the same text.
+
+    Raises:
+        ConfigError: If the text breaks a rule of the mission reference.
+            Its line numbers count from the text's first line.
+
+    Examples:
+        A draft whose climb lacks its target altitude, on line 6 of the text:
+
+        >>> from ins_sim.config.checks import read_mission_text
+        >>> draft = '''format: 2
+        ... start:
+        ...   airborne: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 5000, heading_deg: 90, speed_kt: 250}
+        ... simulation_time: {}
+        ... phases:
+        ...   - {type: climb, pitch_deg: 5, speed_kt: 250}
+        ... '''
+        >>> read_mission_text(draft, name="draft.yaml")
+        Traceback (most recent call last):
+        ...
+        ins_sim.config.checks.ConfigError: draft.yaml, line 6: phase 1 (climb) has no `to_altitude_ft`
+        >>> fixed = draft.replace("speed_kt: 250}", "speed_kt: 250, to_altitude_ft: 8000}")
+        >>> read_mission_text(fixed)["phases"][0]["to_altitude_ft"]
+        8000
+    """
+    check = _Checker(name)
+    return _check_mission(check, check.parse(text), need_dt)
+
+
+def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
+    """Checks a parsed mission and returns it in format 2; see `read_mission`."""
     if "phases" not in data:
         check.fail(None, "no `phases:` list found")
 
