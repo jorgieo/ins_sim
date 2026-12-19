@@ -1535,6 +1535,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.kinematics.build_trajectory_from_config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;build_trajectory_from_config
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2062,6 +2073,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;build_trajectory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.kinematics.build_trajectory_from_config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;build_trajectory_from_config
       
     </span>
   </a>
@@ -3087,52 +3109,181 @@ whole steps, so coarse sampling shortens it slightly):</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 838</span>
-<span class="normal"> 839</span>
-<span class="normal"> 840</span>
-<span class="normal"> 841</span>
-<span class="normal"> 842</span>
-<span class="normal"> 843</span>
-<span class="normal"> 844</span>
-<span class="normal"> 845</span>
-<span class="normal"> 846</span>
-<span class="normal"> 847</span>
-<span class="normal"> 848</span>
-<span class="normal"> 849</span>
-<span class="normal"> 850</span>
-<span class="normal"> 851</span>
-<span class="normal"> 852</span>
-<span class="normal"> 853</span>
-<span class="normal"> 854</span>
-<span class="normal"> 855</span>
-<span class="normal"> 856</span>
-<span class="normal"> 857</span>
-<span class="normal"> 858</span>
-<span class="normal"> 859</span>
-<span class="normal"> 860</span>
-<span class="normal"> 861</span>
-<span class="normal"> 862</span>
-<span class="normal"> 863</span>
-<span class="normal"> 864</span>
-<span class="normal"> 865</span>
-<span class="normal"> 866</span>
-<span class="normal"> 867</span>
-<span class="normal"> 868</span>
-<span class="normal"> 869</span>
-<span class="normal"> 870</span>
-<span class="normal"> 871</span>
-<span class="normal"> 872</span>
-<span class="normal"> 873</span>
-<span class="normal"> 874</span>
-<span class="normal"> 875</span>
-<span class="normal"> 876</span>
-<span class="normal"> 877</span>
-<span class="normal"> 878</span>
-<span class="normal"> 879</span>
-<span class="normal"> 880</span>
-<span class="normal"> 881</span>
-<span class="normal"> 882</span>
-<span class="normal"> 883</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">838</span>
+<span class="normal">839</span>
+<span class="normal">840</span>
+<span class="normal">841</span>
+<span class="normal">842</span>
+<span class="normal">843</span>
+<span class="normal">844</span>
+<span class="normal">845</span>
+<span class="normal">846</span>
+<span class="normal">847</span>
+<span class="normal">848</span>
+<span class="normal">849</span>
+<span class="normal">850</span>
+<span class="normal">851</span>
+<span class="normal">852</span>
+<span class="normal">853</span>
+<span class="normal">854</span>
+<span class="normal">855</span>
+<span class="normal">856</span>
+<span class="normal">857</span>
+<span class="normal">858</span>
+<span class="normal">859</span>
+<span class="normal">860</span>
+<span class="normal">861</span>
+<span class="normal">862</span>
+<span class="normal">863</span>
+<span class="normal">864</span>
+<span class="normal">865</span>
+<span class="normal">866</span>
+<span class="normal">867</span>
+<span class="normal">868</span>
+<span class="normal">869</span>
+<span class="normal">870</span>
+<span class="normal">871</span>
+<span class="normal">872</span>
+<span class="normal">873</span>
+<span class="normal">874</span>
+<span class="normal">875</span>
+<span class="normal">876</span>
+<span class="normal">877</span>
+<span class="normal">878</span>
+<span class="normal">879</span>
+<span class="normal">880</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
+
+<span class="sd">    Each phase in the YAML maps to a helper function; fields omitted</span>
+<span class="sd">    from a phase are inherited from the running state (heading, speed,</span>
+<span class="sd">    altitude).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        yaml_path: Path to the YAML mission-phase definition file.</span>
+<span class="sd">        tau_i: Sample interval [s]. When None, defaults to the file's</span>
+<span class="sd">            `simulation_time.dt_s` value.</span>
+<span class="sd">        oversample: When None (the default), the truth IMU outputs are the</span>
+<span class="sd">            exact inverse of the basic strapdown update. When an integer M,</span>
+<span class="sd">            the mission is built at tau_i/M and the IMU outputs are the</span>
+<span class="sd">            averages over each interval tau_i, as an integrating IMU</span>
+<span class="sd">            reports them; see `TruthTrajectory`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        MissionTrajectory: (truth, v_sprint, R_turn); unpacks</span>
+<span class="sd">            positionally as ``truth, v_sprint, R_turn = build_trajectory(...)``.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ConfigError: A ValueError naming the file and line, if the file</span>
+<span class="sd">            can't be read or breaks a rule of the mission reference: for</span>
+<span class="sd">            example a missing key, an on-ground start whose first phase is</span>
+<span class="sd">            not a `ground_roll`, a `ground_roll` anywhere else, an unrecognized</span>
+<span class="sd">            phase `type`, or a `speed_end_mach` speed_ramp phase before any</span>
+<span class="sd">            `climb` or `waypoint` phase has set the altitude. See</span>
+<span class="sd">            `ins_sim.config.checks.read_mission`.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        The packaged mission at coarse 5 s steps (each phase is sampled on</span>
+<span class="sd">        whole steps, so coarse sampling shortens it slightly):</span>
+
+<span class="sd">        &gt;&gt;&gt; from ins_sim.config import default_trajectory_path</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import build_trajectory</span>
+<span class="sd">        &gt;&gt;&gt; truth, v_sprint, R_turn = build_trajectory(str(default_trajectory_path()), tau_i=5.0)</span>
+<span class="sd">        &gt;&gt;&gt; round(float(truth.t[-1]) / 60)          # minutes of flight</span>
+<span class="sd">        78</span>
+<span class="sd">    """</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">read_mission</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="n">tau_i</span><span class="p">,</span> <span class="n">oversample</span><span class="o">=</span><span class="n">oversample</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.trajectory.kinematics.build_trajectory_from_config" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">build_trajectory_from_config</span>
+
+
+<a href="#ins_sim.trajectory.kinematics.build_trajectory_from_config" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissionTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.MissionTrajectory&lt;/code&gt;)" href="#ins_sim.trajectory.kinematics.MissionTrajectory">MissionTrajectory</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Builds the truth trajectory of a mission that has already been read and checked.</p>
+<p><code>build_trajectory</code> reads a file and calls this; the mission model's
+<code>ins_sim.config.mission.build</code> does the same for a mission in memory.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>cfg</code></b>
+              (<code><span title="dict">dict</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>The mapping <code>ins_sim.config.checks.read_mission</code> or
+<code>read_mission_text</code> returns: format 2, checked, with every
+default filled in. It is not checked again.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tau_i</code></b>
+              (<code><span title="float">float</span> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Sample interval [s]. When None, the mission's
+<code>simulation_time.dt_s</code>, which must then be a finite number
+above 0.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>oversample</code></b>
+              (<code><span title="int">int</span> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>build_trajectory</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>MissionTrajectory</code></b> (              <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissionTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.MissionTrajectory&lt;/code&gt;)" href="#ins_sim.trajectory.kinematics.MissionTrajectory">MissionTrajectory</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>(truth, v_sprint, R_turn), as <code>build_trajectory</code>
+returns it.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>tau_i</code> is None and the mission has no usable
+<code>simulation_time.dt_s</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 883</span>
 <span class="normal"> 884</span>
 <span class="normal"> 885</span>
 <span class="normal"> 886</span>
@@ -3349,48 +3500,69 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="normal">1097</span>
 <span class="normal">1098</span>
 <span class="normal">1099</span>
-<span class="normal">1100</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                     <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
+<span class="normal">1100</span>
+<span class="normal">1101</span>
+<span class="normal">1102</span>
+<span class="normal">1103</span>
+<span class="normal">1104</span>
+<span class="normal">1105</span>
+<span class="normal">1106</span>
+<span class="normal">1107</span>
+<span class="normal">1108</span>
+<span class="normal">1109</span>
+<span class="normal">1110</span>
+<span class="normal">1111</span>
+<span class="normal">1112</span>
+<span class="normal">1113</span>
+<span class="normal">1114</span>
+<span class="normal">1115</span>
+<span class="normal">1116</span>
+<span class="normal">1117</span>
+<span class="normal">1118</span>
+<span class="normal">1119</span>
+<span class="normal">1120</span>
+<span class="normal">1121</span>
+<span class="normal">1122</span>
+<span class="normal">1123</span>
+<span class="normal">1124</span>
+<span class="normal">1125</span>
+<span class="normal">1126</span>
+<span class="normal">1127</span>
+<span class="normal">1128</span>
+<span class="normal">1129</span>
+<span class="normal">1130</span>
+<span class="normal">1131</span>
+<span class="normal">1132</span>
+<span class="normal">1133</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                                 <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Builds the truth trajectory of a mission that has already been read and checked.</span>
 
-<span class="sd">    Each phase in the YAML maps to a helper function; fields omitted</span>
-<span class="sd">    from a phase are inherited from the running state (heading, speed,</span>
-<span class="sd">    altitude).</span>
+<span class="sd">    `build_trajectory` reads a file and calls this; the mission model's</span>
+<span class="sd">    `ins_sim.config.mission.build` does the same for a mission in memory.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        yaml_path: Path to the YAML mission-phase definition file.</span>
-<span class="sd">        tau_i: Sample interval [s]. When None, defaults to the file's</span>
-<span class="sd">            `simulation_time.dt_s` value.</span>
-<span class="sd">        oversample: When None (the default), the truth IMU outputs are the</span>
-<span class="sd">            exact inverse of the basic strapdown update. When an integer M,</span>
-<span class="sd">            the mission is built at tau_i/M and the IMU outputs are the</span>
-<span class="sd">            averages over each interval tau_i, as an integrating IMU</span>
-<span class="sd">            reports them; see `TruthTrajectory`.</span>
+<span class="sd">        cfg: The mapping `ins_sim.config.checks.read_mission` or</span>
+<span class="sd">            `read_mission_text` returns: format 2, checked, with every</span>
+<span class="sd">            default filled in. It is not checked again.</span>
+<span class="sd">        tau_i: Sample interval [s]. When None, the mission's</span>
+<span class="sd">            `simulation_time.dt_s`, which must then be a finite number</span>
+<span class="sd">            above 0.</span>
+<span class="sd">        oversample: As for `build_trajectory`.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        MissionTrajectory: (truth, v_sprint, R_turn); unpacks</span>
-<span class="sd">            positionally as ``truth, v_sprint, R_turn = build_trajectory(...)``.</span>
+<span class="sd">        MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`</span>
+<span class="sd">            returns it.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ConfigError: A ValueError naming the file and line, if the file</span>
-<span class="sd">            can't be read or breaks a rule of the mission reference: for</span>
-<span class="sd">            example a missing key, an on-ground start whose first phase is</span>
-<span class="sd">            not a `ground_roll`, a `ground_roll` anywhere else, an unrecognized</span>
-<span class="sd">            phase `type`, or a `speed_end_mach` speed_ramp phase before any</span>
-<span class="sd">            `climb` or `waypoint` phase has set the altitude. See</span>
-<span class="sd">            `ins_sim.config.checks.read_mission`.</span>
-
-<span class="sd">    Examples:</span>
-<span class="sd">        The packaged mission at coarse 5 s steps (each phase is sampled on</span>
-<span class="sd">        whole steps, so coarse sampling shortens it slightly):</span>
-
-<span class="sd">        &gt;&gt;&gt; from ins_sim.config import default_trajectory_path</span>
-<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import build_trajectory</span>
-<span class="sd">        &gt;&gt;&gt; truth, v_sprint, R_turn = build_trajectory(str(default_trajectory_path()), tau_i=5.0)</span>
-<span class="sd">        &gt;&gt;&gt; round(float(truth.t[-1]) / 60)          # minutes of flight</span>
-<span class="sd">        78</span>
+<span class="sd">        ValueError: If `tau_i` is None and the mission has no usable</span>
+<span class="sd">            `simulation_time.dt_s`.</span>
 <span class="sd">    """</span>
-    <span class="n">cfg</span> <span class="o">=</span> <span class="n">read_mission</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">dt_s</span> <span class="o">=</span> <span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"simulation_time"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dt_s"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">dt_s</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">dt_s</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span>
+                <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">dt_s</span><span class="p">)</span> <span class="ow">or</span> <span class="n">dt_s</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no time step: give tau_i, or a simulation_time.dt_s above 0 "</span>
+                             <span class="s2">"in the mission"</span><span class="p">)</span>
 
     <span class="n">FT</span> <span class="o">=</span> <span class="mf">0.3048</span>
     <span class="n">KT</span> <span class="o">=</span> <span class="mf">0.514444</span>

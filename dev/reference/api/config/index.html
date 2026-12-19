@@ -1873,6 +1873,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#ins_sim.config.mission.validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.config.mission.build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;build
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2469,6 +2491,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;dump_mission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.config.mission.validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.config.mission.build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;build
       
     </span>
   </a>
@@ -3293,7 +3337,8 @@ a number or is below 0, or a correlation time that is not above 0.</p>
 <p>A mission as Python objects, with the same field names and units as the
 keys of the <a href="../../mission-yaml/">mission reference</a>. <code>mission_from_dict</code>
 builds one from what <code>read_mission</code> returns, and <code>dump_mission</code> writes one
-as format 2 <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>.</p>
+as format 2 <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>. <code>validate</code> checks one against the rules of the mission
+reference, and <code>build</code> flies it, both from the <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> <code>dump_mission</code> writes.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -3315,7 +3360,10 @@ seconds), so a mission can be read, changed and written back unchanged.
 The module has no Qt dependency.</p>
 <p><code>mission_from_dict</code> builds a <code>Mission</code> from the mapping that
 <code>ins_sim.config.checks.read_mission</code> returns, which is always format 2,
-and <code>dump_mission</code> writes a <code>Mission</code> as format 2 <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>:</p>
+and <code>dump_mission</code> writes a <code>Mission</code> as format 2 <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>. <code>validate</code> checks
+a <code>Mission</code> against the rules of the mission reference, and <code>build</code> flies
+it, both from the <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> <code>dump_mission</code> writes, so a mission in memory meets
+exactly the rules a file does:</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -4408,13 +4456,7 @@ becomes text.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">310</span>
-<span class="normal">311</span>
-<span class="normal">312</span>
-<span class="normal">313</span>
-<span class="normal">314</span>
-<span class="normal">315</span>
-<span class="normal">316</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">316</span>
 <span class="normal">317</span>
 <span class="normal">318</span>
 <span class="normal">319</span>
@@ -4436,7 +4478,13 @@ becomes text.</p>
 <span class="normal">335</span>
 <span class="normal">336</span>
 <span class="normal">337</span>
-<span class="normal">338</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mission_from_dict</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mission</span><span class="p">:</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mission_from_dict</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mission</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a `Mission` from a checked format 2 mission mapping.</span>
 
 <span class="sd">    Args:</span>
@@ -4565,13 +4613,7 @@ written as a literal block.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">385</span>
-<span class="normal">386</span>
-<span class="normal">387</span>
-<span class="normal">388</span>
-<span class="normal">389</span>
-<span class="normal">390</span>
-<span class="normal">391</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">391</span>
 <span class="normal">392</span>
 <span class="normal">393</span>
 <span class="normal">394</span>
@@ -4625,7 +4667,13 @@ written as a literal block.</p>
 <span class="normal">442</span>
 <span class="normal">443</span>
 <span class="normal">444</span>
-<span class="normal">445</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="normal">445</span>
+<span class="normal">446</span>
+<span class="normal">447</span>
+<span class="normal">448</span>
+<span class="normal">449</span>
+<span class="normal">450</span>
+<span class="normal">451</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Writes a mission as format 2 YAML.</span>
 
 <span class="sd">    The text is block style, with the keys in a fixed order: `format`,</span>
@@ -4686,6 +4734,297 @@ written as a literal block.</p>
     <span class="n">doc</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">_phase_dict</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">mission</span><span class="o">.</span><span class="n">phases</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">yaml</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">Dumper</span><span class="o">=</span><span class="n">_Dumper</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">default_flow_style</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                      <span class="n">allow_unicode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.config.mission.validate" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">validate</span>
+
+
+<a href="#ins_sim.config.mission.validate" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Mission&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'mission.yaml'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Checks a mission against the rules of the mission reference.</p>
+<p>The mission is written with <code>dump_mission</code> and checked as
+<code>ins_sim.config.checks.read_mission_text</code> checks a file, so it passes
+exactly when a saved copy would load. Messages name the phase, by its
+label when it has one; their line numbers count lines of the written
+<abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>mission</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Mission&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The mission.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>name</code></b>
+              (<code><span title="str">str</span></code>, default:
+                  <code>&#39;mission.yaml&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The name the messages give the mission. Defaults to
+"mission.yaml".</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>ConfigError</code>
+            –
+          <div class="doc-md-description">
+            <p>If the mission breaks a rule, naming the first one.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.mission</span><span class="w"> </span><span class="kn">import</span> <span class="n">Airborne</span><span class="p">,</span> <span class="n">Climb</span><span class="p">,</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">validate</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mission</span> <span class="o">=</span> <span class="n">Mission</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">start</span><span class="o">=</span><span class="n">Airborne</span><span class="p">(</span><span class="n">lat_deg</span><span class="o">=</span><span class="mf">18.5</span><span class="p">,</span> <span class="n">lon_deg</span><span class="o">=-</span><span class="mf">67.0</span><span class="p">,</span> <span class="n">alt_ft</span><span class="o">=</span><span class="mf">5000.0</span><span class="p">,</span>
+<span class="gp">... </span>                   <span class="n">heading_deg</span><span class="o">=</span><span class="mf">90.0</span><span class="p">,</span> <span class="n">speed_kt</span><span class="o">=</span><span class="mf">250.0</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">phases</span><span class="o">=</span><span class="p">[</span><span class="n">Climb</span><span class="p">(</span><span class="n">pitch_deg</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">speed_kt</span><span class="o">=</span><span class="mf">250.0</span><span class="p">,</span> <span class="n">to_altitude_ft</span><span class="o">=</span><span class="mf">8000.0</span><span class="p">,</span>
+<span class="gp">... </span>                  <span class="n">label</span><span class="o">=</span><span class="s2">"Up"</span><span class="p">)])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"draft"</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">ins_sim.config.checks.ConfigError</span>: <span class="n">draft, line 17: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">464</span>
+<span class="normal">465</span>
+<span class="normal">466</span>
+<span class="normal">467</span>
+<span class="normal">468</span>
+<span class="normal">469</span>
+<span class="normal">470</span>
+<span class="normal">471</span>
+<span class="normal">472</span>
+<span class="normal">473</span>
+<span class="normal">474</span>
+<span class="normal">475</span>
+<span class="normal">476</span>
+<span class="normal">477</span>
+<span class="normal">478</span>
+<span class="normal">479</span>
+<span class="normal">480</span>
+<span class="normal">481</span>
+<span class="normal">482</span>
+<span class="normal">483</span>
+<span class="normal">484</span>
+<span class="normal">485</span>
+<span class="normal">486</span>
+<span class="normal">487</span>
+<span class="normal">488</span>
+<span class="normal">489</span>
+<span class="normal">490</span>
+<span class="normal">491</span>
+<span class="normal">492</span>
+<span class="normal">493</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Checks a mission against the rules of the mission reference.</span>
+
+<span class="sd">    The mission is written with `dump_mission` and checked as</span>
+<span class="sd">    `ins_sim.config.checks.read_mission_text` checks a file, so it passes</span>
+<span class="sd">    exactly when a saved copy would load. Messages name the phase, by its</span>
+<span class="sd">    label when it has one; their line numbers count lines of the written</span>
+<span class="sd">    YAML.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        mission: The mission.</span>
+<span class="sd">        name: The name the messages give the mission. Defaults to</span>
+<span class="sd">            "mission.yaml".</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ConfigError: If the mission breaks a rule, naming the first one.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.config.mission import Airborne, Climb, Mission, validate</span>
+<span class="sd">        &gt;&gt;&gt; mission = Mission(</span>
+<span class="sd">        ...     start=Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0,</span>
+<span class="sd">        ...                    heading_deg=90.0, speed_kt=250.0),</span>
+<span class="sd">        ...     phases=[Climb(pitch_deg=0.0, speed_kt=250.0, to_altitude_ft=8000.0,</span>
+<span class="sd">        ...                   label="Up")])</span>
+<span class="sd">        &gt;&gt;&gt; validate(mission, name="draft")</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        ins_sim.config.checks.ConfigError: draft, line 17: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
+<span class="sd">    """</span>
+    <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.config.mission.build" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">build</span>
+
+
+<a href="#ins_sim.config.mission.build" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Mission&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissionTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.MissionTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.MissionTrajectory">MissionTrajectory</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Flies a mission, as <code>build_trajectory</code> flies a file.</p>
+<p>The mission is checked as <code>validate</code> checks it, then built with
+<code>ins_sim.trajectory.kinematics.build_trajectory_from_config</code>, so a
+mission and its saved file give the same truth.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>mission</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Mission&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The mission.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tau_i</code></b>
+              (<code><span title="float">float</span> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Sample interval [s]. When None, the mission's <code>dt_s</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>oversample</code></b>
+              (<code><span title="int">int</span> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>build_trajectory</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>MissionTrajectory</code></b> (              <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissionTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.MissionTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.MissionTrajectory">MissionTrajectory</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>(truth, v_sprint, R_turn), as <code>build_trajectory</code>
+returns it.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>ConfigError</code>
+            –
+          <div class="doc-md-description">
+            <p>If the mission breaks a rule of the mission reference,
+or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">496</span>
+<span class="normal">497</span>
+<span class="normal">498</span>
+<span class="normal">499</span>
+<span class="normal">500</span>
+<span class="normal">501</span>
+<span class="normal">502</span>
+<span class="normal">503</span>
+<span class="normal">504</span>
+<span class="normal">505</span>
+<span class="normal">506</span>
+<span class="normal">507</span>
+<span class="normal">508</span>
+<span class="normal">509</span>
+<span class="normal">510</span>
+<span class="normal">511</span>
+<span class="normal">512</span>
+<span class="normal">513</span>
+<span class="normal">514</span>
+<span class="normal">515</span>
+<span class="normal">516</span>
+<span class="normal">517</span>
+<span class="normal">518</span>
+<span class="normal">519</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+          <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"MissionTrajectory"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Flies a mission, as `build_trajectory` flies a file.</span>
+
+<span class="sd">    The mission is checked as `validate` checks it, then built with</span>
+<span class="sd">    `ins_sim.trajectory.kinematics.build_trajectory_from_config`, so a</span>
+<span class="sd">    mission and its saved file give the same truth.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        mission: The mission.</span>
+<span class="sd">        tau_i: Sample interval [s]. When None, the mission's `dt_s`.</span>
+<span class="sd">        oversample: As for `build_trajectory`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`</span>
+<span class="sd">            returns it.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ConfigError: If the mission breaks a rule of the mission reference,</span>
+<span class="sd">            or `tau_i` is None and the mission has no `dt_s`.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory_from_config</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="n">tau_i</span><span class="p">,</span> <span class="n">oversample</span><span class="o">=</span><span class="n">oversample</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

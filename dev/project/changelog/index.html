@@ -2446,6 +2446,13 @@ version may change the API.</p>
   and checks a mission given as <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> text, with the same results and
   errors as <code>read_mission</code> gives for a file holding that text; its line
   numbers count from the text's first line. (<a href="https://github.com/jorgieo/ins_sim/issues/147">#147</a>)</li>
+<li><strong>Checking and flying a mission in memory.</strong> <code>validate(mission)</code> checks
+  a mission model against the rules of the mission reference, and
+  <code>build(mission)</code> flies it; both work from the <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> <code>dump_mission</code>
+  writes, so a mission and its saved file pass the same rules and give
+  the same truth. <code>build_trajectory_from_config</code> builds the truth of a
+  mission that has already been read, and <code>build_trajectory</code> now reads
+  the file and calls it. (<a href="https://github.com/jorgieo/ins_sim/issues/148">#148</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
