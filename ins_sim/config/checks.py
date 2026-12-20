@@ -595,7 +595,7 @@ def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:
     where = f"{where}, `loiter`"
     known = ("n_turns", "bank_angle_deg", "direction")
     check.number(loiter, "n_turns", where, known=known, above=0, whole=True)
-    check.number(loiter, "bank_angle_deg", where, known=known)
+    check.number(loiter, "bank_angle_deg", where, known=known, above=0, below=90)
     direction = loiter.get("direction", "right")
     if direction not in ("right", "left"):
         check.fail(loiter.key_lines["direction"],

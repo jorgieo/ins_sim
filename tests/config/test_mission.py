@@ -221,7 +221,7 @@ def test_left_out_values_are_not_written(tmp_path):
                       phases=[Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=5000.0)])
     text = dump_mission(mission)
     assert "name" not in text and "description" not in text and "label" not in text
-    assert "speed_kt" not in text.split("phases:")[1] and "loiter" not in text
+    assert "speed_kt" not in text.split("phases:")[1] and "pattern" not in text
     assert "simulation_time: {}\n" in text
     assert _reread(tmp_path, mission) == mission
 

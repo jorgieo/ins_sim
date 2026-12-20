@@ -664,6 +664,15 @@ def test_format_1_has_no_pattern(tmp_path):
     assert error.reason.startswith("phase 4 (waypoint): `pattern` needs `format: 2`")
 
 
+@pytest.mark.parametrize("bank", ["0.0", "90.0"])
+def test_a_format_1_loiter_bank_angle_is_checked(tmp_path, bank):
+    # The loiter becomes an orbit, so it keeps an orbit's limits.
+    text = MISSION_1.replace("      bank_angle_deg: 30.0\n", f"      bank_angle_deg: {bank}\n", 1)
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, rf"bank_angle_deg: {bank}")
+    assert error.reason.startswith("phase 4 (waypoint), `loiter`: `bank_angle_deg` must be")
+
+
 def test_a_format_1_loiter_reads_as_an_orbit():
     phase = read_mission(Path(__file__).parents[1] / "fixtures" / "bqn_departure_format1.yaml")["phases"][3]
     assert "loiter" not in phase
