@@ -2646,8 +2646,8 @@ end of the turn to the fix: see
 </tr>
 </tbody>
 </table>
-<p>The <code>pattern</code> block names its <code>type</code>: <code>orbit</code>, <code>racetrack</code> or
-<code>figure_eight</code>. Each starts at the leg's altitude and speed, and each
+<p>The <code>pattern</code> block names its <code>type</code>: <code>orbit</code>, <code>racetrack</code>,
+<code>figure_eight</code> or <code>raster</code>. Each starts at the leg's altitude and speed, and each
 takes two optional keys:</p>
 <ul>
 <li><code>bank_angle_deg</code>, above 0 and below 90, which with the speed sets their
@@ -2830,9 +2830,83 @@ fix on the axis, then straight to the fix.</p>
 <span class="w">      </span><span class="nt">loops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="w">      </span><span class="nt">first_turn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">left</span>
 </code></pre></div>
+<p>A <strong><code>raster</code></strong> flies a survey of parallel lines. The first line starts
+at the fix on the track, and each line after it is flown the other way,
+<code>line_spacing_m</code> to the <code>first_turn</code> side of the last, so the turns
+alternate. When the lines are at least two turn radii apart, a turn
+onto a line is a U-turn: a quarter circle, a straight across, and a
+quarter circle. When they are closer, it is a bulb turn: a turn away
+from the next line first, then around and onto it. Every line covers
+the whole length, from abeam the fix to <code>line_length_nm</code> along the
+track. When the aircraft reaches the fix on another course, it first
+joins, as for a figure-eight.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>yes</td>
+<td>–</td>
+<td><code>raster</code></td>
+</tr>
+<tr>
+<td><code>lines</code></td>
+<td>yes</td>
+<td>–</td>
+<td>Number of lines, a whole number above 0</td>
+</tr>
+<tr>
+<td><code>line_length_nm</code></td>
+<td>yes</td>
+<td><abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr></td>
+<td>Length of a line, above 0</td>
+</tr>
+<tr>
+<td><code>line_spacing_m</code></td>
+<td>yes</td>
+<td>m</td>
+<td>Distance between neighbouring lines, above 0</td>
+</tr>
+<tr>
+<td><code>track_deg</code></td>
+<td>no, default the course flown to the fix</td>
+<td>°</td>
+<td>Heading of the first line, true</td>
+</tr>
+<tr>
+<td><code>first_turn</code></td>
+<td>no, default <code>right</code></td>
+<td>–</td>
+<td>Direction of the first turn, and the side of the second line, <code>right</code> or <code>left</code></td>
+</tr>
+<tr>
+<td><code>bank_angle_deg</code></td>
+<td>no, default <code>defaults.bank_angle_deg</code></td>
+<td>°</td>
+<td>Bank angle of the turns, above 0 and below 90</td>
+</tr>
+</tbody>
+</table>
+<p>The pattern ends at the end of its last line, on the track's heading
+or its reverse.</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raster</span>
+<span class="w">      </span><span class="nt">track_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90.0</span>
+<span class="w">      </span><span class="nt">line_length_nm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8.0</span>
+<span class="w">      </span><span class="nt">line_spacing_m</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1500.0</span>
+<span class="w">      </span><span class="nt">lines</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6</span>
+<span class="w">      </span><span class="nt">first_turn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">left</span>
+</code></pre></div>
 <h4 id="pattern-exit">exit<a class="headerlink" href="#pattern-exit" title="Permanent link">&para;</a></h4>
-<p>A pattern's <code>exit</code> gives the altitude and speed it ends on, back at the
-fix. Without it, the pattern keeps the leg's altitude and speed.</p>
+<p>A pattern's <code>exit</code> gives the altitude and speed it ends on: back at the
+fix, or at the end of a raster's last line. Without it, the pattern keeps the leg's altitude and speed.</p>
 <table>
 <thead>
 <tr>
@@ -2859,7 +2933,7 @@ fix. Without it, the pattern keeps the leg's altitude and speed.</p>
 <td><code>change</code></td>
 <td>no, default <code>spread</code></td>
 <td>–</td>
-<td><code>spread</code>: change steadily over the whole pattern. <code>last_leg</code>: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle or a racetrack's last inbound leg, and change over that.</td>
+<td><code>spread</code>: change steadily over the whole pattern. <code>last_leg</code>: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle, a racetrack's last inbound leg or a raster's last line, and change over that.</td>
 </tr>
 </tbody>
 </table>
@@ -2870,8 +2944,9 @@ at the bank angle, so the bank never exceeds it.</p>
 <code>defaults.max_climb_angle_deg</code> or <code>max_descent_angle_deg</code>. The angle is
 taken over the pattern's nominal length, at the radius of its faster
 speed: an orbit's circles, a racetrack's laps of two half circles and
-two legs, or a figure-eight's loops of two circles, without a join; with
-<code>last_leg</code>, one circle or one leg. A
+two legs, a figure-eight's loops of two circles, or a raster's lines
+without the turns between them, without a join; with <code>last_leg</code>, one
+circle, leg or line. A
 racetrack's leg time is converted at the speed the waypoint is flown at.</p>
 <div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">racetrack</span>
@@ -2917,7 +2992,8 @@ Give the final speed either in knots or as a Mach number.</p>
 <p>The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, <code>pitch_deg</code> not 0 in a <code>climb</code>, a whole number of
-orbit <code>turns</code>, racetrack <code>laps</code> or figure-eight <code>loops</code> above 0, a
+orbit <code>turns</code>, racetrack <code>laps</code>, figure-eight <code>loops</code> or raster <code>lines</code>
+above 0, a raster <code>line_length_nm</code> and <code>line_spacing_m</code> above 0, a
 <code>direction</code>, racetrack <code>turns</code> or <code>first_turn</code> of <code>right</code> or <code>left</code>, at
 most one of <code>leg_time_min</code> and
 <code>leg_length_nm</code>, and a pattern <code>exit</code> no steeper than the <code>defaults</code>

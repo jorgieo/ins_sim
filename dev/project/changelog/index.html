@@ -2504,6 +2504,13 @@ version may change the API.</p>
   Reaching the fix on another course, the aircraft first joins by the
   shortest path to a run-in on the axis. The mission model gains
   <code>FigureEight</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/158">#158</a>)</li>
+<li><strong>Raster survey patterns.</strong> A waypoint's <code>pattern</code> can be a <code>raster</code>:
+  <code>lines</code> parallel lines of <code>line_length_nm</code>, <code>line_spacing_m</code> apart,
+  the first from the fix on <code>track_deg</code> (by default the course flown
+  in), each flown the other way, with the second to the <code>first_turn</code>
+  side. The turns are U-turns, or bulb turns when the lines are closer
+  than two turn radii. The truth's lines are parallel and land on their
+  spacing within 1 m. The mission model gains <code>Raster</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/159">#159</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
