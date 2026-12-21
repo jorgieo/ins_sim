@@ -2104,10 +2104,11 @@ of phase:</p>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-66.70</span>
 <span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">8000.0</span>
 <span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">240.0</span>
-<span class="w">    </span><span class="nt">loiter</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">n_turns</span><span class="p">:</span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">2</span>
-<span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">orbit</span>
+<span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="w">      </span><span class="nt">direction</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">left</span>
+<span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">         </span><span class="l l-Scalar l-Scalar-Plain">speed_ramp</span>
 <span class="w">    </span><span class="nt">speed_end_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">280.0</span>
@@ -2167,7 +2168,7 @@ of phase:</p>
 </tr>
 <tr>
 <td><code>waypoint</code></td>
-<td>Turns toward the fix at <code>lat_deg</code>, <code>lon_deg</code>, then flies straight to it, climbing or descending steadily to <code>alt_ft</code> on the way. <code>speed_kt</code> sets the leg's speed; without it the aircraft keeps its current speed. An optional <code>loiter</code> block then flies <code>n_turns</code> full circles at <code>bank_angle_deg</code>, to the <code>right</code> (the default) or <code>left</code>.</td>
+<td>Turns toward the fix at <code>lat_deg</code>, <code>lon_deg</code>, then flies straight to it, climbing or descending steadily to <code>alt_ft</code> on the way. <code>speed_kt</code> sets the leg's speed; without it the aircraft keeps its current speed. An optional <code>pattern</code> then flies a shape entered at the fix: so far an <code>orbit</code> of <code>turns</code> full circles, to the <code>right</code> (the default) or <code>left</code>, at <code>bank_angle_deg</code> (by default the mission's <code>defaults.bank_angle_deg</code>).</td>
 </tr>
 <tr>
 <td><code>speed_ramp</code></td>

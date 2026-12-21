@@ -2605,14 +2605,16 @@ end of the turn to the fix: see
 <td>Speed on the leg, from the end of the turn. Without it, the current speed.</td>
 </tr>
 <tr>
-<td><code>loiter</code></td>
+<td><code>pattern</code></td>
 <td>no</td>
 <td>–</td>
-<td>Circles to fly at the end of the leg: see below</td>
+<td>A pattern to fly at the end of the leg, entered at the fix: see below</td>
 </tr>
 </tbody>
 </table>
-<p>The <code>loiter</code> block:</p>
+<p>The <code>pattern</code> block names its <code>type</code>. The only type so far is <code>orbit</code>:
+whole circles, entered at the fix on the course flown in, at the leg's
+altitude and speed.</p>
 <table>
 <thead>
 <tr>
@@ -2624,16 +2626,16 @@ end of the turn to the fix: see
 </thead>
 <tbody>
 <tr>
-<td><code>n_turns</code></td>
+<td><code>type</code></td>
 <td>yes</td>
 <td>–</td>
-<td>Number of full circles, a whole number</td>
+<td><code>orbit</code></td>
 </tr>
 <tr>
-<td><code>bank_angle_deg</code></td>
+<td><code>turns</code></td>
 <td>yes</td>
-<td>°</td>
-<td>Bank angle of the circles. With the speed, it sets their radius.</td>
+<td>–</td>
+<td>Number of full circles, a whole number above 0</td>
 </tr>
 <tr>
 <td><code>direction</code></td>
@@ -2641,8 +2643,23 @@ end of the turn to the fix: see
 <td>–</td>
 <td><code>right</code> (clockwise seen from above) or <code>left</code></td>
 </tr>
+<tr>
+<td><code>bank_angle_deg</code></td>
+<td>no, default <code>defaults.bank_angle_deg</code></td>
+<td>°</td>
+<td>Bank angle of the circles, above 0 and below 90. With the speed, it sets their radius.</td>
+</tr>
 </tbody>
 </table>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">18.85</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-66.80</span>
+<span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15000.0</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orbit</span>
+<span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30.0</span>
+</code></pre></div>
 <h3 id="speed_ramp">speed_ramp<a class="headerlink" href="#speed_ramp" title="Permanent link">&para;</a></h3>
 <p>Changes speed steadily over the phase, keeping the heading and altitude.
 Give the final speed either in knots or as a Mach number.</p>
@@ -2680,7 +2697,7 @@ Give the final speed either in knots or as a Mach number.</p>
 <p>The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, <code>pitch_deg</code> not 0 in a <code>climb</code>, a whole number of
-loiter <code>n_turns</code> above 0, and <code>direction</code> <code>right</code> or <code>left</code>. A mistake
+orbit <code>turns</code> above 0, and <code>direction</code> <code>right</code> or <code>left</code>. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>
@@ -2688,7 +2705,7 @@ guide lists the common messages.</p>
 <h2 id="format-1">Format 1<a class="headerlink" href="#format-1" title="Permanent link">&para;</a></h2>
 <p>A file without <code>format</code>, or with <code>format: 1</code>, is format 1, the format of
 ins_sim before 0.6.0. It still loads: ins_sim converts it to format 2 when
-it reads it. Format 1 differs in three places:</p>
+it reads it. Format 1 differs in four places:</p>
 <ul>
 <li><strong><code>departure</code></strong> in place of <code>start</code> and <code>defaults</code>, with <code>lat_deg</code>,
   <code>lon_deg</code>, <code>alt_ft</code> (the elevation) and, optionally,
@@ -2697,10 +2714,14 @@ it reads it. Format 1 differs in three places:</p>
   It becomes the start's heading, so the takeoff's must equal the ground
   roll's.</li>
 <li>Every mission starts on the ground.</li>
+<li>A waypoint circles with a <strong><code>loiter</code></strong> block in place of <code>pattern</code>:
+  <code>n_turns</code>, <code>bank_angle_deg</code> (required) and <code>direction</code>. It becomes an
+  orbit with the same circles.</li>
 </ul>
 <p>To update a format 1 file, add <code>format: 2</code>, replace <code>departure</code> with
-<code>start: {on_ground: ...}</code> and <code>defaults</code>, and move the ground roll's
-heading into the start.</p>
+<code>start: {on_ground: ...}</code> and <code>defaults</code>, move the ground roll's
+heading into the start, and turn each <code>loiter</code> into
+<code>pattern: {type: orbit, turns: ...}</code>.</p>
 <h2 id="the-packaged-mission">The packaged mission<a class="headerlink" href="#the-packaged-mission" title="Permanent link">&para;</a></h2>
 <p>The app's default mission, <code>bqn_departure.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BQN Rafael Hernandez Departure</span>
@@ -2736,27 +2757,29 @@ heading into the start.</p>
 <span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">       </span><span class="l l-Scalar l-Scalar-Plain">250.0</span>
 <span class="w">    </span><span class="nt">to_altitude_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15000.0</span>
 
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span><span class="w">             </span><span class="c1"># entrance into first loiter</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span><span class="w">             </span><span class="c1"># entrance into the first orbit</span>
 <span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">18.85</span>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-66.80</span>
 <span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">15000.0</span>
 <span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">250.0</span>
-<span class="w">    </span><span class="nt">loiter</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">n_turns</span><span class="p">:</span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">5</span>
-<span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30.0</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">orbit</span>
+<span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">5</span>
 <span class="w">      </span><span class="nt">direction</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">right</span>
+<span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30.0</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">speed_ramp</span>
 <span class="w">    </span><span class="nt">speed_end_kt</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">300.0</span>
 <span class="w">    </span><span class="nt">duration_s</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">20.0</span>
 
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span><span class="w">             </span><span class="c1"># entrance into second loiter</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span><span class="w">             </span><span class="c1"># entrance into the second orbit</span>
 <span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">17.00</span>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-66.50</span>
 <span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">15000.0</span>
 <span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span>
-<span class="w">    </span><span class="nt">loiter</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">n_turns</span><span class="p">:</span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">orbit</span>
+<span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">5</span>
 <span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30.0</span>
 
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">            </span><span class="l l-Scalar l-Scalar-Plain">speed_ramp</span>

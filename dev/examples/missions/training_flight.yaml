@@ -40,10 +40,11 @@ phases:
     lon_deg:  -66.70
     alt_ft:   8000.0
     speed_kt: 240.0
-    loiter:
-      n_turns:        2
-      bank_angle_deg: 25.0
+    pattern:
+      type:           orbit
+      turns:          2
       direction:      left
+      bank_angle_deg: 25.0
 
   - type:         speed_ramp
     speed_end_kt: 280.0

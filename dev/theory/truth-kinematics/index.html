@@ -2217,7 +2217,7 @@ pick in the GUI is the one this page builds.</p>
     P --&gt; I
     V --&gt; I</code></pre>
 <p>A mission is a list of phases flown one after another: a ground roll, the
-takeoff, a climb, legs to waypoints with optional loiters, and speed
+takeoff, a climb, legs to waypoints with optional orbits, and speed
 changes. Each phase produces a stretch of position and velocity in metres
 from the start point, in that point's North, East and Down axes:</p>
 <table>
@@ -2242,7 +2242,7 @@ from the start point, in that point's North, East and Down axes:</p>
 </tr>
 <tr>
 <td><code>waypoint</code></td>
-<td>A coordinated turn at <code>defaults.bank_angle_deg</code> onto the <a href="#waypoint-legs">rhumb line to the waypoint</a>, then a straight or climbing leg along it; optionally a loiter of whole circles at a set bank angle</td>
+<td>A coordinated turn at <code>defaults.bank_angle_deg</code> onto the <a href="#waypoint-legs">rhumb line to the waypoint</a>, then a straight or climbing leg along it; optionally an orbit of whole circles, at its own bank angle or <code>defaults.bank_angle_deg</code></td>
 </tr>
 <tr>
 <td><code>speed_ramp</code></td>
@@ -2598,7 +2598,7 @@ its rate to fit: a leg of length <span class="arithmatex">\(s\)</span> at speed 
 <span class="arithmatex">\(n = \operatorname{round}(s / v\tau_i)\)</span> steps at speed
 <span class="arithmatex">\(v' = s / n\tau_i\)</span>. A climb or descent scales its
 speed the same way, so that it ends on its altitude. A turn scales its
-rate, so that it ends on its heading, and a loiter so that its last circle closes. The change is at most
+rate, so that it ends on its heading, and an orbit so that its last circle closes. The change is at most
 <span class="arithmatex">\(1/(2n)\)</span> of the rate: under 0.1% for a typical leg at 0.1 s.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked="checked" id="__tabbed_8_1" name="__tabbed_8" type="radio" /><input id="__tabbed_8_2" name="__tabbed_8" type="radio" /><div class="tabbed-labels"><label for="__tabbed_8_1">Equation</label><label for="__tabbed_8_2">Code</label></div>
 <div class="tabbed-content">
@@ -2740,7 +2740,7 @@ describes the navigator that integrates these outputs accurately.</p>
 <span class="arithmatex">\(\tau_i\)</span> = 0.1 s. Every feature has a simple physical reading:</p>
 <ul>
 <li><strong>Accelerometer z</strong>: −9.8 m/s² in level flight, the reaction to gravity.
-  It reaches −11.3 m/s² in the 30° banks of the two loiters,
+  It reaches −11.3 m/s² in the 30° banks of the two orbits,
   <span class="arithmatex">\(g/\cos 30°\)</span>, and −10.8 m/s² in the 25° turns to the waypoints. In the
   10° climb it is <span class="arithmatex">\(-g\cos 10°\)</span> = −9.6 m/s².</li>
 <li><strong>Accelerometer x</strong>: the takeoff run, then +1.7 m/s² during the climb,
@@ -2777,7 +2777,7 @@ that residual.</p>
   forward difference across a step, so during a turn it has a small
   component along the direction of flight, about
   <span class="arithmatex">\(-v_h\dot\psi_{nb}^2\tau_i/2\)</span>. At <span class="arithmatex">\(\tau_i\)</span> = 1 s that is about
-  −0.1 m/s² in the loiters, as the example below prints; at 0.1 s it is
+  −0.1 m/s² in the orbits, as the example below prints; at 0.1 s it is
   ten times smaller. The navigator undoes it exactly.</li>
 <li><strong>Legs are rhumb lines.</strong> A waypoint leg keeps a constant heading
   from the end of its turn to the fix, so it follows the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> rhumb
