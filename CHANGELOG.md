@@ -98,6 +98,13 @@ version may change the API.
   `defaults.max_climb_angle_deg` and `max_descent_angle_deg`, which are
   now used, with an error naming the pattern. The mission model gains
   `PatternExit`. ([#156])
+- **Figure-eight patterns.** A waypoint's `pattern` can be a
+  `figure_eight`: `loops` of two circles that touch at the fix, one on
+  each side of `axis_deg` (by default the course flown in), turning first
+  to the `first_turn` side. The truth crosses the fix on every loop.
+  Reaching the fix on another course, the aircraft first joins by the
+  shortest path to a run-in on the axis. The mission model gains
+  `FigureEight`. ([#158])
 
 ### Fixed
 
@@ -302,6 +309,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#154]: https://github.com/jorgieo/ins_sim/issues/154
 [#155]: https://github.com/jorgieo/ins_sim/issues/155
 [#156]: https://github.com/jorgieo/ins_sim/issues/156
+[#158]: https://github.com/jorgieo/ins_sim/issues/158
 
 ## [0.4.0] - 2026-11-23
 

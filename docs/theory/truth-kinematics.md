@@ -42,8 +42,8 @@ flowchart LR
 ```
 
 A mission is a list of phases flown one after another: a ground roll, the
-takeoff, a climb, legs to waypoints with optional orbits or racetracks,
-and speed changes. Each phase produces a stretch of position and velocity in metres
+takeoff, a climb, legs to waypoints with optional patterns (orbits,
+racetracks and figure-eights), and speed changes. Each phase produces a stretch of position and velocity in metres
 from the start point, in that point's North, East and Down axes:
 
 | Phase | Motion |
@@ -51,7 +51,7 @@ from the start point, in that point's North, East and Down axes:
 | `ground_roll` | Constant acceleration along the runway heading, up to the rotation speed |
 | `takeoff` | Pitch and speed ramp up together over a set time |
 | `climb` | Constant speed and flight-path angle, up to a target altitude |
-| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a [pattern](#patterns) at the fix, an orbit of whole circles or laps of a racetrack, at its own bank angle or `defaults.bank_angle_deg` |
+| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a [pattern](#patterns) at the fix, an orbit of whole circles, laps of a racetrack or loops of a figure-eight, at its own bank angle or `defaults.bank_angle_deg` |
 | `speed_ramp` | A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude |
 
 A turn at speed \(v\) and bank angle \(\phi\) has radius
@@ -462,6 +462,36 @@ The velocity smoothing cuts inside each turn at the fix by a few metres,
 as it does after a waypoint leg: on the racetracks of the tests, at 25°
 and 30° of bank, the truth passes within 6 m of the fix on every lap.
 
+A **figure-eight** is two circles of radius \(R\) that touch at the fix,
+one on each side of the axis \(\chi\), their common tangent there. Each
+loop goes through the fix on the heading \(\chi\), around a full circle
+to the side \(s\), back through the fix on \(\chi\), and around the
+other circle the other way. A full circle closes on itself as the truth
+steps it: the velocity turns through the whole circle in equal steps,
+so its sum over the circle is zero.
+
+When the aircraft reaches the fix on another course, a join comes
+first. A Dubins path back to the fix itself would not do: stepped
+forward one sample at a time, a turning path ends up to a step's travel
+(about 100 m at \(\tau_i\) = 1 s) from where it was drawn, and a Dubins
+path to its own starting point changes shape abruptly as its end moves.
+The join instead flies the Dubins path to a point \(2R\) short of the
+fix on the axis, then the rhumb line from where the truth is to the
+fix, as a waypoint leg does, so the loops start on the fix.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:figure_eight"
+    ```
+
+At the fix the turn reverses, from one circle to the other. Just before
+the crossing the path curves around one circle and just after around
+the other, mirror images about the axis, so the velocity smoothing
+rounds the roll reversal without moving the crossing sideways. On the figure-eights of the tests, at 25°
+of bank, the truth crosses the fix within 5 m on every loop at 0.1 s, and
+within 7 m at 1 s.
+
 **Changing altitude and speed.** A pattern with an `exit` is flown with
 segments that change both: the speed steadily in time, from \(v_a\) to
 \(v_b\), and the altitude in step with the distance flown, so the
@@ -480,11 +510,12 @@ its speeds.
     \tau_i \sum_{k=0}^{n-1} v_{h,k} = s
     $$
 
-A racetrack is laid out once at its entry speed to measure it; spread
-over it, the change then follows the distance flown, and the last
-inbound leg ends on the exit values. On its last leg, the change is
-flown on that leg alone. Its inbound legs are aimed at the fix as
-before, so every lap still ends on it. An orbit is not aimed: one that
+A racetrack or a figure-eight is laid out once at its entry speed to
+measure it; spread over it, the change then follows the distance flown,
+and the last leg ends on the exit values. On its last leg, the change is
+flown on that leg alone. A racetrack's inbound legs are aimed at the
+fix as before, so every lap still ends on it; a figure-eight's circles
+that change speed end up to about 10 m from the fix at 1 s. An orbit is not aimed: one that
 changes speed ends within about 15 m of its fix at \(\tau_i\) = 1 s,
 and the next leg is aimed from wherever it ends.
 
@@ -627,7 +658,7 @@ that residual.
 | Curvilinear position | Forward-Euler \(L_b\), \(\lambda_b\), \(h_b\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Ideal IMU outputs | \(\fvec{ib}{b}\), \(\wvec{ib}{b}\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
-| Patterns | Orbit, racetrack, Dubins join | `_orbit`, `_racetrack` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
+| Patterns | Orbit, racetrack, figure-eight, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |
 
 This example builds the packaged mission at \(\tau_i\) = 1 s, prints the

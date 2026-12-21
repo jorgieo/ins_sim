@@ -11,7 +11,7 @@ from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
     _straight, _climb, _turn, _orbit, _join, _dubins, _racetrack, build_trajectory_from_config,
-    _changing, _fly_pattern,
+    _changing, _fly_pattern, _figure_eight,
 )
 from ins_sim.config.checks import read_mission_text
 
@@ -294,10 +294,12 @@ MISSIONS_WITH_WAYPOINTS = [
     Path(__file__).resolve().parents[2] / "docs" / "examples" / "missions" / "training_flight.yaml",
 ]
 RACETRACKS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_racetrack.yaml"
+EIGHTS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_figure_eight.yaml"
 
 
 @pytest.mark.parametrize("tau_i", [0.1, 1.0])
-@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS + [RACETRACKS], ids=lambda p: p.name)
+@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS + [RACETRACKS, EIGHTS],
+                         ids=lambda p: p.name)
 def test_missions_reach_their_waypoints(path, tau_i):
     # Legs are aimed from the turn exit along the rhumb line, and every
     # phase ends on a whole step, so the truth passes over each fix at its
@@ -810,4 +812,63 @@ def test_a_short_hard_slowdown_keeps_flying_forward(dist_m):
     assert pos[-1, 0] == pytest.approx(dist_m)
     assert (vel[:-1, 0] * 0.1).sum() == pytest.approx(dist_m)          # as the truth steps
     assert np.linalg.norm(vel[-1]) == pytest.approx(25.0)
+
+
+# =========================================================================
+# Figure-eight (#158)
+# =========================================================================
+def _crossings(truth, lat_deg=18.55, lon_deg=-66.7, within=10.0):
+    """Where the truth passes closest to a fix, each time it comes within `within` metres."""
+    from ins_sim.core.earth_model import wgs84_radii
+    L, lam = np.radians(lat_deg), np.radians(lon_deg)
+    R_N, R_E = wgs84_radii(L)
+    miss = np.hypot((truth.L_b - L) * (R_N + truth.h_b),
+                    (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L))
+    return [k for k in range(1, len(miss) - 1)
+            if miss[k] <= miss[k - 1] and miss[k] < miss[k + 1] and miss[k] < within]
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("pattern, joined", [
+    ("loops: 2", False),                                # on the course flown in, about 076
+    ("loops: 2, axis_deg: 0, first_turn: left", True),
+    ("loops: 2, axis_deg: 256", True),                  # arriving the other way
+    ("loops: 2, axis_deg: 80", True),                   # just off the course flown in
+])
+def test_a_figure_eight_crosses_its_fix_on_every_loop(pattern, joined, tau_i):
+    truth = build_trajectory_from_config(
+        _exit_mission(f"{{type: figure_eight, {pattern}}}", tau_i)).truth
+    # Arriving, after the join, then at the end of each of the four circles.
+    assert len(_crossings(truth)) == 1 + joined + 4
+
+
+def test_a_figure_eight_that_changes_crosses_its_fix_on_every_loop():
+    cfg = _exit_mission("{type: figure_eight, loops: 2, exit: {alt_ft: 8000, speed_kt: 190}}",
+                        0.1)
+    truth = build_trajectory_from_config(cfg).truth
+    assert len(_crossings(truth)) == 5
+    k = len(truth.t) - 1 - int(round(45.0 / 0.1))         # settled, 15 s into the last phase
+    assert truth.h_b[k] == pytest.approx(8000 * 0.3048, abs=1.0)
+
+
+@pytest.mark.parametrize("first_turn", ["right", "left"])
+def test_figure_eight_circles_have_the_banks_radius(first_turn):
+    # At the equator, axis due north: one circle each side of the axis,
+    # each of radius R = v^2 / (g tan(bank)), touching at the fix.
+    speed, dt = 100.0, 0.1
+    R = speed ** 2 / (9.80665 * np.tan(np.radians(25.0)))
+    pos, vel, hdg, length = _figure_eight(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R,
+                                          (0.0, 0.0), 0.0, 2, first_turn, dt)
+    side = 1.0 if first_turn == "right" else -1.0
+    assert (side * pos[:, 1]).max() == pytest.approx(2.0 * R, rel=2e-3)    # first circle
+    assert (side * pos[:, 1]).min() == pytest.approx(-2.0 * R, rel=2e-3)   # the other
+    assert np.abs(pos[:, 0]).max() == pytest.approx(R, rel=2e-3)
+    assert np.hypot(*pos[-1, :2]) < 1e-6 and hdg % 360.0 == pytest.approx(0.0, abs=1e-9)
+    assert length == pytest.approx(4 * 2 * np.pi * R)
+    rate = np.abs(np.diff(np.unwrap(np.arctan2(vel[:, 1], vel[:, 0])))) / dt
+    np.testing.assert_allclose(speed / rate[rate > 0.5 * speed / R], R, rtol=2e-3)
+    # The turn reverses at the fix, between the circles.
+    signed = np.diff(np.unwrap(np.arctan2(vel[:, 1], vel[:, 0])))
+    half = len(signed) // 4
+    assert np.sign(signed[half // 2]) == side and np.sign(signed[half + half // 2]) == -side
 

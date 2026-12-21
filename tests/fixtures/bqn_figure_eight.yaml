@@ -1,0 +1,34 @@
+# Two figure-eights off the north coast of Puerto Rico (#158): the first
+# on the course flown in with every default, the second joined from
+# another course, with every key given, climbing on its last circle.
+format: 2
+name: BQN figure-eights
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 10000, heading_deg: 90, speed_kt: 220}
+defaults: {bank_angle_deg: 25}
+simulation_time: {dt_s: 0.1}
+phases:
+  - type: waypoint
+    label: First eight
+    lat_deg: 18.55
+    lon_deg: -66.7
+    alt_ft: 10000
+    pattern: {type: figure_eight, loops: 2}
+  - type: waypoint
+    label: Second eight
+    lat_deg: 18.7
+    lon_deg: -66.9
+    alt_ft: 10000
+    pattern:
+      type: figure_eight
+      axis_deg: 0
+      loops: 1
+      first_turn: left
+      bank_angle_deg: 30
+      exit:
+        alt_ft: 11000
+        speed_kt: 200
+        change: last_leg
+  - type: speed_ramp
+    duration_s: 30
+    speed_end_kt: 200

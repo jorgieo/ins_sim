@@ -167,8 +167,9 @@ end of the turn to the fix: see
 | `speed_kt` | no | kt | Speed on the leg, from the end of the turn. Without it, the current speed. |
 | `pattern` | no | – | A pattern to fly at the end of the leg, entered at the fix: see below |
 
-The `pattern` block names its `type`, `orbit` or `racetrack`. Both start
-at the leg's altitude and speed, and both take two optional keys:
+The `pattern` block names its `type`: `orbit`, `racetrack` or
+`figure_eight`. Each starts at the leg's altitude and speed, and each
+takes two optional keys:
 
 - `bank_angle_deg`, above 0 and below 90, which with the speed sets their
   turn radius; without it, `defaults.bank_angle_deg`;
@@ -229,6 +230,30 @@ long as the outbound one, and a leg time is flown at the leg's speed.
       laps: 2
 ```
 
+A **`figure_eight`** flies loops through the fix. Two circles touch at
+the fix, one on each side of the axis, and each loop goes through the
+fix on the axis heading, around a full circle the `first_turn` way, back
+through the fix, and around the other circle the other way. When the
+aircraft reaches the fix on another course, it first joins: the
+shortest path of turns and a straight to two turn radii short of the
+fix on the axis, then straight to the fix.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `type` | yes | – | `figure_eight` |
+| `loops` | yes | – | Number of loops of two circles, a whole number above 0 |
+| `axis_deg` | no, default the course flown to the fix | ° | Heading through the fix, true |
+| `first_turn` | no, default `right` | – | Direction of the first circle, `right` or `left` |
+| `bank_angle_deg` | no, default `defaults.bank_angle_deg` | ° | Bank angle of the circles, above 0 and below 90 |
+
+```yaml
+    pattern:
+      type: figure_eight
+      axis_deg: 0.0
+      loops: 2
+      first_turn: left
+```
+
 #### exit { #pattern-exit }
 
 A pattern's `exit` gives the altitude and speed it ends on, back at the
@@ -238,7 +263,7 @@ fix. Without it, the pattern keeps the leg's altitude and speed.
 | --- | -------- | ---- | ------- |
 | `alt_ft` | one or both | ft | Altitude at the end, above mean sea level |
 | `speed_kt` | one or both | kt | Speed at the end, above 0 |
-| `change` | no, default `spread` | – | `spread`: change steadily over the whole pattern. `last_leg`: hold the leg's altitude and speed until the last leg, an orbit's last circle or a racetrack's last inbound leg, and change over that. |
+| `change` | no, default `spread` | – | `spread`: change steadily over the whole pattern. `last_leg`: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle or a racetrack's last inbound leg, and change over that. |
 
 The altitude changes at a steady flight-path angle, and the speed
 steadily in time. The turns are sized for the faster of the two speeds
@@ -247,8 +272,9 @@ at the bank angle, so the bank never exceeds it.
 The climb or descent must be no steeper than
 `defaults.max_climb_angle_deg` or `max_descent_angle_deg`. The angle is
 taken over the pattern's nominal length, at the radius of its faster
-speed: an orbit's circles, or a racetrack's laps of two half circles and
-two legs, without a join; with `last_leg`, one circle or one leg. A
+speed: an orbit's circles, a racetrack's laps of two half circles and
+two legs, or a figure-eight's loops of two circles, without a join; with
+`last_leg`, one circle or one leg. A
 racetrack's leg time is converted at the speed the waypoint is flown at.
 
 ```yaml
@@ -276,8 +302,9 @@ Give the final speed either in knots or as a Mach number.
 The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, `pitch_deg` not 0 in a `climb`, a whole number of
-orbit `turns` or racetrack `laps` above 0, a `direction` or racetrack
-`turns` of `right` or `left`, at most one of `leg_time_min` and
+orbit `turns`, racetrack `laps` or figure-eight `loops` above 0, a
+`direction`, racetrack `turns` or `first_turn` of `right` or `left`, at
+most one of `leg_time_min` and
 `leg_length_nm`, and a pattern `exit` no steeper than the `defaults`
 limits. A mistake
 stops the run with a message that names the file, the line and the

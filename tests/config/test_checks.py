@@ -616,7 +616,7 @@ def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# Patterns: orbit (#154), racetrack (#155) and exit (#156)
+# Patterns: orbit (#154), racetrack (#155), exit (#156) and figure-eight (#158)
 # --------------------------------------------------------------------------
 
 _ORBIT = ("    pattern:\n      type:           orbit\n      turns:          5\n"
@@ -635,10 +635,11 @@ def _with_orbit(body):
      "of `loiter`"),
     ("    pattern: orbit\n", r"pattern: orbit", "phase 4 (waypoint): `pattern` must be a mapping"),
     ("    pattern: {turns: 5}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit and racetrack"),
-    ("    pattern: {type: figure_eight, turns: 5}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` has an unknown type 'figure_eight'; the types are orbit and "
-     "racetrack"),
+     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit, racetrack and "
+     "figure_eight"),
+    ("    pattern: {type: spiral, turns: 5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` has an unknown type 'spiral'; the types are orbit, "
+     "racetrack and figure_eight"),
     ("    pattern: {type: orbit}\n", r"pattern: \{", "phase 4 (waypoint), `pattern` (orbit) has no `turns`"),
     ("    pattern: {type: orbit, turn: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit) has no `turns` (is `turn` a misspelling of it?)"),
@@ -666,6 +667,20 @@ def _with_orbit(body):
      "phase 4 (waypoint), `pattern` (racetrack): `leg_length_nm` must be above 0"),
     ("    pattern: {type: racetrack, laps: 2, turns: 3}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (racetrack): `turns` must be right or left, not 3"),
+    # Figure-eight (#158)
+    ("    pattern: {type: figure_eight}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (figure_eight) has no `loops`"),
+    ("    pattern: {type: figure_eight, loop: 2}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (figure_eight) has no `loops` (is `loop` a misspelling of it?)"),
+    ("    pattern: {type: figure_eight, loops: 0}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (figure_eight): `loops` must be above 0"),
+    ("    pattern: {type: figure_eight, loops: 2, axis_deg: north}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (figure_eight): `axis_deg` must be a number"),
+    ("    pattern: {type: figure_eight, loops: 2, first_turn: up}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (figure_eight): `first_turn` must be right or left, not 'up'"),
+    ("    pattern: {type: figure_eight, loops: 1, exit: {alt_ft: 7000, change: last_leg}}\n",
+     r"pattern: \{", "phase 4 (waypoint), `pattern` (figure_eight): the `exit` descent of 8000 ft "
+     "over its last circle, 12.3 NM, is 6.1°"),
     # Exit (#156)
     ("    pattern: {type: orbit, turns: 5, exit: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit): `exit` must be a mapping of keys"),

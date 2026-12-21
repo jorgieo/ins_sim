@@ -559,7 +559,8 @@ def _find_runway_or_padded(airport: str, runway: str, raw):
 #: The pattern types and their own keys, after the common `type` and
 #: `bank_angle_deg`.
 PATTERN_KEYS = {"orbit": ("turns", "direction"),
-                "racetrack": ("inbound_course_deg", "leg_time_min", "leg_length_nm", "turns", "laps")}
+                "racetrack": ("inbound_course_deg", "leg_time_min", "leg_length_nm", "turns", "laps"),
+                "figure_eight": ("axis_deg", "loops", "first_turn")}
 
 
 def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
@@ -569,7 +570,8 @@ def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
         check.fail(phase.key_lines["pattern"], f"{where}: `pattern` must be a mapping of keys")
     pattern.line = phase.key_lines["pattern"]
     where = f"{where}, `pattern`"
-    types = " and ".join(PATTERN_KEYS)
+    *others, last = PATTERN_KEYS
+    types = f"{', '.join(others)} and {last}"
     if "type" not in pattern:
         check.fail(pattern.line, f"{where} has no `type`; the types are {types}")
     ptype = pattern["type"]
@@ -584,6 +586,10 @@ def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
     if ptype == "orbit":
         check.number(pattern, "turns", where, known=known, above=0, whole=True)
         side_key = "direction"
+    elif ptype == "figure_eight":
+        check.number(pattern, "loops", where, known=known, above=0, whole=True)
+        check.number(pattern, "axis_deg", where, required=False)
+        side_key = "first_turn"
     else:
         check.number(pattern, "laps", where, known=known, above=0, whole=True)
         check.number(pattern, "inbound_course_deg", where, required=False)
@@ -631,9 +637,10 @@ def _check_exit_angles(check: _Checker, data: dict) -> None:
 
     The speed and altitude are followed through the phases, as the
     builder flies them. A pattern's length is its nominal one, at the
-    radius of the faster of its two speeds: an orbit's circles, or a
-    racetrack's laps of two half circles and two legs, without a join; or,
-    for `change: last_leg`, one circle or one leg.
+    radius of the faster of its two speeds: an orbit's circles, a
+    racetrack's laps of two half circles and two legs, or a figure-eight's
+    loops of two circles, without a join; or, for `change: last_leg`, one
+    circle or one leg.
     """
     defaults = data["defaults"]
     kind, start = next(iter(data["start"].items()))
@@ -665,6 +672,9 @@ def _check_exit_angles(check: _Checker, data: dict) -> None:
             if pattern["type"] == "orbit":
                 length_m = circle_m * (1 if last_leg else int(pattern["turns"]))
                 over = "its last circle" if last_leg else "its circles"
+            elif pattern["type"] == "figure_eight":
+                length_m = circle_m * (1 if last_leg else 2 * int(pattern["loops"]))
+                over = "its last circle" if last_leg else "its loops"
             else:
                 leg_m = (float(pattern["leg_length_nm"]) * 1852.0 if "leg_length_nm" in pattern
                          else float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed_kt * 0.514444)

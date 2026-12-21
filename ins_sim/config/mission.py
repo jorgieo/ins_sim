@@ -34,8 +34,8 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
 
 __all__ = [
     "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
-    "Climb", "Waypoint", "Orbit", "Racetrack", "PatternExit", "Pattern", "SpeedRamp", "Phase",
-    "Start", "mission_from_dict", "dump_mission", "validate", "build",
+    "Climb", "Waypoint", "Orbit", "Racetrack", "FigureEight", "PatternExit", "Pattern",
+    "SpeedRamp", "Phase", "Start", "mission_from_dict", "dump_mission", "validate", "build",
 ]
 
 
@@ -250,8 +250,33 @@ class Racetrack:
     exit: PatternExit | None = None
 
 
+@dataclass(kw_only=True)
+class FigureEight:
+    """Loops of a figure-eight through its waypoint: `pattern: {type: figure_eight}`.
+
+    Two circles touch at the waypoint, one on each side of the axis; each
+    loop flies around both.
+
+    Attributes:
+        axis_deg: Heading through the waypoint, true [deg], or None for the
+            course flown to it.
+        loops: Number of loops.
+        first_turn: Direction of the first circle, 'right' or 'left'.
+        bank_angle_deg: Bank angle of the circles [deg], or None for
+            `defaults.bank_angle_deg`.
+        exit: The altitude and speed it ends on, or None to keep both.
+    """
+
+    TYPE: ClassVar[str] = "figure_eight"
+    axis_deg: float | None = None
+    loops: int
+    first_turn: str = "right"
+    bank_angle_deg: float | None = None
+    exit: PatternExit | None = None
+
+
 #: The patterns a waypoint can fly.
-Pattern = Union[Orbit, Racetrack]
+Pattern = Union[Orbit, Racetrack, FigureEight]
 
 
 @dataclass(kw_only=True)
@@ -377,6 +402,10 @@ def _pattern(p) -> Pattern:
     if p["type"] == "orbit":
         return Orbit(turns=int(p["turns"]), direction=p.get("direction", "right"),
                      bank_angle_deg=bank, exit=exit_)
+    if p["type"] == "figure_eight":
+        return FigureEight(axis_deg=_optional_number(p, "axis_deg"), loops=int(p["loops"]),
+                           first_turn=p.get("first_turn", "right"), bank_angle_deg=bank,
+                           exit=exit_)
     return Racetrack(inbound_course_deg=_optional_number(p, "inbound_course_deg"),
                      leg_time_min=_optional_number(p, "leg_time_min"),
                      leg_length_nm=_optional_number(p, "leg_length_nm"),
@@ -417,10 +446,11 @@ def mission_from_dict(cfg: dict) -> Mission:
 
     Returns:
         Mission: The mission. Numbers become floats, except an orbit's
-            `turns` and a racetrack's `laps`, ints. Keys the model doesn't know are left out, as
-            the reader ignores them. So is a value the reader leaves
-            unchecked because it won't use it: a `dt_s` that is not a number
-            above 0, or a `speed_end_kt` that is not a number next to a
+            `turns`, a racetrack's `laps` and a figure-eight's `loops`,
+            ints. Keys the model doesn't know are left out, as the reader
+            ignores them. So is a value the reader leaves unchecked because
+            it won't use it: a `dt_s` that is not a number above 0, or a
+            `speed_end_kt` that is not a number next to a
             `speed_end_mach`. A `name` that YAML read as a number or a date
             becomes text.
     """

@@ -8,9 +8,9 @@ import pytest
 
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
-from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Mission, Orbit,
-                                    OnGround, PatternExit, Racetrack, Site, SpeedRamp, Takeoff,
-                                    Waypoint,
+from ins_sim.config.mission import (Airborne, Climb, Defaults, FigureEight, GroundRoll, Mission,
+                                    OnGround, Orbit, PatternExit, Racetrack, Site, SpeedRamp,
+                                    Takeoff, Waypoint,
                                     build, dump_mission, mission_from_dict, validate)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -126,6 +126,20 @@ def test_a_racetrack_and_its_defaults(tmp_path):
             "      leg_length_nm: 4.0\n      turns: left\n      laps: 1\n"
             "      bank_angle_deg: 30.0\n      exit:\n        alt_ft: 9000.0\n"
             "        speed_kt: 200.0\n        change: last_leg\n") in text
+
+
+def test_a_figure_eight_and_its_defaults(tmp_path):
+    text = (FIXTURES / "bqn_figure_eight.yaml").read_text(encoding="utf-8")
+    phases = _model(tmp_path, text).phases
+    assert phases[0].pattern == FigureEight(loops=2)
+    assert phases[1].pattern == FigureEight(
+        axis_deg=0.0, loops=1, first_turn="left", bank_angle_deg=30.0,
+        exit=PatternExit(alt_ft=11000.0, speed_kt=200.0, change="last_leg"))
+    assert type(phases[0].pattern.loops) is int
+    text = dump_mission(Mission(start=AIRBORNE_START, phases=[
+        Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=5000.0, pattern=phases[1].pattern)]))
+    assert ("    pattern:\n      type: figure_eight\n      axis_deg: 0.0\n      loops: 1\n"
+            "      first_turn: left\n      bank_angle_deg: 30.0\n      exit:\n") in text
 
 
 def test_an_exit_keeps_what_it_gives(tmp_path):
@@ -260,7 +274,7 @@ def test_the_round_trip_covers_every_kind_of_mission_file():
     names = {path.name for path in MISSION_FILES}
     assert {"bqn_departure.yaml", "training_flight.yaml", "tiny_phases.yaml",
             "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml",
-            "bqn_runway_start.yaml", "bqn_racetrack.yaml"} <= names
+            "bqn_runway_start.yaml", "bqn_racetrack.yaml", "bqn_figure_eight.yaml"} <= names
 
 
 @pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)

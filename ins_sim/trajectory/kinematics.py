@@ -738,6 +738,76 @@ def _dubins(start, hdg_start_deg, end, hdg_end_deg, R_turn):
     return segments
 
 
+class _Flight:
+    """Flies a pattern's turns and straights one after another, as the truth will.
+
+    It keeps the pose reached, the truth's geodetic position (stepped as
+    `TruthTrajectory` steps it) and the horizontal length flown, which a
+    `law` uses to change speed and altitude.
+
+    Args:
+        entry: NED position at the start, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        hdg_deg: Heading at the start [deg].
+        speed: Speed [m/s], held when there is no law.
+        R_turn: Turn radius [m].
+        dt: Sample interval [s].
+        law: None to hold the speed and altitude. Otherwise a function of
+            (distance flown before a segment [m], its length [m], whether
+            it is the last) giving (speed at its start, speed at its end
+            [m/s], NED Down at its end [m]), which `_changing` flies.
+    """
+
+    def __init__(self, entry, geo, hdg_deg, speed, R_turn, dt, law=None):
+        self.pos, self.hdg, self.geo = np.asarray(entry, dtype=float), float(hdg_deg), geo
+        self.speed, self.R_turn, self.dt, self.law = speed, R_turn, dt, law
+        self.flown = 0.0                # horizontal length of the segments so far [m]
+        self.segments = []
+
+    def _fly(self, pos, vel, hdg):
+        self.segments.append((pos, vel))
+        self.pos = pos[-1]
+        if len(pos) > 1:                # a segment of under half a step isn't flown
+            self.hdg = hdg
+        self.geo = _advance_geodetic(self.geo, vel, self.dt)
+
+    def turn(self, delta_deg, last=False):
+        """Turns by delta_deg [deg], positive to the right."""
+        length = abs(np.radians(delta_deg)) * self.R_turn
+        if self.law is None:
+            pos, vel, exit_hdg = _turn(self.pos, self.hdg, None, self.speed, self.pos[2],
+                                       self.R_turn, self.dt, delta_deg=delta_deg)
+        else:
+            v_a, v_b, D_b = self.law(self.flown, length, last)
+            pos, vel, exit_hdg = _changing(self.pos, self.hdg, v_a, v_b, D_b, self.R_turn,
+                                           self.dt, delta_deg=delta_deg)
+        self.flown += length
+        self._fly(pos, vel, exit_hdg)
+
+    def straight(self, hdg_deg, dist_m, last=False):
+        """Flies dist_m [m] on the heading hdg_deg [deg]."""
+        if self.law is None:
+            pos, vel = _straight(self.pos, hdg_deg, dist_m, self.speed, self.dt)
+        else:
+            v_a, v_b, D_b = self.law(self.flown, dist_m, last)
+            pos, vel, _ = _changing(self.pos, hdg_deg, v_a, v_b, D_b, self.R_turn, self.dt,
+                                    dist_m=dist_m)
+        self.flown += dist_m
+        self._fly(pos, vel, hdg_deg)
+
+    def dubins(self, end_NE, hdg_end_deg):
+        """Flies the shortest path of turns and a straight to a pose (`_dubins`)."""
+        for kind, value in _dubins(self.pos[:2], self.hdg, end_NE, hdg_end_deg, self.R_turn):
+            if kind == "turn":
+                self.turn(value)
+            else:
+                self.straight(self.hdg, value)
+
+    def joined(self):
+        """The segments joined: NED (pos, vel), each shape (N, 3)."""
+        return _join(self.segments)
+
+
 def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps,
                turns="right", dt=0.1, law=None):
     """Flies laps of a racetrack whose inbound leg ends at a fix.
@@ -754,7 +824,7 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         entry: NED position at the fix, where the pattern starts, shape (3,) [m].
         geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
         hdg_deg: Heading on reaching the fix [deg].
-        speed: Speed [m/s], held through the pattern.
+        speed: Speed [m/s], held through the pattern when there is no law.
         R_turn: Turn radius [m].
         fix: (lat_deg, lon_deg) of the fix [deg].
         inbound_deg: Inbound course [deg].
@@ -762,10 +832,7 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         laps: Number of laps, a whole number above 0.
         turns: Direction of the turns, 'right' or 'left'. Defaults to 'right'.
         dt: Sample interval [s]. Defaults to 0.1.
-        law: None to hold the speed and altitude. Otherwise a function of
-            (distance flown before a segment [m], its length [m], whether
-            it is the last) giving (speed at its start, speed at its end
-            [m/s], NED Down at its end [m]), which `_changing` flies.
+        law: As for `_Flight`. Defaults to None.
 
     Returns:
         tuple: (pos, vel, exit_hdg, length): the joined NED position and
@@ -778,70 +845,81 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
     along = np.array([np.cos(course), np.sin(course)])        # the inbound course
     side = sign * np.array([-np.sin(course), np.cos(course)])  # toward the outbound leg
     fix_NE = np.asarray(entry, dtype=float)[:2]
-    alt_ned = float(entry[2])
-    segments = []
-    pos_now, hdg_now = np.asarray(entry, dtype=float), float(hdg_deg)
-    flown = 0.0                         # horizontal length of the segments so far [m]
-
-    def fly(pos, vel, hdg):
-        nonlocal pos_now, hdg_now, geo
-        segments.append((pos, vel))
-        pos_now = pos[-1]
-        if len(pos) > 1:                # a segment of under half a step isn't flown
-            hdg_now = hdg
-        geo = _advance_geodetic(geo, vel, dt)
-
-    def turn(delta_deg):
-        nonlocal flown
-        length = abs(np.radians(delta_deg)) * R_turn
-        if law is None:
-            pos, vel, exit_hdg = _turn(pos_now, hdg_now, None, speed, alt_ned, R_turn, dt,
-                                       delta_deg=delta_deg)
-        else:
-            v_a, v_b, D_b = law(flown, length, False)
-            pos, vel, exit_hdg = _changing(pos_now, hdg_now, v_a, v_b, D_b, R_turn, dt,
-                                           delta_deg=delta_deg)
-        flown += length
-        fly(pos, vel, exit_hdg)
-
-    def straight(hdg, dist_m, last=False):
-        nonlocal flown
-        if law is None:
-            fly(*_straight(pos_now, hdg, dist_m, speed, dt), hdg)
-        else:
-            v_a, v_b, D_b = law(flown, dist_m, last)
-            pos, vel, _ = _changing(pos_now, hdg, v_a, v_b, D_b, R_turn, dt, dist_m=dist_m)
-            fly(pos, vel, hdg)
-        flown += dist_m
+    f = _Flight(entry, geo, hdg_deg, speed, R_turn, dt, law)
 
     def half_circle_to(hdg_deg):
         # About 180° the way of the turns, ending on hdg_deg exactly, so a
         # heading that is a little off doesn't carry on to the next leg.
-        turn(sign * 180.0 + (hdg_deg - hdg_now - sign * 180.0 + 180.0) % 360.0 - 180.0)
+        f.turn(sign * 180.0 + (hdg_deg - f.hdg - sign * 180.0 + 180.0) % 360.0 - 180.0)
 
     # --8<-- [start:racetrack_lap]
     for lap in range(laps):
         # Where the lap starts is the fix in the flat frame: the last lap
         # ended on it on the ellipsoid, a little away from fix_NE.
-        lap_fix = pos_now[:2].copy()
+        lap_fix = f.pos[:2].copy()
         if lap == 0:
-            abeam = fix_NE + 2.0 * R_turn * side
-            for kind, value in _dubins(fix_NE, hdg_now, abeam, inbound_deg + 180.0, R_turn):
-                if kind == "turn":
-                    turn(value)
-                else:
-                    straight(hdg_now, value)
+            f.dubins(fix_NE + 2.0 * R_turn * side, inbound_deg + 180.0)
         else:
             half_circle_to(inbound_deg + 180.0)
         # The outbound leg ends leg_m past abeam the fix.
-        straight(hdg_now, max(0.0, float(np.dot(pos_now[:2] - lap_fix, along)) + leg_m))
+        f.straight(f.hdg, max(0.0, float(np.dot(f.pos[:2] - lap_fix, along)) + leg_m))
         half_circle_to(inbound_deg)
-        bearing_deg, dist_h_m = _rhumb_line(np.degrees(geo[0]), np.degrees(geo[1]),
-                                            fix[0], fix[1], geo[2])
-        straight(bearing_deg, dist_h_m, last=lap == laps - 1)
+        bearing_deg, dist_h_m = _rhumb_line(np.degrees(f.geo[0]), np.degrees(f.geo[1]),
+                                            fix[0], fix[1], f.geo[2])
+        f.straight(bearing_deg, dist_h_m, last=lap == laps - 1)
     # --8<-- [end:racetrack_lap]
-    pos, vel = _join(segments)
-    return pos, vel, hdg_now, flown
+    return (*f.joined(), f.hdg, f.flown)
+
+
+def _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix, axis_deg, loops,
+                  first_turn="right", dt=0.1, law=None):
+    """Flies loops of a figure-eight: two circles that touch at a fix.
+
+    Both circles have radius R_turn and touch at the fix, where their
+    common tangent is the axis, one on each side of it. A loop goes
+    through the fix on the axis heading, around a full circle the
+    first_turn way, back through the fix, and around the other circle the
+    other way. Full circles close on themselves, as the truth steps them.
+    When the aircraft reaches the fix on another course, a join comes
+    first: the shortest path of turns and a straight (`_dubins`) to two
+    turn radii short of the fix on the axis, then a straight to the fix,
+    flown on the rhumb line from where the truth is, as a waypoint leg is,
+    so the loops start on the fix.
+
+    Args:
+        entry: NED position at the fix, where the pattern starts, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        hdg_deg: Heading on reaching the fix [deg].
+        speed: Speed [m/s], held through the pattern when there is no law.
+        R_turn: Turn radius [m].
+        fix: (lat_deg, lon_deg) of the fix [deg].
+        axis_deg: Heading through the fix [deg].
+        loops: Number of loops, a whole number above 0.
+        first_turn: Direction of the first circle, 'right' or 'left'.
+            Defaults to 'right'.
+        dt: Sample interval [s]. Defaults to 0.1.
+        law: As for `_Flight`. Defaults to None.
+
+    Returns:
+        tuple: (pos, vel, exit_hdg, length): the joined NED position and
+            velocity arrays (each shape (N, 3)), the heading at the fix
+            after the last loop [deg], and the horizontal length of the
+            turns and straights [m].
+    """
+    sign = 1.0 if first_turn == "right" else -1.0
+    axis = np.radians(axis_deg)
+    f = _Flight(entry, geo, hdg_deg, speed, R_turn, dt, law)
+    # --8<-- [start:figure_eight]
+    if abs((axis_deg - hdg_deg + 180.0) % 360.0 - 180.0) > 1e-6:
+        f.dubins(f.pos[:2] - 2.0 * R_turn * np.array([np.cos(axis), np.sin(axis)]), axis_deg)
+        bearing_deg, dist_h_m = _rhumb_line(np.degrees(f.geo[0]), np.degrees(f.geo[1]),
+                                            fix[0], fix[1], f.geo[2])
+        f.straight(bearing_deg, dist_h_m)
+    for loop in range(loops):
+        f.turn(sign * 360.0)
+        f.turn(-sign * 360.0, last=loop == loops - 1)
+    # --8<-- [end:figure_eight]
+    return (*f.joined(), f.hdg, f.flown)
 
 
 def _pattern_radius(pattern, speed, speed_exit, bank_deg_default):
@@ -921,22 +999,30 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
         pos, vel = _join(segments)
         return pos, vel, hdg_deg, speed_exit, alt_exit_m
 
-    # Racetrack: laid out once at the entry speed to measure it, then
-    # flown again with the change spread over it or on its last leg.
-    if "leg_length_nm" in pattern:
-        leg_m = float(pattern["leg_length_nm"]) * _NM
+    # Racetrack and figure-eight: laid out once at the entry speed to
+    # measure them, then flown again with the change spread over them; a
+    # change on the last leg needs no length, so it is flown once.
+    if pattern["type"] == "racetrack":
+        if "leg_length_nm" in pattern:
+            leg_m = float(pattern["leg_length_nm"]) * _NM
+        else:
+            leg_m = float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed
+        def fly(law):
+            return _racetrack(entry, geo, hdg_deg, speed, R_turn, fix,
+                              float(pattern.get("inbound_course_deg", hdg_deg)), leg_m,
+                              int(pattern["laps"]), pattern.get("turns", "right"), dt, law)
+    else:                               # figure_eight
+        def fly(law):
+            return _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix,
+                                 float(pattern.get("axis_deg", hdg_deg)), int(pattern["loops"]),
+                                 pattern.get("first_turn", "right"), dt, law)
+    if changes and last_leg:
+        pos, vel, exit_hdg, _ = fly(_exit_law(speed, speed_exit, alt_ned, alt_ned_exit))
     else:
-        leg_m = float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed
-    args = (entry, geo, hdg_deg, speed, R_turn, fix,
-            float(pattern.get("inbound_course_deg", hdg_deg)), leg_m, int(pattern["laps"]),
-            pattern.get("turns", "right"), dt)
-    if changes and last_leg:            # the change needs no length: fly it once
-        return (*_racetrack(*args, law=_exit_law(speed, speed_exit, alt_ned, alt_ned_exit))[:3],
-                speed_exit, alt_exit_m)
-    pos, vel, exit_hdg, length = _racetrack(*args)
-    if changes:
-        law = _exit_law(speed, speed_exit, alt_ned, alt_ned_exit, length)
-        pos, vel, exit_hdg, _ = _racetrack(*args, law=law)
+        pos, vel, exit_hdg, length = fly(None)
+        if changes:
+            pos, vel, exit_hdg, _ = fly(_exit_law(speed, speed_exit, alt_ned, alt_ned_exit,
+                                                  length))
     return pos, vel, exit_hdg, speed_exit, alt_exit_m
 
 
