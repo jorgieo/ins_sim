@@ -218,7 +218,7 @@ Give `leg_time_min` or `leg_length_nm`, not both. The inbound leg is as
 long as the outbound one, and a leg time is flown at the leg's speed.
 A leg must take at least 10 s at the faster of the pattern's speeds,
 the leg's and its `exit` speed, so the aircraft rolls level between the
-turns: 0.69 NM at 250 kt.
+turns: 0.70 NM at 250 kt.
 
 ```yaml
   - type: waypoint

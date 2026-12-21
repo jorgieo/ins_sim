@@ -653,7 +653,7 @@ def _check_pattern_flight(check: _Checker, data: dict) -> None:
     builder flies them. A racetrack's legs and a raster's lines must
     take at least `MIN_LEG_S` at the faster of the pattern's two speeds.
     A climb or descent must be no steeper than the `defaults` limits,
-    over the pattern's length is its nominal one, at the
+    over the pattern's nominal length, at the
     radius of the faster of its two speeds: an orbit's circles, a
     racetrack's laps of two half circles and two legs, a figure-eight's
     loops of two circles, or a raster's lines, without the turns between
@@ -741,9 +741,13 @@ def _check_leg_time(check: _Checker, pattern: _Map, where: str, speed_kt: float,
     if fast_mps <= 0.0 or leg_m / fast_mps >= MIN_LEG_S:
         return
     line = pattern.key_lines.get(key, pattern.line)
+    # Rounded so the message holds: the time down, never showing 10.0 s
+    # for a leg that fails, and the shortest length up, so giving it passes.
+    took_s = math.floor(leg_m / fast_mps * 10.0) / 10.0
+    min_nm = math.ceil(MIN_LEG_S * fast_mps / 1852.0 * 100.0) / 100.0
     check.fail(line, f"{where}: {what} of {leg_m / 1852.0:.2f} NM takes "
-                     f"{leg_m / fast_mps:.1f} s at {fast_kt:g} kt; it must take at least "
-                     f"{MIN_LEG_S:g} s, {MIN_LEG_S * fast_mps / 1852.0:.2f} NM, so the aircraft "
+                     f"{took_s:.1f} s at {fast_kt:g} kt; it must take at least "
+                     f"{MIN_LEG_S:g} s, {min_nm:.2f} NM, so the aircraft "
                      f"rolls level between the turns")
 
 

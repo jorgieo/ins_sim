@@ -711,10 +711,10 @@ def _with_orbit(body):
      "phase 4 (waypoint), `pattern` (raster): the `exit` descent of 8000 ft over its lines, "
      "4.0 NM, is 18.2°"),
     # Legs long enough to roll level between the turns (#160). The waypoint
-    # flies at 250 kt, so 10 s is 0.69 NM.
+    # flies at 250 kt, so 10 s is 0.694 NM, given as 0.70 NM.
     ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_length_nm: 0.5\n",
      r"leg_length_nm", "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.50 NM takes 7.2 s "
-     "at 250 kt; it must take at least 10 s, 0.69 NM, so the aircraft rolls level between the "
+     "at 250 kt; it must take at least 10 s, 0.70 NM, so the aircraft rolls level between the "
      "turns"),
     ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_time_min: 0.1\n",
      r"leg_time_min", "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.42 NM takes 6.0 s "
@@ -723,13 +723,13 @@ def _with_orbit(body):
     # flown faster, in under 10 s.
     ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_time_min: 0.2\n"
      "      exit: {speed_kt: 350}\n", r"leg_time_min",
-     "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.83 NM takes 8.6 s at 350 kt; it "
-     "must take at least 10 s, 0.97 NM"),
+     "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.83 NM takes 8.5 s at 350 kt; it "
+     "must take at least 10 s, 0.98 NM"),
     # The error names the waypoint by its label.
     ("    label: Survey box\n"
      "    pattern: {type: raster, lines: 3, line_length_nm: 0.5, line_spacing_m: 900}\n",
      r"pattern: \{", 'phase 4 (waypoint "Survey box"), `pattern` (raster): a line of 0.50 NM '
-     "takes 7.2 s at 250 kt; it must take at least 10 s, 0.69 NM, so the aircraft rolls level "
+     "takes 7.2 s at 250 kt; it must take at least 10 s, 0.70 NM, so the aircraft rolls level "
      "between the turns"),
     # Exit (#156)
     ("    pattern: {type: orbit, turns: 5, exit: 5}\n", r"pattern: \{",
@@ -765,6 +765,18 @@ def test_pattern_rules(tmp_path, body, at, reason):
     error = _error(read_mission, tmp_path, text)
     assert error.line == _line_of(text, at)
     assert error.reason.startswith(reason)
+
+
+@pytest.mark.parametrize("leg_nm, passes", [("0.69", False), ("0.70", True)])
+def test_the_shortest_leg_an_error_gives_passes(tmp_path, leg_nm, passes):
+    # At 250 kt the shortest leg is 0.694 NM; the error gives 0.70, which
+    # passes, and 0.69 fails without claiming to take 10.0 s.
+    text = _with_orbit("    pattern:\n      type: racetrack\n      laps: 2\n"
+                       f"      leg_length_nm: {leg_nm}\n")
+    if passes:
+        read_mission(_write(tmp_path, text))
+    else:
+        assert "takes 9.9 s at 250 kt" in _error(read_mission, tmp_path, text).reason
 
 
 def test_format_1_has_no_pattern(tmp_path):
