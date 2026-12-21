@@ -10,8 +10,9 @@ from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
-    _straight, _climb, _turn, _orbit, _join,
+    _straight, _climb, _turn, _orbit, _join, _dubins, _racetrack, build_trajectory_from_config,
 )
+from ins_sim.config.checks import read_mission_text
 
 FIXTURE_YAML = os.path.join(os.path.dirname(__file__), "..", "fixtures", "tiny_phases.yaml")
 
@@ -291,10 +292,11 @@ MISSIONS_WITH_WAYPOINTS = [
     Path(__file__).resolve().parents[2] / "ins_sim" / "config" / "bqn_departure.yaml",
     Path(__file__).resolve().parents[2] / "docs" / "examples" / "missions" / "training_flight.yaml",
 ]
+RACETRACKS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_racetrack.yaml"
 
 
 @pytest.mark.parametrize("tau_i", [0.1, 1.0])
-@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS + [RACETRACKS], ids=lambda p: p.name)
 def test_missions_reach_their_waypoints(path, tau_i):
     # Legs are aimed from the turn exit along the rhumb line, and every
     # phase ends on a whole step, so the truth passes over each fix at its
@@ -510,3 +512,120 @@ phases:
     miss = np.hypot((truth.L_b - L) * (R_N + truth.h_b),
                     (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L))
     assert miss.min() < 100.0
+
+
+# =========================================================================
+# Racetrack (#155)
+# =========================================================================
+def _fly_exact(start, hdg_deg, segments, R_turn):
+    """Flies Dubins segments as exact arcs and lines: the end (North, East) and heading."""
+    p, psi = np.asarray(start, dtype=float), np.radians(hdg_deg)
+    for kind, value in segments:
+        if kind == "straight":
+            p = p + value * np.array([np.cos(psi), np.sin(psi)])
+        else:
+            right = 1.0 if value >= 0 else -1.0
+            centre = p + right * R_turn * np.array([-np.sin(psi), np.cos(psi)])
+            psi += np.radians(value)
+            p = centre - right * R_turn * np.array([-np.sin(psi), np.cos(psi)])
+    return p, np.degrees(psi)
+
+
+def test_a_dubins_path_ends_on_its_pose():
+    rng = np.random.default_rng(155)
+    for _ in range(2000):
+        start, end = rng.uniform(-5000.0, 5000.0, (2, 2))
+        if rng.random() < 0.5:
+            end = start + rng.uniform(-2500.0, 2500.0, 2)   # within a few turn radii
+        hdg_start, hdg_end = rng.uniform(0.0, 360.0, 2)
+        segments = _dubins(start, hdg_start, end, hdg_end, 1000.0)
+        assert len(segments) == 3
+        p, hdg = _fly_exact(start, hdg_start, segments, 1000.0)
+        np.testing.assert_allclose(p, end, atol=1e-6)
+        assert (hdg - hdg_end + 180.0) % 360.0 - 180.0 == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("turns", [1.0, -1.0])
+def test_on_the_inbound_course_the_join_is_one_180_turn(turns):
+    # Abeam the fix on the outbound heading is one half-circle away.
+    psi = np.radians(72.0)
+    abeam = turns * 2000.0 * np.array([-np.sin(psi), np.cos(psi)])
+    segments = _dubins(np.zeros(2), 72.0, abeam, 252.0, 1000.0)
+    turned = [value for kind, value in segments if kind == "turn"]
+    assert sorted(turned, key=abs) == [pytest.approx(0.0, abs=1e-9)] * (len(turned) - 1) + [
+        pytest.approx(turns * 180.0)]
+    assert all(value == pytest.approx(0.0, abs=1e-9) for kind, value in segments
+               if kind == "straight")
+
+
+def _racetrack_mission(pattern, dt_s=0.1):
+    return read_mission_text(f"""\
+format: 2
+simulation_time: {{dt_s: {dt_s}}}
+start:
+  airborne: {{lat_deg: 18.5, lon_deg: -67.0, alt_ft: 10000, heading_deg: 90, speed_kt: 220}}
+phases:
+  - type: waypoint
+    lat_deg: 18.55
+    lon_deg: -66.7
+    alt_ft: 10000
+    pattern: {{type: racetrack, {pattern}}}
+  - type: speed_ramp
+    duration_s: 30
+    speed_end_kt: 220
+""")
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("pattern", [
+    "laps: 3",                                          # on the course flown in, about 076
+    "laps: 2, inbound_course_deg: 270",                 # arriving the other way
+    "laps: 2, inbound_course_deg: 0, turns: left",
+    "laps: 2, inbound_course_deg: 180",
+    "laps: 2, inbound_course_deg: 77",                  # just past the course flown in
+    "laps: 1, leg_length_nm: 6",
+])
+def test_a_racetrack_passes_over_its_fix_on_every_lap(pattern, tau_i):
+    from ins_sim.core.earth_model import wgs84_radii
+    truth = build_trajectory_from_config(_racetrack_mission(pattern), tau_i=tau_i).truth
+    L, lam = np.radians(18.55), np.radians(-66.7)
+    R_N, R_E = wgs84_radii(L)
+    miss = np.hypot((truth.L_b - L) * (R_N + truth.h_b),
+                    (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L))
+    passes = [k for k in range(1, len(miss) - 1)
+              if miss[k] <= miss[k - 1] and miss[k] < miss[k + 1] and miss[k] < 10.0]
+    laps = int(pattern.split(",")[0].split(":")[1])
+    assert len(passes) == laps + 1                      # arriving, then once a lap
+    assert truth.h_b.min() == pytest.approx(10000 * 0.3048, abs=1.0)    # level throughout
+
+
+def test_a_leg_time_is_a_leg_length_at_the_speed():
+    nm = 60.0 * 220 * 0.514444 / 1852.0                # one minute at 220 kt
+    by_time = build_trajectory_from_config(_racetrack_mission("laps: 1, leg_time_min: 1"))
+    by_length = build_trajectory_from_config(_racetrack_mission(f"laps: 1, leg_length_nm: {nm!r}"))
+    by_default = build_trajectory_from_config(_racetrack_mission("laps: 1"))
+    np.testing.assert_allclose(by_length.truth.L_b, by_time.truth.L_b, rtol=0, atol=1e-12)
+    np.testing.assert_array_equal(by_default.truth.L_b, by_time.truth.L_b)
+
+
+@pytest.mark.parametrize("turns", ["right", "left"])
+def test_racetrack_legs_and_turns_have_their_size(turns):
+    # At the equator, inbound due north: the outbound leg runs leg_m from
+    # abeam the fix, 2R to the side of the turns, and the far turn reaches
+    # R beyond it. A turn ending on a whole step changes R by up to 0.08%.
+    speed, R, leg_m, dt = 100.0, 2000.0, 5000.0, 0.1
+    pos, vel, hdg = _racetrack(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0),
+                               0.0, leg_m, 2, turns, dt)
+    side = 1.0 if turns == "right" else -1.0
+    assert pos[:, 0].min() == pytest.approx(-(leg_m + R), abs=5.0)
+    assert (side * pos[:, 1]).max() == pytest.approx(2.0 * R, abs=5.0)
+    assert (side * pos[:, 1]).min() == pytest.approx(0.0, abs=5.0)
+    assert np.hypot(*pos[-1, :2]) < 0.5                 # back on the fix
+    assert (hdg + 180.0) % 360.0 - 180.0 == pytest.approx(0.0, abs=0.01)
+    # In the turns, the radius is v / turn rate.
+    rate = np.abs(np.diff(np.unwrap(np.arctan2(vel[:, 1], vel[:, 0])))) / dt
+    turning = rate > 0.5 * speed / R
+    np.testing.assert_allclose(speed / rate[turning], R, rtol=2e-3)
+    # Two laps of two half circles and two legs of leg_m.
+    assert len(pos) - 1 == pytest.approx(2 * (2 * np.pi * R + 2 * leg_m) / (speed * dt), abs=8)
+

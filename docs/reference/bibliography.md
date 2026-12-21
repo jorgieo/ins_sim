@@ -43,6 +43,18 @@ here is written fresh, and none is reproduced from the book.
 :   C. F. F. Karney, "Transverse Mercator with an accuracy of a few
     nanometers," *Journal of Geodesy*, vol. 85, no. 8, pp. 475–485, 2011.
 
+## Path planning
+
+**Dubins (1957)** { #dubins1957 }
+:   L. E. Dubins, "On curves of minimal length with a constraint on average
+    curvature, and with prescribed initial and terminal positions and
+    tangents," *American Journal of Mathematics*, vol. 79, no. 3,
+    pp. 497–516, 1957.
+
+**Shkel & Lumelsky (2001)** { #shkel2001 }
+:   A. M. Shkel and V. Lumelsky, "Classification of the Dubins set,"
+    *Robotics and Autonomous Systems*, vol. 34, no. 4, pp. 179–202, 2001.
+
 ## Inertial sensor errors
 
 **IEEE Std 952** { #ieee952 }

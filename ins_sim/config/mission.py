@@ -34,8 +34,8 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
 
 __all__ = [
     "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
-    "Climb", "Waypoint", "Orbit", "Pattern", "SpeedRamp", "Phase", "Start", "mission_from_dict",
-    "dump_mission", "validate", "build",
+    "Climb", "Waypoint", "Orbit", "Racetrack", "Pattern", "SpeedRamp", "Phase", "Start",
+    "mission_from_dict", "dump_mission", "validate", "build",
 ]
 
 
@@ -204,8 +204,33 @@ class Orbit:
     bank_angle_deg: float | None = None
 
 
+@dataclass(kw_only=True)
+class Racetrack:
+    """Laps of a racetrack whose inbound leg ends at its waypoint: `pattern: {type: racetrack}`.
+
+    Attributes:
+        laps: Number of laps.
+        inbound_course_deg: Course of the inbound leg, true [deg], or None
+            for the course flown to the waypoint.
+        leg_time_min: Time on the outbound leg [min], or None. Without it
+            or `leg_length_nm`, 1 minute.
+        leg_length_nm: Length of the outbound leg [NM], or None.
+        turns: Direction of the turns, 'right' or 'left'.
+        bank_angle_deg: Bank angle of the turns [deg], or None for
+            `defaults.bank_angle_deg`.
+    """
+
+    TYPE: ClassVar[str] = "racetrack"
+    inbound_course_deg: float | None = None
+    leg_time_min: float | None = None
+    leg_length_nm: float | None = None
+    turns: str = "right"
+    laps: int
+    bank_angle_deg: float | None = None
+
+
 #: The patterns a waypoint can fly.
-Pattern = Orbit
+Pattern = Union[Orbit, Racetrack]
 
 
 @dataclass(kw_only=True)
@@ -322,6 +347,17 @@ def _start(cfg) -> Start:
                               heading_deg=_number(g["heading_deg"])))
 
 
+def _pattern(p) -> Pattern:
+    bank = _optional_number(p, "bank_angle_deg")
+    if p["type"] == "orbit":
+        return Orbit(turns=int(p["turns"]), direction=p.get("direction", "right"),
+                     bank_angle_deg=bank)
+    return Racetrack(inbound_course_deg=_optional_number(p, "inbound_course_deg"),
+                     leg_time_min=_optional_number(p, "leg_time_min"),
+                     leg_length_nm=_optional_number(p, "leg_length_nm"),
+                     turns=p.get("turns", "right"), laps=int(p["laps"]), bank_angle_deg=bank)
+
+
 def _phase(p) -> Phase:
     cls = _PHASE_CLASSES[p["type"]]
     label = p.get("label")
@@ -339,10 +375,7 @@ def _phase(p) -> Phase:
         return Waypoint(
             lat_deg=_number(p["lat_deg"]), lon_deg=_number(p["lon_deg"]),
             alt_ft=_number(p["alt_ft"]), speed_kt=_optional_number(p, "speed_kt"),
-            pattern=None if pattern is None else Orbit(
-                turns=int(pattern["turns"]), direction=pattern.get("direction", "right"),
-                bank_angle_deg=_optional_number(pattern, "bank_angle_deg")),
-            label=label)
+            pattern=None if pattern is None else _pattern(pattern), label=label)
     return SpeedRamp(duration_s=_number(p["duration_s"]),
                      speed_end_kt=_optional_number(p, "speed_end_kt"),
                      speed_end_mach=_optional_number(p, "speed_end_mach"), label=label)

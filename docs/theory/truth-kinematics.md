@@ -42,8 +42,8 @@ flowchart LR
 ```
 
 A mission is a list of phases flown one after another: a ground roll, the
-takeoff, a climb, legs to waypoints with optional orbits, and speed
-changes. Each phase produces a stretch of position and velocity in metres
+takeoff, a climb, legs to waypoints with optional orbits or racetracks,
+and speed changes. Each phase produces a stretch of position and velocity in metres
 from the start point, in that point's North, East and Down axes:
 
 | Phase | Motion |
@@ -51,7 +51,7 @@ from the start point, in that point's North, East and Down axes:
 | `ground_roll` | Constant acceleration along the runway heading, up to the rotation speed |
 | `takeoff` | Pitch and speed ramp up together over a set time |
 | `climb` | Constant speed and flight-path angle, up to a target altitude |
-| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally an orbit of whole circles, at its own bank angle or `defaults.bank_angle_deg` |
+| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a [pattern](#patterns) at the fix, an orbit of whole circles or laps of a racetrack, at its own bank angle or `defaults.bank_angle_deg` |
 | `speed_ramp` | A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude |
 
 A turn at speed \(v\) and bank angle \(\phi\) has radius
@@ -415,6 +415,53 @@ of every waypoint, at its altitude to within a millimetre. The
 rhumb-line formulas match GeographicLib's rhumb-line solution to under a
 millimetre.
 
+### Patterns { #patterns }
+
+A pattern starts at its waypoint, at the leg's altitude and speed, and
+is built from the same turns and straights as a leg, on whole steps.
+
+An **orbit** is whole circles from the fix on the course flown in. Its
+turn rate is scaled so the last circle closes on a sample, back on the
+fix.
+
+A **racetrack** has its inbound leg end at the fix, on the inbound
+course \(\chi\). Its turns, of radius \(R\), go to the side \(s\) (+1
+for right, −1 for left), so the outbound leg runs a distance \(2R\) to
+that side of the inbound one. Each lap is a half circle at the fix, the
+outbound leg of length \(\ell\) from abeam the fix, a half circle, and
+the inbound leg. The inbound leg is flown on the rhumb line from where
+the turn ended, as a waypoint leg is, so each lap ends on the fix
+however the turns rounded.
+
+When the aircraft reaches the fix on a course other than \(\chi\), the
+first half circle can't put it on the outbound leg. The first lap
+starts instead with a join: the shortest path from the fix, on the
+course flown in, to the point abeam the fix on the outbound heading
+\(\chi + 180°\), made of turns of radius \(R\) and straights. That is a
+Dubins path[^dubins]: three segments, turn-straight-turn or
+turn-turn-turn, any of which may have zero length. The builder tries all
+six kinds with the closed-form lengths of Shkel and Lumelsky[^shkel] and
+flies the shortest. On the inbound course, the join is the half circle.
+
+=== "Equation"
+
+    $$
+    P_\text{abeam} = P_\text{fix} + 2Rs
+    \begin{bmatrix} -\sin\chi \\ \cos\chi \end{bmatrix},
+    \qquad
+    \psi_\text{abeam} = \chi + 180°
+    $$
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:racetrack_lap"
+    ```
+
+The velocity smoothing cuts inside each turn at the fix by a few metres,
+as it does after a waypoint leg: on the racetracks of the tests, at 25°
+and 30° of bank, the truth passes within 6 m of the fix on every lap.
+
 ### Integrating IMU { #integrating-imu }
 
 The default outputs describe a vehicle that moves in jumps, one step at a
@@ -554,6 +601,7 @@ that residual.
 | Curvilinear position | Forward-Euler \(L_b\), \(\lambda_b\), \(h_b\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Ideal IMU outputs | \(\fvec{ib}{b}\), \(\wvec{ib}{b}\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
+| Patterns | Orbit, racetrack, Dubins join | `_orbit`, `_racetrack` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |
 
 This example builds the packaged mission at \(\tau_i\) = 1 s, prints the
@@ -584,5 +632,9 @@ and those are the Coriolis and transport terms of the specific force.
     for the navigation equations that the ideal outputs invert.
 [^bennett]: [Bennett (1996)](../reference/bibliography.md#bennett1996) for
     rhumb lines on the ellipsoid and the isometric latitude.
+[^dubins]: [Dubins (1957)](../reference/bibliography.md#dubins1957) for
+    the shortest paths of bounded curvature between two poses.
+[^shkel]: [Shkel & Lumelsky (2001)](../reference/bibliography.md#shkel2001)
+    for the closed-form lengths of the six kinds of Dubins path.
 [^karney]: [Karney (2011)](../reference/bibliography.md#karney2011) for the
     meridian arc as a series in the third flattening.

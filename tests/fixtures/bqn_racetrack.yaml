@@ -1,0 +1,31 @@
+# Two racetracks off the north coast of Puerto Rico (#155): the first on
+# the course flown in with every default, the second joined from another
+# course, with every key given.
+format: 2
+name: BQN racetracks
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 10000, heading_deg: 90, speed_kt: 220}
+defaults: {bank_angle_deg: 25}
+simulation_time: {dt_s: 0.1}
+phases:
+  - type: waypoint
+    label: First hold
+    lat_deg: 18.55
+    lon_deg: -66.7
+    alt_ft: 10000
+    pattern: {type: racetrack, laps: 2}
+  - type: waypoint
+    label: Second hold
+    lat_deg: 18.7
+    lon_deg: -66.9
+    alt_ft: 10000
+    pattern:
+      type: racetrack
+      inbound_course_deg: 90
+      leg_length_nm: 4
+      turns: left
+      laps: 1
+      bank_angle_deg: 30
+  - type: speed_ramp
+    duration_s: 30
+    speed_end_kt: 220

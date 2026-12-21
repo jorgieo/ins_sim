@@ -635,9 +635,10 @@ def _with_orbit(body):
      "of `loiter`"),
     ("    pattern: orbit\n", r"pattern: orbit", "phase 4 (waypoint): `pattern` must be a mapping"),
     ("    pattern: {turns: 5}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit"),
-    ("    pattern: {type: racetrack, turns: 5}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` has an unknown type 'racetrack'; the types are orbit"),
+     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit and racetrack"),
+    ("    pattern: {type: figure_eight, turns: 5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` has an unknown type 'figure_eight'; the types are orbit and "
+     "racetrack"),
     ("    pattern: {type: orbit}\n", r"pattern: \{", "phase 4 (waypoint), `pattern` (orbit) has no `turns`"),
     ("    pattern: {type: orbit, turn: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit) has no `turns` (is `turn` a misspelling of it?)"),
@@ -649,6 +650,26 @@ def _with_orbit(body):
      "phase 4 (waypoint), `pattern` (orbit): `bank_angle_deg` must be below 90"),
     ("    pattern: {type: orbit, turns: 5, exit: {alt_ft: 9000}}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit): `exit` is not supported yet"),
+    # Racetrack (#155)
+    ("    pattern: {type: racetrack}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack) has no `laps`"),
+    ("    pattern: {type: racetrack, lap: 2}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack) has no `laps` (is `lap` a misspelling of it?)"),
+    ("    pattern: {type: racetrack, laps: 1.5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack): `laps` must be a whole number"),
+    ("    pattern: {type: racetrack, laps: 2, inbound_course_deg: east}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack): `inbound_course_deg` must be a number"),
+    ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_time_min: 1\n"
+     "      leg_length_nm: 5\n", r"leg_length_nm",
+     "phase 4 (waypoint), `pattern` (racetrack): give `leg_time_min` or `leg_length_nm`, not both"),
+    ("    pattern: {type: racetrack, laps: 2, leg_time_min: 0}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack): `leg_time_min` must be above 0"),
+    ("    pattern: {type: racetrack, laps: 2, leg_length_nm: -4}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack): `leg_length_nm` must be above 0"),
+    ("    pattern: {type: racetrack, laps: 2, turns: 3}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack): `turns` must be right or left, not 3"),
+    ("    pattern: {type: racetrack, laps: 2, exit: {alt_ft: 9000}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (racetrack): `exit` is not supported yet"),
 ])
 def test_pattern_rules(tmp_path, body, at, reason):
     text = _with_orbit(body)

@@ -167,9 +167,13 @@ end of the turn to the fix: see
 | `speed_kt` | no | kt | Speed on the leg, from the end of the turn. Without it, the current speed. |
 | `pattern` | no | – | A pattern to fly at the end of the leg, entered at the fix: see below |
 
-The `pattern` block names its `type`. The only type so far is `orbit`:
-whole circles, entered at the fix on the course flown in, at the leg's
-altitude and speed.
+The `pattern` block names its `type`, `orbit` or `racetrack`. Both fly
+at the leg's altitude and speed, and both take an optional
+`bank_angle_deg`, above 0 and below 90, which with the speed sets their
+turn radius; without it, `defaults.bank_angle_deg`.
+
+An **`orbit`** flies whole circles, entered at the fix on the course
+flown in.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
@@ -189,6 +193,40 @@ altitude and speed.
       bank_angle_deg: 30.0
 ```
 
+A **`racetrack`** flies laps of a hold whose inbound leg ends at the
+fix. A lap starts at the fix: a half circle away from the inbound
+course, on the side of the turns; the outbound leg, from abeam the fix;
+a half circle back; and the inbound leg to the fix. Each lap ends on the
+fix. When the aircraft reaches the fix on another course, the first
+half circle is replaced by a join: the shortest path of turns and a
+straight to the point abeam the fix, on the outbound heading.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `type` | yes | – | `racetrack` |
+| `laps` | yes | – | Number of laps, a whole number above 0 |
+| `inbound_course_deg` | no, default the course flown to the fix | ° | Course of the inbound leg, true |
+| `leg_time_min` | no, default 1 | min | Time on the outbound leg, from abeam the fix, at the leg's speed |
+| `leg_length_nm` | no | NM | Length of the outbound leg, from abeam the fix, in place of `leg_time_min` |
+| `turns` | no, default `right` | – | Direction of the turns, `right` or `left` |
+| `bank_angle_deg` | no, default `defaults.bank_angle_deg` | ° | Bank angle of the turns, above 0 and below 90 |
+
+Give `leg_time_min` or `leg_length_nm`, not both. The inbound leg is as
+long as the outbound one.
+
+```yaml
+  - type: waypoint
+    lat_deg: 18.70
+    lon_deg: -66.90
+    alt_ft: 10000.0
+    pattern:
+      type: racetrack
+      inbound_course_deg: 90.0
+      leg_length_nm: 4.0
+      turns: left
+      laps: 2
+```
+
 ### speed_ramp
 
 Changes speed steadily over the phase, keeping the heading and altitude.
@@ -205,7 +243,9 @@ Give the final speed either in knots or as a Mach number.
 The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, `pitch_deg` not 0 in a `climb`, a whole number of
-orbit `turns` above 0, and `direction` `right` or `left`. A mistake
+orbit `turns` or racetrack `laps` above 0, a `direction` or racetrack
+`turns` of `right` or `left`, and at most one of `leg_time_min` and
+`leg_length_nm`. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)

@@ -589,6 +589,155 @@ def _orbit(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt
     return pos, vel
 
 
+def _dubins(start, hdg_start_deg, end, hdg_end_deg, R_turn):
+    """Finds the shortest path of turns and a straight between two poses.
+
+    This is a Dubins path: three segments, each a turn of radius R_turn
+    or a straight, turn-straight-turn or turn-turn-turn. Any of them may
+    be of zero length. The formulas are those of Shkel and Lumelsky
+    (2001), in (North, East) axes: there a heading is the angle from the
+    first axis toward the second, so their left turn, toward a larger
+    angle, is a turn to the right.
+
+    Args:
+        start: Start (North, East) position [m].
+        hdg_start_deg: Heading at the start [deg].
+        end: End (North, East) position [m].
+        hdg_end_deg: Heading at the end [deg].
+        R_turn: Turn radius [m].
+
+    Returns:
+        list[tuple[str, float]]: Three segments in order, each
+            ('turn', signed heading change [deg], positive to the right)
+            or ('straight', length [m]).
+    """
+    two_pi = 2.0 * np.pi
+
+    def mod(angle):
+        angle %= two_pi
+        return 0.0 if angle > two_pi - 1e-9 else angle   # no full circle for rounding
+
+    d_N, d_E = end[0] - start[0], end[1] - start[1]
+    d = np.hypot(d_N, d_E) / R_turn
+    theta = mod(np.arctan2(d_E, d_N))
+    a = mod(np.radians(hdg_start_deg) - theta)
+    b = mod(np.radians(hdg_end_deg) - theta)
+    sa, sb, ca, cb, cab = np.sin(a), np.sin(b), np.cos(a), np.cos(b), np.cos(a - b)
+    tol = -1e-9                         # a tangent of length 0 may square to just below 0
+    paths = []                          # (word, t, p, q): + is a right turn, S a straight
+    p2 = 2.0 + d * d - 2.0 * cab + 2.0 * d * (sa - sb)
+    if p2 >= tol:
+        tmp = np.arctan2(cb - ca, d + sa - sb)
+        paths.append(("+S+", mod(-a + tmp), np.sqrt(max(p2, 0.0)), mod(b - tmp)))
+    p2 = 2.0 + d * d - 2.0 * cab + 2.0 * d * (sb - sa)
+    if p2 >= tol:
+        tmp = np.arctan2(ca - cb, d - sa + sb)
+        paths.append(("-S-", mod(a - tmp), np.sqrt(max(p2, 0.0)), mod(-b + tmp)))
+    p2 = -2.0 + d * d + 2.0 * cab + 2.0 * d * (sa + sb)
+    if p2 >= tol:
+        p = np.sqrt(max(p2, 0.0))
+        tmp = np.arctan2(-ca - cb, d + sa + sb) - np.arctan2(-2.0, p)
+        paths.append(("+S-", mod(-a + tmp), p, mod(-b + tmp)))
+    p2 = d * d - 2.0 + 2.0 * cab - 2.0 * d * (sa + sb)
+    if p2 >= tol:
+        p = np.sqrt(max(p2, 0.0))
+        tmp = np.arctan2(ca + cb, d - sa - sb) - np.arctan2(2.0, p)
+        paths.append(("-S+", mod(a - tmp), p, mod(b - tmp)))
+    tmp = (6.0 - d * d + 2.0 * cab + 2.0 * d * (sa - sb)) / 8.0
+    if abs(tmp) <= 1.0:
+        p = mod(two_pi - np.arccos(tmp))
+        t = mod(a - np.arctan2(ca - cb, d - sa + sb) + p / 2.0)
+        paths.append(("-+-", t, p, mod(a - b - t + p)))
+    tmp = (6.0 - d * d + 2.0 * cab + 2.0 * d * (sb - sa)) / 8.0
+    if abs(tmp) <= 1.0:
+        p = mod(two_pi - np.arccos(tmp))
+        t = mod(-a - np.arctan2(ca - cb, d + sa - sb) + p / 2.0)
+        paths.append(("+-+", t, p, mod(b - a - t + p)))
+    word, *lengths = min(paths, key=lambda path: path[1] + path[2] + path[3])
+    segments = []
+    for kind, length in zip(word, lengths):
+        if kind == "S":
+            segments.append(("straight", float(length * R_turn)))
+        else:
+            segments.append(("turn", float(np.degrees(length)) * (1.0 if kind == "+" else -1.0)))
+    return segments
+
+
+def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps,
+               turns="right", dt=0.1):
+    """Flies laps of a racetrack whose inbound leg ends at a fix.
+
+    A lap starts at the fix: a 180° turn, the outbound leg from abeam the
+    fix, a 180° turn, and the inbound leg back to the fix. The inbound leg
+    is flown on the rhumb line from where the turn ended, as a waypoint
+    leg is, so every lap ends on the fix. When the aircraft reaches the
+    fix on another course, the first lap's turn is the join: the shortest
+    path of turns and a straight (`_dubins`) to abeam the fix on the
+    outbound heading. On the inbound course, that is the 180° turn.
+
+    Args:
+        entry: NED position at the fix, where the pattern starts, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        hdg_deg: Heading on reaching the fix [deg].
+        speed: Speed [m/s], held through the pattern.
+        R_turn: Turn radius [m].
+        fix: (lat_deg, lon_deg) of the fix [deg].
+        inbound_deg: Inbound course [deg].
+        leg_m: Length of the outbound leg, from abeam the fix [m].
+        laps: Number of laps, a whole number above 0.
+        turns: Direction of the turns, 'right' or 'left'. Defaults to 'right'.
+        dt: Sample interval [s]. Defaults to 0.1.
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray, float]: (pos, vel, exit_hdg),
+            the joined NED position and velocity arrays (each shape
+            (N, 3)), and the heading at the fix after the last lap [deg].
+    """
+    sign = 1.0 if turns == "right" else -1.0
+    course = np.radians(inbound_deg)
+    along = np.array([np.cos(course), np.sin(course)])        # the inbound course
+    side = sign * np.array([-np.sin(course), np.cos(course)])  # toward the outbound leg
+    fix_NE = np.asarray(entry, dtype=float)[:2]
+    alt_ned = float(entry[2])
+    segments = []
+    pos_now, hdg_now = np.asarray(entry, dtype=float), float(hdg_deg)
+
+    def fly(pos, vel, hdg):
+        nonlocal pos_now, hdg_now, geo
+        segments.append((pos, vel))
+        pos_now, hdg_now = pos[-1], hdg
+        geo = _advance_geodetic(geo, vel, dt)
+
+    def turn(delta_deg):
+        pos, vel, exit_hdg = _turn(pos_now, hdg_now, None, speed, alt_ned, R_turn, dt,
+                                   delta_deg=delta_deg)
+        fly(pos, vel, exit_hdg)
+
+    def straight(hdg, dist_m):
+        fly(*_straight(pos_now, hdg, dist_m, speed, dt), hdg)
+
+    # --8<-- [start:racetrack_lap]
+    for lap in range(laps):
+        if lap == 0:
+            abeam = fix_NE + 2.0 * R_turn * side
+            for kind, value in _dubins(fix_NE, hdg_now, abeam, inbound_deg + 180.0, R_turn):
+                if kind == "turn":
+                    turn(value)
+                else:
+                    straight(hdg_now, value)
+        else:
+            turn(sign * 180.0)
+        # The outbound leg ends leg_m past abeam the fix.
+        straight(hdg_now, max(0.0, float(np.dot(pos_now[:2] - fix_NE, along)) + leg_m))
+        turn(sign * 180.0)
+        bearing_deg, dist_h_m = _rhumb_line(np.degrees(geo[0]), np.degrees(geo[1]),
+                                            fix[0], fix[1], geo[2])
+        straight(bearing_deg, dist_h_m)
+    # --8<-- [end:racetrack_lap]
+    pos, vel = _join(segments)
+    return pos, vel, hdg_now
+
+
 def _pitch_transition(entry, hdg_deg, speed, pitch_start_deg, pitch_end_deg,
                       v_end=None, dur=20.0, dt=0.1):
     """Smoothly ramps pitch angle, and optionally speed, over `dur` seconds at constant heading.
@@ -1071,18 +1220,29 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             sub_pos, sub_vel = _join([(pos_t, vel_t), (pos_s, vel_s)])
             state["alt_ned"] = float(sub_pos[-1, 2])   # an orbit flies at the leg's end
 
-            # Optional orbit on arrival: whole circles at the fix
+            # Optional pattern on arrival, entered at the fix
             pattern = phase.get("pattern")
             if pattern is not None:
                 bank_rad = np.radians(float(pattern.get("bank_angle_deg", nav_bank_deg)))
-                R_loit   = state["speed"] ** 2 / (g0 * np.tan(bank_rad))
+                R_pat    = state["speed"] ** 2 / (g0 * np.tan(bank_rad))
                 if R_turn_global is None:
-                    R_turn_global = R_loit
-                pos_l, vel_l = _orbit(
-                    sub_pos[-1], state["hdg_deg"], state["speed"],
-                    state["alt_ned"], int(pattern["turns"]),
-                    R_loit, direction=pattern.get("direction", "right"), dt=tau_i)
-                sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_l, vel_l)])
+                    R_turn_global = R_pat
+                if pattern["type"] == "orbit":
+                    pos_p, vel_p = _orbit(
+                        sub_pos[-1], state["hdg_deg"], state["speed"],
+                        state["alt_ned"], int(pattern["turns"]),
+                        R_pat, direction=pattern.get("direction", "right"), dt=tau_i)
+                else:                           # racetrack
+                    if "leg_length_nm" in pattern:
+                        leg_m = float(pattern["leg_length_nm"]) * NM
+                    else:
+                        leg_m = float(pattern.get("leg_time_min", 1.0)) * 60.0 * state["speed"]
+                    pos_p, vel_p, state["hdg_deg"] = _racetrack(
+                        sub_pos[-1], _advance_geodetic(geo, sub_vel, tau_i),
+                        state["hdg_deg"], state["speed"], R_pat, (wp_lat, wp_lon),
+                        float(pattern.get("inbound_course_deg", state["hdg_deg"])),
+                        leg_m, int(pattern["laps"]), pattern.get("turns", "right"), tau_i)
+                sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_p, vel_p)])
 
             pos = sub_pos
             vel = sub_vel

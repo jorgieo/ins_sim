@@ -9,7 +9,7 @@ import pytest
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
 from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Mission, Orbit,
-                                    OnGround, Site, SpeedRamp, Takeoff, Waypoint,
+                                    OnGround, Racetrack, Site, SpeedRamp, Takeoff, Waypoint,
                                     build, dump_mission, mission_from_dict, validate)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +30,8 @@ def _model(tmp_path, text):
     return mission_from_dict(read_mission(path))
 
 
+AIRBORNE_START = Airborne(lat_deg=18.5, lon_deg=-67.0, alt_ft=5000.0, heading_deg=90.0,
+                          speed_kt=250.0)
 AIRBORNE = """format: 2
 name: Survey
 description: A short survey.
@@ -108,6 +110,19 @@ def test_optional_keys_left_out(tmp_path):
     assert (waypoint.speed_kt, waypoint.pattern) == (None, None)
     plain = AIRBORNE.replace(", direction: left, bank_angle_deg: 30", "")
     assert _model(tmp_path, plain).phases[1].pattern == Orbit(turns=2)
+
+
+def test_a_racetrack_and_its_defaults(tmp_path):
+    phases = _model(tmp_path, (FIXTURES / "bqn_racetrack.yaml").read_text(encoding="utf-8")).phases
+    assert phases[0].pattern == Racetrack(laps=2)
+    assert phases[1].pattern == Racetrack(inbound_course_deg=90.0, leg_length_nm=4.0, turns="left",
+                                          laps=1, bank_angle_deg=30.0)
+    assert type(phases[1].pattern.laps) is int
+    text = dump_mission(Mission(start=AIRBORNE_START, phases=[
+        Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=5000.0, pattern=phases[1].pattern)]))
+    assert ("    pattern:\n      type: racetrack\n      inbound_course_deg: 90.0\n"
+            "      leg_length_nm: 4.0\n      turns: left\n      laps: 1\n"
+            "      bank_angle_deg: 30.0\n") in text
 
 
 def test_each_phase_class_names_its_type():
@@ -234,7 +249,7 @@ def test_the_round_trip_covers_every_kind_of_mission_file():
     names = {path.name for path in MISSION_FILES}
     assert {"bqn_departure.yaml", "training_flight.yaml", "tiny_phases.yaml",
             "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml",
-            "bqn_runway_start.yaml"} <= names
+            "bqn_runway_start.yaml", "bqn_racetrack.yaml"} <= names
 
 
 @pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
@@ -317,6 +332,10 @@ TAKEOFF = Takeoff(pitch_deg=5.0, speed_kt=200.0, duration_s=10.0)
     (_on_ground(ROLL, TAKEOFF, Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=3000.0,
                                         pattern=Orbit(turns=0))),
      "phase 3 (waypoint), `pattern` (orbit): `turns` must be above 0"),
+    (_on_ground(ROLL, TAKEOFF, Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=3000.0,
+                                        pattern=Racetrack(laps=2, leg_time_min=1.0,
+                                                          leg_length_nm=5.0))),
+     "phase 3 (waypoint), `pattern` (racetrack): give `leg_time_min` or `leg_length_nm`"),
 ])
 def test_validate_names_the_rule_a_mission_breaks(mission, reason):
     with pytest.raises(ConfigError) as caught:

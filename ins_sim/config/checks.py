@@ -556,7 +556,8 @@ def _find_runway_or_padded(airport: str, runway: str, raw):
 
 #: The pattern types and their own keys, after the common `type` and
 #: `bank_angle_deg`.
-PATTERN_KEYS = {"orbit": ("turns", "direction")}
+PATTERN_KEYS = {"orbit": ("turns", "direction"),
+                "racetrack": ("inbound_course_deg", "leg_time_min", "leg_length_nm", "turns", "laps")}
 
 
 def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
@@ -581,11 +582,22 @@ def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
                    "in the next phase")
     known = ("type", "bank_angle_deg") + PATTERN_KEYS[ptype]
     check.number(pattern, "bank_angle_deg", where, required=False, above=0, below=90)
-    check.number(pattern, "turns", where, known=known, above=0, whole=True)
-    direction = pattern.get("direction", "right")
-    if direction not in ("right", "left"):
-        check.fail(pattern.key_lines["direction"],
-                   f"{where}: `direction` must be right or left, not {direction!r}")
+    if ptype == "orbit":
+        check.number(pattern, "turns", where, known=known, above=0, whole=True)
+        side_key = "direction"
+    else:
+        check.number(pattern, "laps", where, known=known, above=0, whole=True)
+        check.number(pattern, "inbound_course_deg", where, required=False)
+        if "leg_time_min" in pattern and "leg_length_nm" in pattern:
+            check.fail(pattern.key_lines["leg_length_nm"],
+                       f"{where}: give `leg_time_min` or `leg_length_nm`, not both")
+        check.number(pattern, "leg_time_min", where, required=False, above=0)
+        check.number(pattern, "leg_length_nm", where, required=False, above=0)
+        side_key = "turns"
+    side = pattern.get(side_key, "right")
+    if side not in ("right", "left"):
+        check.fail(pattern.key_lines[side_key],
+                   f"{where}: `{side_key}` must be right or left, not {side!r}")
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:
