@@ -629,3 +629,39 @@ def test_racetrack_legs_and_turns_have_their_size(turns):
     # Two laps of two half circles and two legs of leg_m.
     assert len(pos) - 1 == pytest.approx(2 * (2 * np.pi * R + 2 * leg_m) / (speed * dt), abs=8)
 
+
+@pytest.mark.parametrize("hdg_in, dt_s", [(90.0, 0.1), (20.0, 1.0)])   # on course, and a join
+def test_an_east_west_hold_far_north_keeps_its_laps(hdg_in, dt_s):
+    # At 60 deg N the meridians converge, so each lap ends on the fix a
+    # little away from where the flat frame put it; at 1 s a small final
+    # join turn is dropped. Neither may change a later lap: measured from
+    # the first lap's fix, each lap was 0.3 s shorter than the last.
+    from ins_sim.core.earth_model import wgs84_radii
+    text = f"""\
+format: 2
+simulation_time: {{dt_s: {dt_s}}}
+start:
+  airborne: {{lat_deg: 60.0, lon_deg: 10.0, alt_ft: 10000, heading_deg: {hdg_in}, speed_kt: 220}}
+phases:
+  - type: waypoint
+    lat_deg: 60.0
+    lon_deg: 10.3
+    alt_ft: 10000
+    pattern: {{type: racetrack, inbound_course_deg: 90, leg_length_nm: 5, laps: 6}}
+  - type: speed_ramp
+    duration_s: 30
+    speed_end_kt: 220
+"""
+    truth = build_trajectory_from_config(read_mission_text(text)).truth
+    L, lam = np.radians(60.0), np.radians(10.3)
+    R_N, R_E = wgs84_radii(L)
+    miss = np.hypot((truth.L_b - L) * (R_N + truth.h_b),
+                    (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L))
+    passes = [k for k in range(1, len(miss) - 1)
+              if miss[k] <= miss[k - 1] and miss[k] < miss[k + 1] and miss[k] < 10.0]
+    assert len(passes) == 7                             # arriving, then once a lap
+    lap_steps = np.diff(passes[1:])                     # the laps after the first
+    assert lap_steps.max() - lap_steps.min() <= 1
+    # The next phase flies on along the inbound course.
+    assert np.degrees(truth.euler_nb[-1, 2]) % 360.0 == pytest.approx(90.0, abs=0.1)
+

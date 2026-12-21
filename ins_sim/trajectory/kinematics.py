@@ -705,7 +705,9 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
     def fly(pos, vel, hdg):
         nonlocal pos_now, hdg_now, geo
         segments.append((pos, vel))
-        pos_now, hdg_now = pos[-1], hdg
+        pos_now = pos[-1]
+        if len(pos) > 1:                # a segment of under half a step isn't flown
+            hdg_now = hdg
         geo = _advance_geodetic(geo, vel, dt)
 
     def turn(delta_deg):
@@ -716,8 +718,16 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
     def straight(hdg, dist_m):
         fly(*_straight(pos_now, hdg, dist_m, speed, dt), hdg)
 
+    def half_circle_to(hdg_deg):
+        # About 180° the way of the turns, ending on hdg_deg exactly, so a
+        # heading that is a little off doesn't carry on to the next leg.
+        turn(sign * 180.0 + (hdg_deg - hdg_now - sign * 180.0 + 180.0) % 360.0 - 180.0)
+
     # --8<-- [start:racetrack_lap]
     for lap in range(laps):
+        # Where the lap starts is the fix in the flat frame: the last lap
+        # ended on it on the ellipsoid, a little away from fix_NE.
+        lap_fix = pos_now[:2].copy()
         if lap == 0:
             abeam = fix_NE + 2.0 * R_turn * side
             for kind, value in _dubins(fix_NE, hdg_now, abeam, inbound_deg + 180.0, R_turn):
@@ -726,10 +736,10 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
                 else:
                     straight(hdg_now, value)
         else:
-            turn(sign * 180.0)
+            half_circle_to(inbound_deg + 180.0)
         # The outbound leg ends leg_m past abeam the fix.
-        straight(hdg_now, max(0.0, float(np.dot(pos_now[:2] - fix_NE, along)) + leg_m))
-        turn(sign * 180.0)
+        straight(hdg_now, max(0.0, float(np.dot(pos_now[:2] - lap_fix, along)) + leg_m))
+        half_circle_to(inbound_deg)
         bearing_deg, dist_h_m = _rhumb_line(np.degrees(geo[0]), np.degrees(geo[1]),
                                             fix[0], fix[1], geo[2])
         straight(bearing_deg, dist_h_m)

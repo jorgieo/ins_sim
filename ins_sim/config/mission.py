@@ -391,7 +391,7 @@ def mission_from_dict(cfg: dict) -> Mission:
 
     Returns:
         Mission: The mission. Numbers become floats, except an orbit's
-            `turns`, an int. Keys the model doesn't know are left out, as
+            `turns` and a racetrack's `laps`, ints. Keys the model doesn't know are left out, as
             the reader ignores them. So is a value the reader leaves
             unchecked because it won't use it: a `dt_s` that is not a number
             above 0, or a `speed_end_kt` that is not a number next to a
