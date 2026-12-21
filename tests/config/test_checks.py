@@ -616,7 +616,8 @@ def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# Patterns: orbit (#154), racetrack (#155), exit (#156), figure-eight (#158) and raster (#159)
+# Patterns: orbit (#154), racetrack (#155), exit (#156), figure-eight (#158), raster (#159)
+# and leg times (#160)
 # --------------------------------------------------------------------------
 
 _ORBIT = ("    pattern:\n      type:           orbit\n      turns:          5\n"
@@ -709,6 +710,27 @@ def _with_orbit(body):
      "exit: {alt_ft: 7000}}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (raster): the `exit` descent of 8000 ft over its lines, "
      "4.0 NM, is 18.2°"),
+    # Legs long enough to roll level between the turns (#160). The waypoint
+    # flies at 250 kt, so 10 s is 0.69 NM.
+    ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_length_nm: 0.5\n",
+     r"leg_length_nm", "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.50 NM takes 7.2 s "
+     "at 250 kt; it must take at least 10 s, 0.69 NM, so the aircraft rolls level between the "
+     "turns"),
+    ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_time_min: 0.1\n",
+     r"leg_time_min", "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.42 NM takes 6.0 s "
+     "at 250 kt"),
+    # Sped up by its exit, a leg time flown at the waypoint's speed is
+    # flown faster, in under 10 s.
+    ("    pattern:\n      type: racetrack\n      laps: 2\n      leg_time_min: 0.2\n"
+     "      exit: {speed_kt: 350}\n", r"leg_time_min",
+     "phase 4 (waypoint), `pattern` (racetrack): a leg of 0.83 NM takes 8.6 s at 350 kt; it "
+     "must take at least 10 s, 0.97 NM"),
+    # The error names the waypoint by its label.
+    ("    label: Survey box\n"
+     "    pattern: {type: raster, lines: 3, line_length_nm: 0.5, line_spacing_m: 900}\n",
+     r"pattern: \{", 'phase 4 (waypoint "Survey box"), `pattern` (raster): a line of 0.50 NM '
+     "takes 7.2 s at 250 kt; it must take at least 10 s, 0.69 NM, so the aircraft rolls level "
+     "between the turns"),
     # Exit (#156)
     ("    pattern: {type: orbit, turns: 5, exit: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit): `exit` must be a mapping of keys"),

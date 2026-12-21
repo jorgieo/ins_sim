@@ -216,6 +216,9 @@ straight to the point abeam the fix, on the outbound heading.
 
 Give `leg_time_min` or `leg_length_nm`, not both. The inbound leg is as
 long as the outbound one, and a leg time is flown at the leg's speed.
+A leg must take at least 10 s at the faster of the pattern's speeds,
+the leg's and its `exit` speed, so the aircraft rolls level between the
+turns: 0.69 NM at 250 kt.
 
 ```yaml
   - type: waypoint
@@ -276,7 +279,8 @@ joins, as for a figure-eight.
 | `bank_angle_deg` | no, default `defaults.bank_angle_deg` | ° | Bank angle of the turns, above 0 and below 90 |
 
 The pattern ends at the end of its last line, on the track's heading
-or its reverse.
+or its reverse. A line must take at least 10 s at the faster of the
+pattern's speeds, as a racetrack's leg must.
 
 ```yaml
     pattern:
@@ -341,8 +345,8 @@ orbit `turns`, racetrack `laps`, figure-eight `loops` or raster `lines`
 above 0, a raster `line_length_nm` and `line_spacing_m` above 0, a
 `direction`, racetrack `turns` or `first_turn` of `right` or `left`, at
 most one of `leg_time_min` and
-`leg_length_nm`, and a pattern `exit` no steeper than the `defaults`
-limits. A mistake
+`leg_length_nm`, racetrack legs and raster lines of at least 10 s, and
+a pattern `exit` no steeper than the `defaults` limits. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)

@@ -112,6 +112,11 @@ version may change the API.
   side. The turns are U-turns, or bulb turns when the lines are closer
   than two turn radii. The truth's lines are parallel and land on their
   spacing within 1 m. The mission model gains `Raster`. ([#159])
+- **Pattern legs long enough to fly.** A racetrack's legs and a raster's
+  lines must take at least 10 s at the faster of the pattern's speeds,
+  so the aircraft rolls level between the turns; the error names the
+  pattern, its waypoint and the line, and gives the shortest length.
+  ([#160])
 
 ### Fixed
 
@@ -318,6 +323,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#156]: https://github.com/jorgieo/ins_sim/issues/156
 [#158]: https://github.com/jorgieo/ins_sim/issues/158
 [#159]: https://github.com/jorgieo/ins_sim/issues/159
+[#160]: https://github.com/jorgieo/ins_sim/issues/160
 
 ## [0.4.0] - 2026-11-23
 

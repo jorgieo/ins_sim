@@ -418,7 +418,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         _convert_format_1(data)
     data["defaults"] = {**DEFAULTS, **(data.get("defaults") or {})}
     if fmt == 2:
-        _check_exit_angles(check, data)
+        _check_pattern_flight(check, data)
     return data
 
 
@@ -639,11 +639,21 @@ def _isa_speed_kt(mach: float, alt_m: float) -> float:
     return mach * 340.294 * math.sqrt((288.15 - 0.0065 * alt_m) / 288.15) / 0.514444
 
 
-def _check_exit_angles(check: _Checker, data: dict) -> None:
-    """Checks each pattern's exit climb or descent against the `defaults` limits.
+#: The shortest time a racetrack leg or a raster line may take [s]. The
+#: truth's velocity is smoothed over about 2 s either side of a change
+#: (`build_trajectory`), so a leg needs a few of those to roll level
+#: between its turns; shorter, the turns run into each other.
+MIN_LEG_S = 10.0
+
+
+def _check_pattern_flight(check: _Checker, data: dict) -> None:
+    """Checks each pattern's legs and its exit climb or descent, at the speeds it is flown.
 
     The speed and altitude are followed through the phases, as the
-    builder flies them. A pattern's length is its nominal one, at the
+    builder flies them. A racetrack's legs and a raster's lines must
+    take at least `MIN_LEG_S` at the faster of the pattern's two speeds.
+    A climb or descent must be no steeper than the `defaults` limits,
+    over the pattern's length is its nominal one, at the
     radius of the faster of its two speeds: an orbit's circles, a
     racetrack's laps of two half circles and two legs, a figure-eight's
     loops of two circles, or a raster's lines, without the turns between
@@ -667,10 +677,14 @@ def _check_exit_angles(check: _Checker, data: dict) -> None:
         speed_kt = float(phase.get("speed_kt", speed_kt))
         alt_ft = float(phase["alt_ft"])
         pattern = phase.get("pattern")
-        if pattern is None or pattern.get("exit") is None:
+        if pattern is None:
             continue
-        exit_ = pattern["exit"]
+        exit_ = pattern.get("exit") or {}
         exit_speed_kt = float(exit_.get("speed_kt", speed_kt))
+        label = " ".join(phase.get("label", "").split())
+        where = f'phase {i} (waypoint "{label}")' if label else f"phase {i} (waypoint)"
+        where = f"{where}, `pattern` ({pattern['type']})"
+        _check_leg_time(check, pattern, where, speed_kt, max(speed_kt, exit_speed_kt))
         climb_ft = float(exit_.get("alt_ft", alt_ft)) - alt_ft
         if climb_ft:
             v = max(speed_kt, exit_speed_kt) * 0.514444
@@ -695,16 +709,42 @@ def _check_exit_angles(check: _Checker, data: dict) -> None:
             angle = math.degrees(math.atan2(abs(climb_ft) * 0.3048, length_m))
             limit_key = "max_climb_angle_deg" if climb_ft > 0 else "max_descent_angle_deg"
             if angle > defaults[limit_key]:
-                label = " ".join(phase.get("label", "").split())
-                where = f'phase {i} (waypoint "{label}")' if label else f"phase {i} (waypoint)"
                 way = "climb" if climb_ft > 0 else "descent"
                 check.fail(exit_.key_lines["alt_ft"],
-                           f"{where}, `pattern` ({pattern['type']}): the `exit` {way} of "
+                           f"{where}: the `exit` {way} of "
                            f"{abs(climb_ft):g} ft over {over}, {length_m / 1852.0:.1f} NM, is "
                            f"{angle:.1f}°, steeper than `defaults.{limit_key}` "
                            f"({defaults[limit_key]:g}°)")
         speed_kt = exit_speed_kt
         alt_ft += climb_ft
+
+
+def _check_leg_time(check: _Checker, pattern: _Map, where: str, speed_kt: float,
+                    fast_kt: float) -> None:
+    """Checks that a racetrack's legs or a raster's lines take at least `MIN_LEG_S`.
+
+    A leg time is flown at the waypoint's speed, so its length is that
+    time at speed_kt; the leg is flown in the shortest time at fast_kt,
+    the faster of the pattern's two speeds [kt].
+    """
+    if pattern["type"] == "raster":
+        key, what = "line_length_nm", "a line"
+        leg_m = float(pattern[key]) * 1852.0
+    elif pattern["type"] == "racetrack":
+        key = "leg_length_nm" if "leg_length_nm" in pattern else "leg_time_min"
+        what = "a leg"
+        leg_m = (float(pattern[key]) * 1852.0 if key == "leg_length_nm"
+                 else float(pattern.get(key, 1.0)) * 60.0 * speed_kt * 0.514444)
+    else:
+        return
+    fast_mps = fast_kt * 0.514444
+    if fast_mps <= 0.0 or leg_m / fast_mps >= MIN_LEG_S:
+        return
+    line = pattern.key_lines.get(key, pattern.line)
+    check.fail(line, f"{where}: {what} of {leg_m / 1852.0:.2f} NM takes "
+                     f"{leg_m / fast_mps:.1f} s at {fast_kt:g} kt; it must take at least "
+                     f"{MIN_LEG_S:g} s, {MIN_LEG_S * fast_mps / 1852.0:.2f} NM, so the aircraft "
+                     f"rolls level between the turns")
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:
