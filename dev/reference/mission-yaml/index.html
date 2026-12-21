@@ -2646,8 +2646,9 @@ end of the turn to the fix: see
 </tr>
 </tbody>
 </table>
-<p>The <code>pattern</code> block names its <code>type</code>, <code>orbit</code> or <code>racetrack</code>. Both start
-at the leg's altitude and speed, and both take two optional keys:</p>
+<p>The <code>pattern</code> block names its <code>type</code>: <code>orbit</code>, <code>racetrack</code> or
+<code>figure_eight</code>. Each starts at the leg's altitude and speed, and each
+takes two optional keys:</p>
 <ul>
 <li><code>bank_angle_deg</code>, above 0 and below 90, which with the speed sets their
   turn radius; without it, <code>defaults.bank_angle_deg</code>;</li>
@@ -2774,6 +2775,61 @@ long as the outbound one, and a leg time is flown at the leg's speed.</p>
 <span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">left</span>
 <span class="w">      </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 </code></pre></div>
+<p>A <strong><code>figure_eight</code></strong> flies loops through the fix. Two circles touch at
+the fix, one on each side of the axis, and each loop goes through the
+fix on the axis heading, around a full circle the <code>first_turn</code> way, back
+through the fix, and around the other circle the other way. When the
+aircraft reaches the fix on another course, it first joins: the
+shortest path of turns and a straight to two turn radii short of the
+fix on the axis, then straight to the fix.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>yes</td>
+<td>–</td>
+<td><code>figure_eight</code></td>
+</tr>
+<tr>
+<td><code>loops</code></td>
+<td>yes</td>
+<td>–</td>
+<td>Number of loops of two circles, a whole number above 0</td>
+</tr>
+<tr>
+<td><code>axis_deg</code></td>
+<td>no, default the course flown to the fix</td>
+<td>°</td>
+<td>Heading through the fix, true</td>
+</tr>
+<tr>
+<td><code>first_turn</code></td>
+<td>no, default <code>right</code></td>
+<td>–</td>
+<td>Direction of the first circle, <code>right</code> or <code>left</code></td>
+</tr>
+<tr>
+<td><code>bank_angle_deg</code></td>
+<td>no, default <code>defaults.bank_angle_deg</code></td>
+<td>°</td>
+<td>Bank angle of the circles, above 0 and below 90</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">figure_eight</span>
+<span class="w">      </span><span class="nt">axis_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0</span>
+<span class="w">      </span><span class="nt">loops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">      </span><span class="nt">first_turn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">left</span>
+</code></pre></div>
 <h4 id="pattern-exit">exit<a class="headerlink" href="#pattern-exit" title="Permanent link">&para;</a></h4>
 <p>A pattern's <code>exit</code> gives the altitude and speed it ends on, back at the
 fix. Without it, the pattern keeps the leg's altitude and speed.</p>
@@ -2803,7 +2859,7 @@ fix. Without it, the pattern keeps the leg's altitude and speed.</p>
 <td><code>change</code></td>
 <td>no, default <code>spread</code></td>
 <td>–</td>
-<td><code>spread</code>: change steadily over the whole pattern. <code>last_leg</code>: hold the leg's altitude and speed until the last leg, an orbit's last circle or a racetrack's last inbound leg, and change over that.</td>
+<td><code>spread</code>: change steadily over the whole pattern. <code>last_leg</code>: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle or a racetrack's last inbound leg, and change over that.</td>
 </tr>
 </tbody>
 </table>
@@ -2813,8 +2869,9 @@ at the bank angle, so the bank never exceeds it.</p>
 <p>The climb or descent must be no steeper than
 <code>defaults.max_climb_angle_deg</code> or <code>max_descent_angle_deg</code>. The angle is
 taken over the pattern's nominal length, at the radius of its faster
-speed: an orbit's circles, or a racetrack's laps of two half circles and
-two legs, without a join; with <code>last_leg</code>, one circle or one leg. A
+speed: an orbit's circles, a racetrack's laps of two half circles and
+two legs, or a figure-eight's loops of two circles, without a join; with
+<code>last_leg</code>, one circle or one leg. A
 racetrack's leg time is converted at the speed the waypoint is flown at.</p>
 <div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">racetrack</span>
@@ -2860,8 +2917,9 @@ Give the final speed either in knots or as a Mach number.</p>
 <p>The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, <code>pitch_deg</code> not 0 in a <code>climb</code>, a whole number of
-orbit <code>turns</code> or racetrack <code>laps</code> above 0, a <code>direction</code> or racetrack
-<code>turns</code> of <code>right</code> or <code>left</code>, at most one of <code>leg_time_min</code> and
+orbit <code>turns</code>, racetrack <code>laps</code> or figure-eight <code>loops</code> above 0, a
+<code>direction</code>, racetrack <code>turns</code> or <code>first_turn</code> of <code>right</code> or <code>left</code>, at
+most one of <code>leg_time_min</code> and
 <code>leg_length_nm</code>, and a pattern <code>exit</code> no steeper than the <code>defaults</code>
 limits. A mistake
 stops the run with a message that names the file, the line and the

@@ -2239,8 +2239,8 @@ pick in the GUI is the one this page builds.</p>
     P --&gt; I
     V --&gt; I</code></pre>
 <p>A mission is a list of phases flown one after another: a ground roll, the
-takeoff, a climb, legs to waypoints with optional orbits or racetracks,
-and speed changes. Each phase produces a stretch of position and velocity in metres
+takeoff, a climb, legs to waypoints with optional patterns (orbits,
+racetracks and figure-eights), and speed changes. Each phase produces a stretch of position and velocity in metres
 from the start point, in that point's North, East and Down axes:</p>
 <table>
 <thead>
@@ -2264,7 +2264,7 @@ from the start point, in that point's North, East and Down axes:</p>
 </tr>
 <tr>
 <td><code>waypoint</code></td>
-<td>A coordinated turn at <code>defaults.bank_angle_deg</code> onto the <a href="#waypoint-legs">rhumb line to the waypoint</a>, then a straight or climbing leg along it; optionally a <a href="#patterns">pattern</a> at the fix, an orbit of whole circles or laps of a racetrack, at its own bank angle or <code>defaults.bank_angle_deg</code></td>
+<td>A coordinated turn at <code>defaults.bank_angle_deg</code> onto the <a href="#waypoint-legs">rhumb line to the waypoint</a>, then a straight or climbing leg along it; optionally a <a href="#patterns">pattern</a> at the fix, an orbit of whole circles, laps of a racetrack or loops of a figure-eight, at its own bank angle or <code>defaults.bank_angle_deg</code></td>
 </tr>
 <tr>
 <td><code>speed_ramp</code></td>
@@ -2707,22 +2707,17 @@ P_\text{abeam} = P_\text{fix} + 2Rs
 <div class="highlight"><pre><span></span><code><span class="k">for</span> <span class="n">lap</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">laps</span><span class="p">):</span>
     <span class="c1"># Where the lap starts is the fix in the flat frame: the last lap</span>
     <span class="c1"># ended on it on the ellipsoid, a little away from fix_NE.</span>
-    <span class="n">lap_fix</span> <span class="o">=</span> <span class="n">pos_now</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">lap_fix</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">pos</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">lap</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">abeam</span> <span class="o">=</span> <span class="n">fix_NE</span> <span class="o">+</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">R_turn</span> <span class="o">*</span> <span class="n">side</span>
-        <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_dubins</span><span class="p">(</span><span class="n">fix_NE</span><span class="p">,</span> <span class="n">hdg_now</span><span class="p">,</span> <span class="n">abeam</span><span class="p">,</span> <span class="n">inbound_deg</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">,</span> <span class="n">R_turn</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"turn"</span><span class="p">:</span>
-                <span class="n">turn</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">straight</span><span class="p">(</span><span class="n">hdg_now</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">dubins</span><span class="p">(</span><span class="n">fix_NE</span> <span class="o">+</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">R_turn</span> <span class="o">*</span> <span class="n">side</span><span class="p">,</span> <span class="n">inbound_deg</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">half_circle_to</span><span class="p">(</span><span class="n">inbound_deg</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">)</span>
     <span class="c1"># The outbound leg ends leg_m past abeam the fix.</span>
-    <span class="n">straight</span><span class="p">(</span><span class="n">hdg_now</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">pos_now</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">lap_fix</span><span class="p">,</span> <span class="n">along</span><span class="p">))</span> <span class="o">+</span> <span class="n">leg_m</span><span class="p">))</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">straight</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">hdg</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">pos</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">lap_fix</span><span class="p">,</span> <span class="n">along</span><span class="p">))</span> <span class="o">+</span> <span class="n">leg_m</span><span class="p">))</span>
     <span class="n">half_circle_to</span><span class="p">(</span><span class="n">inbound_deg</span><span class="p">)</span>
-    <span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
-                                        <span class="n">fix</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">fix</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
-    <span class="n">straight</span><span class="p">(</span><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span><span class="p">,</span> <span class="n">last</span><span class="o">=</span><span class="n">lap</span> <span class="o">==</span> <span class="n">laps</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                                        <span class="n">fix</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">fix</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">f</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">straight</span><span class="p">(</span><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span><span class="p">,</span> <span class="n">last</span><span class="o">=</span><span class="n">lap</span> <span class="o">==</span> <span class="n">laps</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
 </div>
 </div>
@@ -2730,6 +2725,42 @@ P_\text{abeam} = P_\text{fix} + 2Rs
 <p>The velocity smoothing cuts inside each turn at the fix by a few metres,
 as it does after a waypoint leg: on the racetracks of the tests, at 25°
 and 30° of bank, the truth passes within 6 m of the fix on every lap.</p>
+<p>A <strong>figure-eight</strong> is two circles of radius <span class="arithmatex">\(R\)</span> that touch at the fix,
+one on each side of the axis <span class="arithmatex">\(\chi\)</span>, their common tangent there. Each
+loop goes through the fix on the heading <span class="arithmatex">\(\chi\)</span>, around a full circle
+to the side <span class="arithmatex">\(s\)</span>, back through the fix on <span class="arithmatex">\(\chi\)</span>, and around the
+other circle the other way. A full circle closes on itself as the truth
+steps it: the velocity turns through the whole circle in equal steps,
+so its sum over the circle is zero.</p>
+<p>When the aircraft reaches the fix on another course, a join comes
+first. A Dubins path back to the fix itself would not do: stepped
+forward one sample at a time, a turning path ends up to a step's travel
+(about 100 m at <span class="arithmatex">\(\tau_i\)</span> = 1 s) from where it was drawn, and a Dubins
+path to its own starting point changes shape abruptly as its end moves.
+The join instead flies the Dubins path to a point <span class="arithmatex">\(2R\)</span> short of the
+fix on the axis, then the rhumb line from where the truth is to the
+fix, as a waypoint leg does, so the loops start on the fix.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:1"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="k">if</span> <span class="nb">abs</span><span class="p">((</span><span class="n">axis_deg</span> <span class="o">-</span> <span class="n">hdg_deg</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">)</span> <span class="o">%</span> <span class="mf">360.0</span> <span class="o">-</span> <span class="mf">180.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">:</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">dubins</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">pos</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">R_turn</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">axis</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">axis</span><span class="p">)]),</span> <span class="n">axis_deg</span><span class="p">)</span>
+    <span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                                        <span class="n">fix</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">fix</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">f</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">straight</span><span class="p">(</span><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">loop</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loops</span><span class="p">):</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">sign</span> <span class="o">*</span> <span class="mf">360.0</span><span class="p">)</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="o">-</span><span class="n">sign</span> <span class="o">*</span> <span class="mf">360.0</span><span class="p">,</span> <span class="n">last</span><span class="o">=</span><span class="n">loop</span> <span class="o">==</span> <span class="n">loops</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>At the fix the turn reverses, from one circle to the other. Just before
+the crossing the path curves around one circle and just after around
+the other, mirror images about the axis, so the velocity smoothing
+rounds the roll reversal without moving the crossing sideways. On the figure-eights of the tests, at 25°
+of bank, the truth crosses the fix within 5 m on every loop at 0.1 s, and
+within 7 m at 1 s.</p>
 <p><strong>Changing altitude and speed.</strong> A pattern with an <code>exit</code> is flown with
 segments that change both: the speed steadily in time, from <span class="arithmatex">\(v_a\)</span> to
 <span class="arithmatex">\(v_b\)</span>, and the altitude in step with the distance flown, so the
@@ -2739,7 +2770,7 @@ sample's velocity forward (step 3), so the length it flies is a sum, not
 an integral. A small bump in speed, zero at both ends, makes the sum the
 length exactly, so each segment ends on its length, its altitude and both
 its speeds.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="11:1"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:1"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2750,11 +2781,12 @@ v_{h,k} = \Bigl(v_a + (v_b - v_a)\frac{k}{n}\Bigr)\cos\gamma + c\,k\,(n - k),
 </div>
 </div>
 </div>
-<p>A racetrack is laid out once at its entry speed to measure it; spread
-over it, the change then follows the distance flown, and the last
-inbound leg ends on the exit values. On its last leg, the change is
-flown on that leg alone. Its inbound legs are aimed at the fix as
-before, so every lap still ends on it. An orbit is not aimed: one that
+<p>A racetrack or a figure-eight is laid out once at its entry speed to
+measure it; spread over it, the change then follows the distance flown,
+and the last leg ends on the exit values. On its last leg, the change is
+flown on that leg alone. A racetrack's inbound legs are aimed at the
+fix as before, so every lap still ends on it; a figure-eight's circles
+that change speed end up to about 10 m from the fix at 1 s. An orbit is not aimed: one that
 changes speed ends within about 15 m of its fix at <span class="arithmatex">\(\tau_i\)</span> = 1 s,
 and the next leg is aimed from wherever it ends.</p>
 <h3 id="integrating-imu">Integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr><a class="headerlink" href="#integrating-imu" title="Permanent link">&para;</a></h3>
@@ -2772,7 +2804,7 @@ sample, and the outputs are the averages of <span class="arithmatex">\(\wvec{ib}
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> reports.</p>
 <p><strong>1. Position</strong>, by the trapezoidal rule, since the velocity changes
 linearly between fine samples:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Equation</label><label for="__tabbed_12_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Equation</label><label for="__tabbed_13_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2807,7 +2839,7 @@ the way through it. Averaging that over the step gives the matrix
 <span class="arithmatex">\(\boldsymbol{\Gamma}(-\boldsymbol{\phi}_j)\Cmat{n}{b}(j)\)</span>, with
 <span class="arithmatex">\(\boldsymbol{\Gamma}(\mathbf{x}) = \Ithree + \frac{1 - \cos x}{x^2}\skew{\mathbf{x}} +
 \frac{x - \sin x}{x^3}\skew{\mathbf{x}}^2\)</span> and <span class="arithmatex">\(x = |\mathbf{x}|\)</span>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Equation</label><label for="__tabbed_13_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="14:2"><input checked="checked" id="__tabbed_14_1" name="__tabbed_14" type="radio" /><input id="__tabbed_14_2" name="__tabbed_14" type="radio" /><div class="tabbed-labels"><label for="__tabbed_14_1">Equation</label><label for="__tabbed_14_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2934,8 +2966,8 @@ that residual.</p>
 </tr>
 <tr>
 <td>Patterns</td>
-<td>Orbit, racetrack, Dubins join</td>
-<td><code>_orbit</code>, <code>_racetrack</code> and <code>_dubins</code> in <code>ins_sim/trajectory/kinematics.py</code></td>
+<td>Orbit, racetrack, figure-eight, Dubins join</td>
+<td><code>_orbit</code>, <code>_racetrack</code>, <code>_figure_eight</code>, <code>_Flight</code> and <code>_dubins</code> in <code>ins_sim/trajectory/kinematics.py</code></td>
 </tr>
 <tr>
 <td>Smooth test paths</td>
@@ -2952,7 +2984,7 @@ that residual.</p>
 <p>This example builds the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 1 s, prints the
 ideal accelerometer output in level flight and in the most steeply banked
 turn, and runs the zero-noise round trip:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="14:2"><input checked="checked" id="__tabbed_14_1" name="__tabbed_14" type="radio" /><input id="__tabbed_14_2" name="__tabbed_14" type="radio" /><div class="tabbed-labels"><label for="__tabbed_14_1">Script</label><label for="__tabbed_14_2">Output</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Script</label><label for="__tabbed_15_2">Output</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="sd">"""What a perfect IMU measures along the packaged mission, and the zero-noise round trip."""</span>
