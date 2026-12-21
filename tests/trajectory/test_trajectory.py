@@ -778,3 +778,36 @@ def test_a_last_leg_change_holds_until_the_last_leg():
     _, vel_s, *_ = _pattern_of(spread, 0.1)
     assert np.abs(vel_s[:, 2]).max() < 0.2 * np.abs(vel[:, 2]).max()
 
+
+def test_a_pattern_without_an_exit_altitude_holds_the_one_it_starts_at():
+    # A level leg may end up to 1 m from the waypoint's altitude; that is
+    # no change to fly. Here the pattern starts 0.4 m below it.
+    cfg = _exit_mission("{type: orbit, turns: 2}", 0.1)
+    pattern = cfg["phases"][0]["pattern"]
+    R = (220 * 0.514444) ** 2 / (9.80665 * np.tan(np.radians(25.0)))
+    pos, vel, *_ = _fly_pattern(pattern, np.array([0.0, 0.0, 0.4]), (0.3, -1.2, 3047.6), 76.0,
+                                220 * 0.514444, 0.4, 3048.0, (18.55, -66.7), 25.0, 3048.0, 0.1)
+    pos_o, vel_o = _orbit(np.array([0.0, 0.0, 0.4]), 76.0, 220 * 0.514444, 0.4, 2, R, dt=0.1)
+    np.testing.assert_array_equal(pos, pos_o)
+    np.testing.assert_array_equal(vel, vel_o)
+    # A speed-only exit stays level, too.
+    pattern["exit"] = {"speed_kt": 180}
+    pos, vel, _, speed_exit, alt_exit_m = _fly_pattern(
+        pattern, np.array([0.0, 0.0, 0.4]), (0.3, -1.2, 3047.6), 76.0, 220 * 0.514444, 0.4,
+        3048.0, (18.55, -66.7), 25.0, 3048.0, 0.1)
+    np.testing.assert_array_equal(pos[:, 2], 0.4)
+    np.testing.assert_array_equal(vel[:, 2], 0.0)
+    assert np.linalg.norm(vel[-1]) == pytest.approx(180 * 0.514444)
+
+
+@pytest.mark.parametrize("dist_m", [5.0, 10.0, 25.0])       # 1, 2 and 4 steps
+def test_a_short_hard_slowdown_keeps_flying_forward(dist_m):
+    # From 100 to 25 m/s in a step or two: over two steps the bump that
+    # fixes the length would stop the aircraft, so the steps flown are
+    # scaled instead, as is a single step. Over four, the bump is used.
+    pos, vel, _ = _changing(np.zeros(3), 0.0, 100.0, 25.0, 0.0, 1000.0, 0.1, dist_m=dist_m)
+    assert (vel[:-1, 0] > 0.0).all()
+    assert pos[-1, 0] == pytest.approx(dist_m)
+    assert (vel[:-1, 0] * 0.1).sum() == pytest.approx(dist_m)          # as the truth steps
+    assert np.linalg.norm(vel[-1]) == pytest.approx(25.0)
+

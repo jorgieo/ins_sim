@@ -643,10 +643,11 @@ def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
     ramp = v_a + (v_b - v_a) * n / steps
     bump = n * (steps - n)
     short = length / dt - ramp[:-1].sum()
-    if bump[:-1].sum() > 0:
-        v_h = ramp + short / bump[:-1].sum() * bump
-    else:                               # a single step: scale it
-        v_h = ramp * length / (ramp[0] * dt)
+    v_h = ramp + short / bump[:-1].sum() * bump if bump[:-1].sum() > 0 else ramp
+    if steps == 1 or (v_h[:-1] <= 0.0).any():
+        # One step, or a bump that would stop or reverse the aircraft: scale
+        # the steps flown instead, still ending on speed_end.
+        v_h = np.append(ramp[:-1] * (length / (dt * ramp[:-1].sum())), v_b)
     s = np.concatenate([[0.0], np.cumsum(v_h[:-1] * dt)])
     t_ = n * dt
     if delta_deg is not None:
@@ -767,10 +768,10 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
             [m/s], NED Down at its end [m]), which `_changing` flies.
 
     Returns:
-        tuple: (pos, vel, exit_hdg, length, last_length): the joined NED
-            position and velocity arrays (each shape (N, 3)), the heading
-            at the fix after the last lap [deg], the horizontal length of
-            the turns and straights [m], and that of the last inbound leg [m].
+        tuple: (pos, vel, exit_hdg, length): the joined NED position and
+            velocity arrays (each shape (N, 3)), the heading at the fix
+            after the last lap [deg], and the horizontal length of the
+            turns and straights [m].
     """
     sign = 1.0 if turns == "right" else -1.0
     course = np.radians(inbound_deg)
@@ -840,7 +841,7 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         straight(bearing_deg, dist_h_m, last=lap == laps - 1)
     # --8<-- [end:racetrack_lap]
     pos, vel = _join(segments)
-    return pos, vel, hdg_now, flown, dist_h_m
+    return pos, vel, hdg_now, flown
 
 
 def _pattern_radius(pattern, speed, speed_exit, bank_deg_default):
@@ -893,7 +894,9 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
     exit_ = pattern.get("exit") or {}
     speed_exit = float(exit_["speed_kt"]) * _KT if "speed_kt" in exit_ else speed
     alt_exit_m = float(exit_["alt_ft"]) * _FT if "alt_ft" in exit_ else alt_m
-    alt_ned_exit = -(alt_exit_m - alt0_msl)
+    # Without an exit altitude, hold the one the leg ended at: it may be up
+    # to 1 m from the waypoint's, which isn't a change to fly.
+    alt_ned_exit = -(alt_exit_m - alt0_msl) if "alt_ft" in exit_ else alt_ned
     changes = speed_exit != speed or alt_ned_exit != alt_ned
     last_leg = exit_.get("change", "spread") == "last_leg"
     R_turn = _pattern_radius(pattern, speed, speed_exit, bank_deg_default)
@@ -927,10 +930,13 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
     args = (entry, geo, hdg_deg, speed, R_turn, fix,
             float(pattern.get("inbound_course_deg", hdg_deg)), leg_m, int(pattern["laps"]),
             pattern.get("turns", "right"), dt)
-    pos, vel, exit_hdg, length, _ = _racetrack(*args)
+    if changes and last_leg:            # the change needs no length: fly it once
+        return (*_racetrack(*args, law=_exit_law(speed, speed_exit, alt_ned, alt_ned_exit))[:3],
+                speed_exit, alt_exit_m)
+    pos, vel, exit_hdg, length = _racetrack(*args)
     if changes:
-        law = _exit_law(speed, speed_exit, alt_ned, alt_ned_exit, None if last_leg else length)
-        pos, vel, exit_hdg, _, _ = _racetrack(*args, law=law)
+        law = _exit_law(speed, speed_exit, alt_ned, alt_ned_exit, length)
+        pos, vel, exit_hdg, _ = _racetrack(*args, law=law)
     return pos, vel, exit_hdg, speed_exit, alt_exit_m
 
 
