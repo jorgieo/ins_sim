@@ -969,3 +969,40 @@ def test_a_raster_last_leg_change_holds_until_the_last_line():
     np.testing.assert_allclose(heading, np.pi * np.sign(heading[0]), atol=1e-9)   # due south
     gamma = np.arctan2(vel[climbing, 2], np.hypot(vel[climbing, 0], vel[climbing, 1]))
     np.testing.assert_allclose(gamma, gamma[0], atol=1e-9)
+
+
+@pytest.mark.parametrize("spacing", ["just_under", "loop"])
+def test_a_raster_bulb_too_small_or_too_big_still_flies_its_lines(spacing):
+    # Just under the U-turn's spacing, at 1 s, a bulb's turn away would be
+    # under half a step and not flown, so the straight across would lean
+    # by alpha; it is a U-turn instead. With a coarse step and a slow,
+    # tight turn, the margin asks for more than a full loop, which is
+    # clipped to alpha 180° rather than failing as NaN.
+    speed, dt, line_m = 100.0, 1.0, 5000.0
+    if spacing == "just_under":
+        R = speed ** 2 / (9.80665 * np.tan(np.radians(25.0)))
+        spacing_m = 2.0 * R + 2.0 * speed * dt - 0.5
+    else:
+        speed, dt = 30.0, 6.0
+        R = speed ** 2 / (9.80665 * np.tan(np.radians(60.0)))
+        spacing_m = 10.0
+    pos, vel, hdg, _ = _raster(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0), 0.0,
+                               line_m, spacing_m, 3, "right", dt)
+    assert np.isfinite(pos).all()
+    assert np.cos(np.radians(hdg)) == pytest.approx(1.0)        # the third line, due north
+    # Every straight, a line or a straight across, is square to the track.
+    heading = np.degrees(np.arctan2(vel[:, 1], vel[:, 0]))
+    held = np.flatnonzero(np.abs(np.diff(heading)) < 1e-9)
+    np.testing.assert_allclose((heading[held] + 45.0) % 90.0, 45.0, atol=1e-9)
+    if spacing == "loop":
+        return          # a half circle shorter than a step can't hold a spacing
+    # The lines land on their spacing, where the truth is: each step's
+    # velocity summed, as it steps them.
+    east = np.concatenate([[0.0], np.cumsum(vel[:-1, 1]) * dt])
+    on_line = np.abs(np.sin(np.radians(heading))) < 1e-9
+    k = np.flatnonzero(on_line)
+    runs = [r for r in np.split(k, np.flatnonzero(np.diff(k) > 1) + 1)
+            if len(r) * dt > 0.5 * line_m / speed]
+    assert len(runs) == 3
+    for n, run in enumerate(runs):
+        assert east[run].mean() == pytest.approx(n * spacing_m, abs=1.0)

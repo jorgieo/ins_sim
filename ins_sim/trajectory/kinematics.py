@@ -946,7 +946,7 @@ def _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix, axis_deg, loops,
 
 
 def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_m, lines,
-            first_turn="right", dt=0.1, law=None):
+            first_turn="right", dt=0.1, law=None, speed_max=None):
     """Flies a raster survey: parallel lines, spacing_m apart, the first from a fix.
 
     The first line starts at the fix on the track; each line after it is
@@ -959,7 +959,10 @@ def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_
     2R (2 cos(alpha) - 1) + d apart. When the spacing is at least two turn
     radii (and a margin of two steps' flight), alpha is 0: a U-turn of two
     quarter circles and a straight. When it is tighter, it is a bulb
-    turn, with alpha set for a straight across of that margin.
+    turn, with alpha set for a straight across of that margin. An alpha
+    too small to fly, under half a step, is 0 too: a turn that short is
+    not flown, and the turns after it would leave the line off its
+    heading; the U-turn's straight across is then nearly the margin.
 
     The turns end on whole steps, which changes their radii a little, so
     the straight across is measured from where the truth is: across the
@@ -985,6 +988,9 @@ def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_
             second line, 'right' or 'left'. Defaults to 'right'.
         dt: Sample interval [s]. Defaults to 0.1.
         law: As for `_Flight`. Defaults to None.
+        speed_max: The fastest the pattern is flown [m/s], with a law
+            that speeds up; it sets the margin and the shortest turn.
+            Defaults to None, for speed.
 
     Returns:
         tuple: (pos, vel, exit_hdg, length): the joined NED position and
@@ -994,11 +1000,16 @@ def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_
     """
     sign = 1.0 if first_turn == "right" else -1.0
     f = _Flight(entry, geo, hdg_deg, speed, R_turn, dt, law)
-    margin_m = 2.0 * speed * dt
-    if spacing_m >= 2.0 * R_turn + margin_m:
-        alpha_deg = 0.0
-    else:
-        alpha_deg = np.degrees(np.arccos((spacing_m - margin_m + 2.0 * R_turn) / (4.0 * R_turn)))
+    step_m = max(speed, speed_max or speed) * dt
+    margin_m = 2.0 * step_m
+    alpha_deg = 0.0
+    if spacing_m < 2.0 * R_turn + margin_m:
+        # Clipped: with a coarse step and a tight turn the margin can make
+        # it a full loop, alpha 180°, and the straight across is longer.
+        cos_alpha = np.clip((spacing_m - margin_m + 2.0 * R_turn) / (4.0 * R_turn), -1.0, 1.0)
+        alpha_rad = float(np.arccos(cos_alpha))
+        if alpha_rad * R_turn >= 0.5 * step_m:
+            alpha_deg = float(np.degrees(alpha_rad))
 
     def from_fix(flight):
         # How far the truth is from the fix along the track, and across it
@@ -1135,7 +1146,8 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
             return _raster(entry, geo, hdg_deg, speed, R_turn, fix,
                            float(pattern.get("track_deg", hdg_deg)),
                            float(pattern["line_length_nm"]) * _NM, float(pattern["line_spacing_m"]),
-                           int(pattern["lines"]), pattern.get("first_turn", "right"), dt, law)
+                           int(pattern["lines"]), pattern.get("first_turn", "right"), dt, law,
+                           speed_max=max(speed, speed_exit))
     else:                               # figure_eight
         def fly(law):
             return _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix,
