@@ -1,0 +1,38 @@
+# Two raster surveys off the north coast of Puerto Rico (#159): the first
+# on the course flown in, its lines far enough apart for U-turns; the
+# second joined from another course, with every key given, its lines
+# closer than two turn radii, so it flies bulb turns, descending on its
+# last line.
+format: 2
+name: BQN raster surveys
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.0, alt_ft: 10000, heading_deg: 90, speed_kt: 220}
+defaults: {bank_angle_deg: 25}
+simulation_time: {dt_s: 0.1}
+phases:
+  - type: waypoint
+    label: Wide survey
+    lat_deg: 18.55
+    lon_deg: -66.7
+    alt_ft: 10000
+    pattern: {type: raster, line_length_nm: 4, line_spacing_m: 6000, lines: 3}
+  - type: waypoint
+    label: Tight survey
+    lat_deg: 18.8
+    lon_deg: -66.9
+    alt_ft: 10000
+    pattern:
+      type: raster
+      track_deg: 270
+      line_length_nm: 3
+      line_spacing_m: 1500
+      lines: 4
+      first_turn: left
+      bank_angle_deg: 30
+      exit:
+        alt_ft: 9000
+        speed_kt: 200
+        change: last_leg
+  - type: speed_ramp
+    duration_s: 30
+    speed_end_kt: 200

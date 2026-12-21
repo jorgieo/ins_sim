@@ -560,7 +560,8 @@ def _find_runway_or_padded(airport: str, runway: str, raw):
 #: `bank_angle_deg`.
 PATTERN_KEYS = {"orbit": ("turns", "direction"),
                 "racetrack": ("inbound_course_deg", "leg_time_min", "leg_length_nm", "turns", "laps"),
-                "figure_eight": ("axis_deg", "loops", "first_turn")}
+                "figure_eight": ("axis_deg", "loops", "first_turn"),
+                "raster": ("track_deg", "line_length_nm", "line_spacing_m", "lines", "first_turn")}
 
 
 def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
@@ -589,6 +590,12 @@ def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
     elif ptype == "figure_eight":
         check.number(pattern, "loops", where, known=known, above=0, whole=True)
         check.number(pattern, "axis_deg", where, required=False)
+        side_key = "first_turn"
+    elif ptype == "raster":
+        check.number(pattern, "lines", where, known=known, above=0, whole=True)
+        check.number(pattern, "line_length_nm", where, known=known, above=0)
+        check.number(pattern, "line_spacing_m", where, known=known, above=0)
+        check.number(pattern, "track_deg", where, required=False)
         side_key = "first_turn"
     else:
         check.number(pattern, "laps", where, known=known, above=0, whole=True)
@@ -638,9 +645,10 @@ def _check_exit_angles(check: _Checker, data: dict) -> None:
     The speed and altitude are followed through the phases, as the
     builder flies them. A pattern's length is its nominal one, at the
     radius of the faster of its two speeds: an orbit's circles, a
-    racetrack's laps of two half circles and two legs, or a figure-eight's
-    loops of two circles, without a join; or, for `change: last_leg`, one
-    circle or one leg.
+    racetrack's laps of two half circles and two legs, a figure-eight's
+    loops of two circles, or a raster's lines, without the turns between
+    them, without a join; or, for `change: last_leg`, one circle or one
+    leg or line.
     """
     defaults = data["defaults"]
     kind, start = next(iter(data["start"].items()))
@@ -675,6 +683,10 @@ def _check_exit_angles(check: _Checker, data: dict) -> None:
             elif pattern["type"] == "figure_eight":
                 length_m = circle_m * (1 if last_leg else 2 * int(pattern["loops"]))
                 over = "its last circle" if last_leg else "its loops"
+            elif pattern["type"] == "raster":
+                line_m = float(pattern["line_length_nm"]) * 1852.0
+                length_m = line_m * (1 if last_leg else int(pattern["lines"]))
+                over = "its last line" if last_leg else "its lines"
             else:
                 leg_m = (float(pattern["leg_length_nm"]) * 1852.0 if "leg_length_nm" in pattern
                          else float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed_kt * 0.514444)

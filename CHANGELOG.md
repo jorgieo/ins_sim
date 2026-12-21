@@ -105,6 +105,13 @@ version may change the API.
   Reaching the fix on another course, the aircraft first joins by the
   shortest path to a run-in on the axis. The mission model gains
   `FigureEight`. ([#158])
+- **Raster survey patterns.** A waypoint's `pattern` can be a `raster`:
+  `lines` parallel lines of `line_length_nm`, `line_spacing_m` apart,
+  the first from the fix on `track_deg` (by default the course flown
+  in), each flown the other way, with the second to the `first_turn`
+  side. The turns are U-turns, or bulb turns when the lines are closer
+  than two turn radii. The truth's lines are parallel and land on their
+  spacing within 1 m. The mission model gains `Raster`. ([#159])
 
 ### Fixed
 
@@ -310,6 +317,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#155]: https://github.com/jorgieo/ins_sim/issues/155
 [#156]: https://github.com/jorgieo/ins_sim/issues/156
 [#158]: https://github.com/jorgieo/ins_sim/issues/158
+[#159]: https://github.com/jorgieo/ins_sim/issues/159
 
 ## [0.4.0] - 2026-11-23
 

@@ -616,7 +616,7 @@ def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# Patterns: orbit (#154), racetrack (#155), exit (#156) and figure-eight (#158)
+# Patterns: orbit (#154), racetrack (#155), exit (#156), figure-eight (#158) and raster (#159)
 # --------------------------------------------------------------------------
 
 _ORBIT = ("    pattern:\n      type:           orbit\n      turns:          5\n"
@@ -635,11 +635,11 @@ def _with_orbit(body):
      "of `loiter`"),
     ("    pattern: orbit\n", r"pattern: orbit", "phase 4 (waypoint): `pattern` must be a mapping"),
     ("    pattern: {turns: 5}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit, racetrack and "
-     "figure_eight"),
+     "phase 4 (waypoint), `pattern` has no `type`; the types are orbit, racetrack, "
+     "figure_eight and raster"),
     ("    pattern: {type: spiral, turns: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` has an unknown type 'spiral'; the types are orbit, "
-     "racetrack and figure_eight"),
+     "racetrack, figure_eight and raster"),
     ("    pattern: {type: orbit}\n", r"pattern: \{", "phase 4 (waypoint), `pattern` (orbit) has no `turns`"),
     ("    pattern: {type: orbit, turn: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit) has no `turns` (is `turn` a misspelling of it?)"),
@@ -681,6 +681,34 @@ def _with_orbit(body):
     ("    pattern: {type: figure_eight, loops: 1, exit: {alt_ft: 7000, change: last_leg}}\n",
      r"pattern: \{", "phase 4 (waypoint), `pattern` (figure_eight): the `exit` descent of 8000 ft "
      "over its last circle, 12.3 NM, is 6.1°"),
+    # Raster (#159)
+    ("    pattern: {type: raster, line_length_nm: 4, line_spacing_m: 900}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster) has no `lines`"),
+    ("    pattern: {type: raster, lines: 4, line_spacing_m: 900}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster) has no `line_length_nm`"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 4, line_spacing: 900}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster) has no `line_spacing_m` (is `line_spacing` a "
+     "misspelling of it?)"),
+    ("    pattern: {type: raster, lines: 2.5, line_length_nm: 4, line_spacing_m: 900}\n",
+     r"pattern: \{", "phase 4 (waypoint), `pattern` (raster): `lines` must be a whole number"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 0, line_spacing_m: 900}\n",
+     r"pattern: \{", "phase 4 (waypoint), `pattern` (raster): `line_length_nm` must be above 0"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 4, line_spacing_m: -900}\n",
+     r"pattern: \{", "phase 4 (waypoint), `pattern` (raster): `line_spacing_m` must be above 0"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 4, line_spacing_m: 900, "
+     "track_deg: west}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster): `track_deg` must be a number"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 4, line_spacing_m: 900, "
+     "first_turn: back}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster): `first_turn` must be right or left, not 'back'"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 1, line_spacing_m: 900, "
+     "exit: {alt_ft: 7000, change: last_leg}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster): the `exit` descent of 8000 ft over its last line, "
+     "1.0 NM, is 52.8°"),
+    ("    pattern: {type: raster, lines: 4, line_length_nm: 1, line_spacing_m: 900, "
+     "exit: {alt_ft: 7000}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (raster): the `exit` descent of 8000 ft over its lines, "
+     "4.0 NM, is 18.2°"),
     # Exit (#156)
     ("    pattern: {type: orbit, turns: 5, exit: 5}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit): `exit` must be a mapping of keys"),

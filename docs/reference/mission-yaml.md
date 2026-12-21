@@ -167,8 +167,8 @@ end of the turn to the fix: see
 | `speed_kt` | no | kt | Speed on the leg, from the end of the turn. Without it, the current speed. |
 | `pattern` | no | – | A pattern to fly at the end of the leg, entered at the fix: see below |
 
-The `pattern` block names its `type`: `orbit`, `racetrack` or
-`figure_eight`. Each starts at the leg's altitude and speed, and each
+The `pattern` block names its `type`: `orbit`, `racetrack`,
+`figure_eight` or `raster`. Each starts at the leg's altitude and speed, and each
 takes two optional keys:
 
 - `bank_angle_deg`, above 0 and below 90, which with the speed sets their
@@ -254,16 +254,50 @@ fix on the axis, then straight to the fix.
       first_turn: left
 ```
 
+A **`raster`** flies a survey of parallel lines. The first line starts
+at the fix on the track, and each line after it is flown the other way,
+`line_spacing_m` to the `first_turn` side of the last, so the turns
+alternate. When the lines are at least two turn radii apart, a turn
+onto a line is a U-turn: a quarter circle, a straight across, and a
+quarter circle. When they are closer, it is a bulb turn: a turn away
+from the next line first, then around and onto it. Every line covers
+the whole length, from abeam the fix to `line_length_nm` along the
+track. When the aircraft reaches the fix on another course, it first
+joins, as for a figure-eight.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `type` | yes | – | `raster` |
+| `lines` | yes | – | Number of lines, a whole number above 0 |
+| `line_length_nm` | yes | NM | Length of a line, above 0 |
+| `line_spacing_m` | yes | m | Distance between neighbouring lines, above 0 |
+| `track_deg` | no, default the course flown to the fix | ° | Heading of the first line, true |
+| `first_turn` | no, default `right` | – | Direction of the first turn, and the side of the second line, `right` or `left` |
+| `bank_angle_deg` | no, default `defaults.bank_angle_deg` | ° | Bank angle of the turns, above 0 and below 90 |
+
+The pattern ends at the end of its last line, on the track's heading
+or its reverse.
+
+```yaml
+    pattern:
+      type: raster
+      track_deg: 90.0
+      line_length_nm: 8.0
+      line_spacing_m: 1500.0
+      lines: 6
+      first_turn: left
+```
+
 #### exit { #pattern-exit }
 
-A pattern's `exit` gives the altitude and speed it ends on, back at the
-fix. Without it, the pattern keeps the leg's altitude and speed.
+A pattern's `exit` gives the altitude and speed it ends on: back at the
+fix, or at the end of a raster's last line. Without it, the pattern keeps the leg's altitude and speed.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `alt_ft` | one or both | ft | Altitude at the end, above mean sea level |
 | `speed_kt` | one or both | kt | Speed at the end, above 0 |
-| `change` | no, default `spread` | – | `spread`: change steadily over the whole pattern. `last_leg`: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle or a racetrack's last inbound leg, and change over that. |
+| `change` | no, default `spread` | – | `spread`: change steadily over the whole pattern. `last_leg`: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle, a racetrack's last inbound leg or a raster's last line, and change over that. |
 
 The altitude changes at a steady flight-path angle, and the speed
 steadily in time. The turns are sized for the faster of the two speeds
@@ -273,8 +307,9 @@ The climb or descent must be no steeper than
 `defaults.max_climb_angle_deg` or `max_descent_angle_deg`. The angle is
 taken over the pattern's nominal length, at the radius of its faster
 speed: an orbit's circles, a racetrack's laps of two half circles and
-two legs, or a figure-eight's loops of two circles, without a join; with
-`last_leg`, one circle or one leg. A
+two legs, a figure-eight's loops of two circles, or a raster's lines
+without the turns between them, without a join; with `last_leg`, one
+circle, leg or line. A
 racetrack's leg time is converted at the speed the waypoint is flown at.
 
 ```yaml
@@ -302,7 +337,8 @@ Give the final speed either in knots or as a Mach number.
 The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, `pitch_deg` not 0 in a `climb`, a whole number of
-orbit `turns`, racetrack `laps` or figure-eight `loops` above 0, a
+orbit `turns`, racetrack `laps`, figure-eight `loops` or raster `lines`
+above 0, a raster `line_length_nm` and `line_spacing_m` above 0, a
 `direction`, racetrack `turns` or `first_turn` of `right` or `left`, at
 most one of `leg_time_min` and
 `leg_length_nm`, and a pattern `exit` no steeper than the `defaults`

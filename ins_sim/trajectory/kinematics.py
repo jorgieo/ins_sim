@@ -14,6 +14,7 @@ accurately the mechanization integrates continuous motion. See the
 [Truth trajectory & ideal IMU][truth-trajectory-ideal-imu] theory page.
 """
 
+import copy
 from math import cos, sin, sqrt
 from typing import NamedTuple
 
@@ -803,6 +804,33 @@ class _Flight:
             else:
                 self.straight(self.hdg, value)
 
+    def trial(self):
+        """A copy to fly ahead on, to see where segments end, leaving this one as it is."""
+        other = copy.copy(self)
+        other.segments = list(self.segments)
+        return other
+
+    def run_in(self, fix, course_deg):
+        """Joins a course through a fix, unless already on it there.
+
+        The shortest path of turns and a straight (`_dubins`) to two turn
+        radii short of the fix on the course, then a straight to the fix,
+        flown on the rhumb line from where the truth is, as a waypoint leg
+        is, so what follows starts on the fix.
+
+        Args:
+            fix: (lat_deg, lon_deg) of the fix [deg].
+            course_deg: The course through the fix [deg].
+        """
+        if abs((course_deg - self.hdg + 180.0) % 360.0 - 180.0) <= 1e-6:
+            return
+        course = np.radians(course_deg)
+        self.dubins(self.pos[:2] - 2.0 * self.R_turn * np.array([np.cos(course), np.sin(course)]),
+                    course_deg)
+        bearing_deg, dist_h_m = _rhumb_line(np.degrees(self.geo[0]), np.degrees(self.geo[1]),
+                                            fix[0], fix[1], self.geo[2])
+        self.straight(bearing_deg, dist_h_m)
+
     def joined(self):
         """The segments joined: NED (pos, vel), each shape (N, 3)."""
         return _join(self.segments)
@@ -907,18 +935,109 @@ def _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix, axis_deg, loops,
             turns and straights [m].
     """
     sign = 1.0 if first_turn == "right" else -1.0
-    axis = np.radians(axis_deg)
     f = _Flight(entry, geo, hdg_deg, speed, R_turn, dt, law)
     # --8<-- [start:figure_eight]
-    if abs((axis_deg - hdg_deg + 180.0) % 360.0 - 180.0) > 1e-6:
-        f.dubins(f.pos[:2] - 2.0 * R_turn * np.array([np.cos(axis), np.sin(axis)]), axis_deg)
-        bearing_deg, dist_h_m = _rhumb_line(np.degrees(f.geo[0]), np.degrees(f.geo[1]),
-                                            fix[0], fix[1], f.geo[2])
-        f.straight(bearing_deg, dist_h_m)
+    f.run_in(fix, axis_deg)
     for loop in range(loops):
         f.turn(sign * 360.0)
         f.turn(-sign * 360.0, last=loop == loops - 1)
     # --8<-- [end:figure_eight]
+    return (*f.joined(), f.hdg, f.flown)
+
+
+def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_m, lines,
+            first_turn="right", dt=0.1, law=None):
+    """Flies a raster survey: parallel lines, spacing_m apart, the first from a fix.
+
+    The first line starts at the fix on the track; each line after it is
+    flown the other way, spacing_m to the first_turn side of the last, so
+    the turns at the line ends alternate. A turn onto a line is two
+    halves with a straight across between them, flown on the heading
+    square to the track. A half is a turn away from the next line by
+    alpha and a turn toward it by 90° + alpha, on circles that touch, so
+    with the straight across of length d the lines are
+    2R (2 cos(alpha) - 1) + d apart. When the spacing is at least two turn
+    radii (and a margin of two steps' flight), alpha is 0: a U-turn of two
+    quarter circles and a straight. When it is tighter, it is a bulb
+    turn, with alpha set for a straight across of that margin.
+
+    The turns end on whole steps, which changes their radii a little, so
+    the straight across is measured from where the truth is: across the
+    track from the fix, less what the second half will add, flown ahead on
+    a copy. Each line is flown on the track's heading or its reverse, so
+    the lines stay parallel, and its length is measured the same way,
+    along the track from the fix, so every line starts and ends abeam the
+    first. When the aircraft reaches the fix on another course, a join
+    comes first, as for the figure-eight (`_Flight.run_in`).
+
+    Args:
+        entry: NED position at the fix, where the pattern starts, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        hdg_deg: Heading on reaching the fix [deg].
+        speed: Speed [m/s], held through the pattern when there is no law.
+        R_turn: Turn radius [m].
+        fix: (lat_deg, lon_deg) of the fix [deg].
+        track_deg: Heading of the first line [deg].
+        line_m: Length of a line [m].
+        spacing_m: Distance between neighbouring lines [m].
+        lines: Number of lines, a whole number above 0.
+        first_turn: Direction of the first turn, and the side of the
+            second line, 'right' or 'left'. Defaults to 'right'.
+        dt: Sample interval [s]. Defaults to 0.1.
+        law: As for `_Flight`. Defaults to None.
+
+    Returns:
+        tuple: (pos, vel, exit_hdg, length): the joined NED position and
+            velocity arrays (each shape (N, 3)), the heading at the end of
+            the last line [deg], and the horizontal length of the turns and
+            straights [m].
+    """
+    sign = 1.0 if first_turn == "right" else -1.0
+    f = _Flight(entry, geo, hdg_deg, speed, R_turn, dt, law)
+    margin_m = 2.0 * speed * dt
+    if spacing_m >= 2.0 * R_turn + margin_m:
+        alpha_deg = 0.0
+    else:
+        alpha_deg = np.degrees(np.arccos((spacing_m - margin_m + 2.0 * R_turn) / (4.0 * R_turn)))
+
+    def from_fix(flight):
+        # How far the truth is from the fix along the track, and across it
+        # to the first_turn side [m].
+        bearing_deg, dist_h_m = _rhumb_line(fix[0], fix[1], np.degrees(flight.geo[0]),
+                                            np.degrees(flight.geo[1]), flight.geo[2])
+        off = np.radians(bearing_deg - track_deg)
+        return dist_h_m * np.cos(off), sign * dist_h_m * np.sin(off)
+
+    def first_half(flight, way):
+        # Away from the next line by alpha, toward it by 90° + alpha.
+        if alpha_deg:
+            flight.turn(-way * alpha_deg)
+        flight.turn(way * (90.0 + alpha_deg))
+
+    def second_half(flight, way):
+        # Toward the line by 90° + alpha, onto it, and away by alpha.
+        flight.turn(way * (90.0 + alpha_deg))
+        if alpha_deg:
+            flight.turn(-way * alpha_deg)
+
+    # --8<-- [start:raster]
+    f.run_in(fix, track_deg)
+    for line in range(lines):
+        if line > 0:                    # the turn onto this line, the way it alternates
+            way = sign if line % 2 else -sign
+            first_half(f, way)
+            ahead = f.trial()           # where the second half takes the truth
+            second_half(ahead, way)
+            across = from_fix(f)[1]
+            added = from_fix(ahead)[1] - across
+            f.straight(f.hdg, max(0.0, line * spacing_m - across - added))
+            second_half(f, way)
+        # Even lines are flown along the track to line_m from the fix, odd
+        # ones back to abeam it.
+        along = from_fix(f)[0]
+        dist_m = line_m - along if line % 2 == 0 else along
+        f.straight(track_deg + 180.0 * (line % 2), max(0.0, dist_m), last=line == lines - 1)
+    # --8<-- [end:raster]
     return (*f.joined(), f.hdg, f.flown)
 
 
@@ -999,7 +1118,7 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
         pos, vel = _join(segments)
         return pos, vel, hdg_deg, speed_exit, alt_exit_m
 
-    # Racetrack and figure-eight: laid out once at the entry speed to
+    # Racetrack, figure-eight and raster: laid out once at the entry speed to
     # measure them, then flown again with the change spread over them; a
     # change on the last leg needs no length, so it is flown once.
     if pattern["type"] == "racetrack":
@@ -1011,6 +1130,12 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
             return _racetrack(entry, geo, hdg_deg, speed, R_turn, fix,
                               float(pattern.get("inbound_course_deg", hdg_deg)), leg_m,
                               int(pattern["laps"]), pattern.get("turns", "right"), dt, law)
+    elif pattern["type"] == "raster":
+        def fly(law):
+            return _raster(entry, geo, hdg_deg, speed, R_turn, fix,
+                           float(pattern.get("track_deg", hdg_deg)),
+                           float(pattern["line_length_nm"]) * _NM, float(pattern["line_spacing_m"]),
+                           int(pattern["lines"]), pattern.get("first_turn", "right"), dt, law)
     else:                               # figure_eight
         def fly(law):
             return _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix,

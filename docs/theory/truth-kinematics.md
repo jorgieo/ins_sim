@@ -43,7 +43,7 @@ flowchart LR
 
 A mission is a list of phases flown one after another: a ground roll, the
 takeoff, a climb, legs to waypoints with optional patterns (orbits,
-racetracks and figure-eights), and speed changes. Each phase produces a stretch of position and velocity in metres
+racetracks, figure-eights and rasters), and speed changes. Each phase produces a stretch of position and velocity in metres
 from the start point, in that point's North, East and Down axes:
 
 | Phase | Motion |
@@ -51,7 +51,7 @@ from the start point, in that point's North, East and Down axes:
 | `ground_roll` | Constant acceleration along the runway heading, up to the rotation speed |
 | `takeoff` | Pitch and speed ramp up together over a set time |
 | `climb` | Constant speed and flight-path angle, up to a target altitude |
-| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a [pattern](#patterns) at the fix, an orbit of whole circles, laps of a racetrack or loops of a figure-eight, at its own bank angle or `defaults.bank_angle_deg` |
+| `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a [pattern](#patterns) at the fix, an orbit of whole circles, laps of a racetrack, loops of a figure-eight or the lines of a raster survey, at its own bank angle or `defaults.bank_angle_deg` |
 | `speed_ramp` | A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude |
 
 A turn at speed \(v\) and bank angle \(\phi\) has radius
@@ -492,6 +492,46 @@ rounds the roll reversal without moving the crossing sideways. On the figure-eig
 of bank, the truth crosses the fix within 5 m on every loop at 0.1 s, and
 within 7 m at 1 s.
 
+A **raster** is a survey of parallel lines, a spacing \(d\) apart. The
+first starts at the fix on the track \(\chi\), and each line after it is
+flown the other way, \(d\) to the side \(s\) of the last. The turn onto
+a line is two halves with a straight across between them, flown square
+to the track. A half turns away from the next line by \(\alpha\), then
+toward it by \(90^\circ + \alpha\), on circles that touch, and the
+second half mirrors the first. With a straight across of length
+\(\ell\), the lines are
+
+=== "Equation"
+
+    $$
+    d = 2R\,(2\cos\alpha - 1) + \ell
+    $$
+
+apart. When \(d \ge 2R\) (plus a margin of two steps' travel),
+\(\alpha = 0\): a U-turn of two quarter circles and a straight. When
+the lines are closer it is a bulb turn, with \(\alpha\) set for a
+straight across of that margin; it swings out \(2R(1 - \cos\alpha)\)
+beyond the line before turning onto the next.
+
+The turns end on whole steps, which changes their radii a little, and
+the truth steps them forward (step 3), so the second half does not add
+exactly what was drawn. The straight across is therefore measured from
+where the truth is: its distance across the track from the fix, less
+what the second half adds, found by flying it ahead on a copy. Each line
+is flown on the track's heading or its reverse, which the truth flies
+as a rhumb line, and its length is measured from the truth along the
+track, so every line ends abeam the fix or at its full length. The
+stepped turn leaves the next line starting up to a step's travel beyond
+(about 110 m at \(\tau_i\) = 1 s), so each line covers the whole length.
+On the rasters of the tests, with U-turns and bulb turns, the lines are
+parallel and land on their spacing within 1 m at 0.1 s and 1 s.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:raster"
+    ```
+
 **Changing altitude and speed.** A pattern with an `exit` is flown with
 segments that change both: the speed steadily in time, from \(v_a\) to
 \(v_b\), and the altitude in step with the distance flown, so the
@@ -510,12 +550,13 @@ its speeds.
     \tau_i \sum_{k=0}^{n-1} v_{h,k} = s
     $$
 
-A racetrack or a figure-eight is laid out once at its entry speed to
+A racetrack, a figure-eight or a raster is laid out once at its entry speed to
 measure it; spread over it, the change then follows the distance flown,
 and the last leg ends on the exit values. On its last leg, the change is
 flown on that leg alone. A racetrack's inbound legs are aimed at the
 fix as before, so every lap still ends on it; a figure-eight's circles
-that change speed end up to about 10 m from the fix at 1 s. An orbit is not aimed: one that
+that change speed end up to about 10 m from the fix at 1 s, and a
+raster's lines are measured from the truth as before. An orbit is not aimed: one that
 changes speed ends within about 15 m of its fix at \(\tau_i\) = 1 s,
 and the next leg is aimed from wherever it ends.
 
@@ -658,7 +699,7 @@ that residual.
 | Curvilinear position | Forward-Euler \(L_b\), \(\lambda_b\), \(h_b\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Ideal IMU outputs | \(\fvec{ib}{b}\), \(\wvec{ib}{b}\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
-| Patterns | Orbit, racetrack, figure-eight, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
+| Patterns | Orbit, racetrack, figure-eight, raster, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_raster`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |
 
 This example builds the packaged mission at \(\tau_i\) = 1 s, prints the

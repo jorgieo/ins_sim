@@ -11,7 +11,7 @@ from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
     _straight, _climb, _turn, _orbit, _join, _dubins, _racetrack, build_trajectory_from_config,
-    _changing, _fly_pattern, _figure_eight,
+    _changing, _fly_pattern, _figure_eight, _raster,
 )
 from ins_sim.config.checks import read_mission_text
 
@@ -295,10 +295,11 @@ MISSIONS_WITH_WAYPOINTS = [
 ]
 RACETRACKS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_racetrack.yaml"
 EIGHTS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_figure_eight.yaml"
+RASTERS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_raster.yaml"
 
 
 @pytest.mark.parametrize("tau_i", [0.1, 1.0])
-@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS + [RACETRACKS, EIGHTS],
+@pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS + [RACETRACKS, EIGHTS, RASTERS],
                          ids=lambda p: p.name)
 def test_missions_reach_their_waypoints(path, tau_i):
     # Legs are aimed from the turn exit along the rhumb line, and every
@@ -706,6 +707,10 @@ EXITS = [
     "{type: figure_eight, loops: 2, exit: {alt_ft: 8000, speed_kt: 190}}",
     "{type: figure_eight, loops: 2, axis_deg: 0, exit: {alt_ft: 11000, speed_kt: 200, "
     "change: last_leg}}",                               # joined, then the last circle
+    "{type: raster, lines: 3, line_length_nm: 4, line_spacing_m: 6000, "
+    "exit: {alt_ft: 8000, speed_kt: 190}}",
+    "{type: raster, lines: 4, line_length_nm: 3, line_spacing_m: 1500, track_deg: 0, "
+    "exit: {alt_ft: 11000, speed_kt: 200, change: last_leg}}",   # joined, then the last line
 ]
 
 
@@ -768,7 +773,7 @@ def test_a_racetrack_that_changes_still_passes_its_fix_every_lap(pattern, dt):
 
 
 def test_a_figure_eight_last_leg_change_holds_until_the_last_circle():
-    pos, vel, *_ = _pattern_of(_exit_mission(EXITS[-1], 0.1), 0.1)
+    pos, vel, *_ = _pattern_of(_exit_mission(EXITS[7], 0.1), 0.1)
     climbing = np.flatnonzero(np.abs(vel[:, 2]) > 1e-9)
     assert pos[climbing[0], 2] == pytest.approx(0.0, abs=1e-9)      # level until then
     R = (220 * 0.514444) ** 2 / (9.80665 * np.tan(np.radians(25.0)))  # the faster speed's
@@ -886,3 +891,81 @@ def test_figure_eight_circles_have_the_banks_radius(first_turn):
     half = len(signed) // 4
     assert np.sign(signed[half // 2]) == side and np.sign(signed[half + half // 2]) == -side
 
+
+
+# =========================================================================
+# Raster (#159)
+# =========================================================================
+def _lines(truth, track_deg, line_m, lat_deg=18.55, lon_deg=-66.7):
+    """The raster lines the truth flies: for each, the offsets [m] of its samples across the track
+    from the fix, to the right.
+
+    A line is a run of samples on the track's heading or its reverse, once
+    the velocity smoothing has passed, within its length along the track.
+    """
+    from_fix = []
+    for L, lam, h in zip(truth.L_b, truth.lambda_b, truth.h_b):
+        bearing_deg, dist_m = _rhumb_line(lat_deg, lon_deg, np.degrees(L), np.degrees(lam), h)
+        off = np.radians(bearing_deg - track_deg)
+        from_fix.append((dist_m * np.cos(off), dist_m * np.sin(off)))
+    along, across = np.array(from_fix).T
+    hdg = np.degrees(np.arctan2(truth.v_eb_n[:, 1], truth.v_eb_n[:, 0]))
+    on = ((np.abs((hdg - track_deg + 90.0) % 180.0 - 90.0) < 1e-3)
+          & (along > -200.0) & (along < line_m + 200.0))
+    k = np.flatnonzero(on)
+    runs = np.split(k, np.flatnonzero(np.diff(k) > 1) + 1)
+    return [across[run] for run in runs if np.ptp(along[run]) > 0.5 * line_m]
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("pattern, track_deg, spacing_m, side", [
+    ("track_deg: 76, line_spacing_m: 6000", 76.0, 6000.0, 1.0),           # U-turns
+    ("track_deg: 0, line_spacing_m: 1500, first_turn: left", 0.0, 1500.0, -1.0),   # bulbs
+    ("track_deg: 200, line_spacing_m: 300", 200.0, 300.0, 1.0),            # tight bulbs
+])
+def test_raster_lines_are_parallel_and_evenly_spaced(pattern, track_deg, spacing_m, side, tau_i):
+    # The turns end on whole steps, which changes their radii, and the
+    # truth steps them by forward Euler; the straight across each turn is
+    # measured from the truth, so the lines still land on their spacing.
+    cfg = _exit_mission(f"{{type: raster, lines: 4, line_length_nm: 3, {pattern}}}", tau_i)
+    lines = _lines(build_trajectory_from_config(cfg).truth, track_deg, 3 * 1852.0)
+    assert len(lines) == 4
+    for k, across in enumerate(lines):
+        assert np.ptp(across) < 1.0                                       # parallel
+        assert side * across.mean() == pytest.approx(k * spacing_m, abs=1.0)
+
+
+@pytest.mark.parametrize("spacing_R, bulb", [(3.0, False), (2.05, False), (1.0, True),
+                                             (0.2, True)])
+def test_a_raster_turns_with_u_turns_or_bulbs(spacing_R, bulb):
+    # At the equator, track due north, first turn right: a U-turn is two
+    # quarter circles to the right; a bulb first turns left, away from the
+    # next line, and reaches further along the track.
+    speed, dt, line_m = 100.0, 0.1, 5000.0
+    R = speed ** 2 / (9.80665 * np.tan(np.radians(25.0)))
+    pos, vel, hdg, _ = _raster(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0), 0.0,
+                               line_m, spacing_R * R, 2, "right", dt)
+    rate = np.diff(np.unwrap(np.arctan2(vel[:, 1], vel[:, 0])))
+    assert (rate < -1e-9).any() == bulb
+    assert hdg % 360.0 == pytest.approx(180.0)
+    if bulb:
+        cos_alpha = (spacing_R * R - 2.0 * speed * dt + 2.0 * R) / (4.0 * R)
+        assert pos[:, 1].min() == pytest.approx(-2.0 * R * (1.0 - cos_alpha), rel=1e-2)
+        reach = R + 2.0 * R * np.sqrt(1.0 - cos_alpha ** 2)
+    else:
+        assert pos[:, 1].min() == pytest.approx(0.0, abs=1e-6)
+        reach = R
+    assert pos[:, 0].max() == pytest.approx(line_m + reach, rel=1e-3)
+    assert pos[-1, 1] == pytest.approx(spacing_R * R, abs=1.0)
+
+
+def test_a_raster_last_leg_change_holds_until_the_last_line():
+    pos, vel, *_ = _pattern_of(_exit_mission(EXITS[-1], 0.1), 0.1)
+    climbing = np.flatnonzero(np.abs(vel[:, 2]) > 1e-9)
+    assert pos[climbing[0], 2] == pytest.approx(0.0, abs=1e-9)      # level until then
+    flown = (np.hypot(vel[climbing[:-1], 0], vel[climbing[:-1], 1]) * 0.1).sum()
+    assert flown == pytest.approx(3 * 1852.0, abs=15.0)             # one line, and up to a step
+    heading = np.arctan2(vel[climbing, 1], vel[climbing, 0])
+    np.testing.assert_allclose(heading, np.pi * np.sign(heading[0]), atol=1e-9)   # due south
+    gamma = np.arctan2(vel[climbing, 2], np.hypot(vel[climbing, 0], vel[climbing, 1]))
+    np.testing.assert_allclose(gamma, gamma[0], atol=1e-9)

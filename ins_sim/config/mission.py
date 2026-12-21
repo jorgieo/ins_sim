@@ -34,7 +34,7 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
 
 __all__ = [
     "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
-    "Climb", "Waypoint", "Orbit", "Racetrack", "FigureEight", "PatternExit", "Pattern",
+    "Climb", "Waypoint", "Orbit", "Racetrack", "FigureEight", "Raster", "PatternExit", "Pattern",
     "SpeedRamp", "Phase", "Start", "mission_from_dict", "dump_mission", "validate", "build",
 ]
 
@@ -196,7 +196,8 @@ class PatternExit:
         speed_kt: Speed at the end [kt], or None to keep it.
         change: 'spread' to change steadily over the whole pattern, or
             'last_leg' over its last leg: an orbit's or a figure-eight's
-            last circle, or a racetrack's last inbound leg.
+            last circle, a racetrack's last inbound leg or a raster's last
+            line.
     """
 
     alt_ft: float | None = None
@@ -275,8 +276,39 @@ class FigureEight:
     exit: PatternExit | None = None
 
 
+@dataclass(kw_only=True)
+class Raster:
+    """A raster survey of parallel lines, the first from its waypoint: `pattern: {type: raster}`.
+
+    Each line is flown the other way from the last, `line_spacing_m` to
+    the side of the first turn; the turns are U-turns, or bulb turns
+    when the lines are closer than two turn radii.
+
+    Attributes:
+        track_deg: Heading of the first line, true [deg], or None for the
+            course flown to the waypoint.
+        line_length_nm: Length of a line [NM].
+        line_spacing_m: Distance between neighbouring lines [m].
+        lines: Number of lines.
+        first_turn: Direction of the first turn, and the side of the
+            second line, 'right' or 'left'.
+        bank_angle_deg: Bank angle of the turns [deg], or None for
+            `defaults.bank_angle_deg`.
+        exit: The altitude and speed it ends on, or None to keep both.
+    """
+
+    TYPE: ClassVar[str] = "raster"
+    track_deg: float | None = None
+    line_length_nm: float
+    line_spacing_m: float
+    lines: int
+    first_turn: str = "right"
+    bank_angle_deg: float | None = None
+    exit: PatternExit | None = None
+
+
 #: The patterns a waypoint can fly.
-Pattern = Union[Orbit, Racetrack, FigureEight]
+Pattern = Union[Orbit, Racetrack, FigureEight, Raster]
 
 
 @dataclass(kw_only=True)
@@ -406,6 +438,11 @@ def _pattern(p) -> Pattern:
         return FigureEight(axis_deg=_optional_number(p, "axis_deg"), loops=int(p["loops"]),
                            first_turn=p.get("first_turn", "right"), bank_angle_deg=bank,
                            exit=exit_)
+    if p["type"] == "raster":
+        return Raster(track_deg=_optional_number(p, "track_deg"),
+                      line_length_nm=_number(p["line_length_nm"]),
+                      line_spacing_m=_number(p["line_spacing_m"]), lines=int(p["lines"]),
+                      first_turn=p.get("first_turn", "right"), bank_angle_deg=bank, exit=exit_)
     return Racetrack(inbound_course_deg=_optional_number(p, "inbound_course_deg"),
                      leg_time_min=_optional_number(p, "leg_time_min"),
                      leg_length_nm=_optional_number(p, "leg_length_nm"),
@@ -446,8 +483,8 @@ def mission_from_dict(cfg: dict) -> Mission:
 
     Returns:
         Mission: The mission. Numbers become floats, except an orbit's
-            `turns`, a racetrack's `laps` and a figure-eight's `loops`,
-            ints. Keys the model doesn't know are left out, as the reader
+            `turns`, a racetrack's `laps`, a figure-eight's `loops` and a
+            raster's `lines`, ints. Keys the model doesn't know are left out, as the reader
             ignores them. So is a value the reader leaves unchecked because
             it won't use it: a `dt_s` that is not a number above 0, or a
             `speed_end_kt` that is not a number next to a
