@@ -93,8 +93,8 @@ Each key is optional, and must be above 0 and below 90.
 | Key | Default | Unit | Meaning |
 | --- | ------- | ---- | ------- |
 | `bank_angle_deg` | 25 | ° | Bank angle of the turn onto each waypoint leg |
-| `max_climb_angle_deg` | 15 | ° | Steepest climb a phase may fly. Checked, but not yet used by any phase. |
-| `max_descent_angle_deg` | 6 | ° | Steepest descent a phase may fly. Checked, but not yet used by any phase. |
+| `max_climb_angle_deg` | 15 | ° | Steepest climb a pattern's [`exit`](#pattern-exit) may fly |
+| `max_descent_angle_deg` | 6 | ° | Steepest descent a pattern's [`exit`](#pattern-exit) may fly |
 
 ## simulation_time
 
@@ -167,10 +167,12 @@ end of the turn to the fix: see
 | `speed_kt` | no | kt | Speed on the leg, from the end of the turn. Without it, the current speed. |
 | `pattern` | no | – | A pattern to fly at the end of the leg, entered at the fix: see below |
 
-The `pattern` block names its `type`, `orbit` or `racetrack`. Both fly
-at the leg's altitude and speed, and both take an optional
-`bank_angle_deg`, above 0 and below 90, which with the speed sets their
-turn radius; without it, `defaults.bank_angle_deg`.
+The `pattern` block names its `type`, `orbit` or `racetrack`. Both start
+at the leg's altitude and speed, and both take two optional keys:
+
+- `bank_angle_deg`, above 0 and below 90, which with the speed sets their
+  turn radius; without it, `defaults.bank_angle_deg`;
+- an [`exit`](#pattern-exit), to end at another altitude or speed.
 
 An **`orbit`** flies whole circles, entered at the fix on the course
 flown in.
@@ -212,7 +214,7 @@ straight to the point abeam the fix, on the outbound heading.
 | `bank_angle_deg` | no, default `defaults.bank_angle_deg` | ° | Bank angle of the turns, above 0 and below 90 |
 
 Give `leg_time_min` or `leg_length_nm`, not both. The inbound leg is as
-long as the outbound one.
+long as the outbound one, and a leg time is flown at the leg's speed.
 
 ```yaml
   - type: waypoint
@@ -225,6 +227,37 @@ long as the outbound one.
       leg_length_nm: 4.0
       turns: left
       laps: 2
+```
+
+#### exit { #pattern-exit }
+
+A pattern's `exit` gives the altitude and speed it ends on, back at the
+fix. Without it, the pattern keeps the leg's altitude and speed.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `alt_ft` | one or both | ft | Altitude at the end, above mean sea level |
+| `speed_kt` | one or both | kt | Speed at the end, above 0 |
+| `change` | no, default `spread` | – | `spread`: change steadily over the whole pattern. `last_leg`: hold the leg's altitude and speed until the last leg, an orbit's last circle or a racetrack's last inbound leg, and change over that. |
+
+The altitude changes at a steady flight-path angle, and the speed
+steadily in time. The turns are sized for the faster of the two speeds
+at the bank angle, so the bank never exceeds it.
+
+The climb or descent must be no steeper than
+`defaults.max_climb_angle_deg` or `max_descent_angle_deg`. The angle is
+taken over the pattern's nominal length, at the radius of its faster
+speed: an orbit's circles, or a racetrack's laps of two half circles and
+two legs, without a join; with `last_leg`, one circle or one leg. A
+racetrack's leg time is converted at the speed the waypoint is flown at.
+
+```yaml
+    pattern:
+      type: racetrack
+      laps: 2
+      exit:
+        alt_ft: 8000.0
+        speed_kt: 200.0
 ```
 
 ### speed_ramp
@@ -244,8 +277,9 @@ The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, `pitch_deg` not 0 in a `climb`, a whole number of
 orbit `turns` or racetrack `laps` above 0, a `direction` or racetrack
-`turns` of `right` or `left`, and at most one of `leg_time_min` and
-`leg_length_nm`. A mistake
+`turns` of `right` or `left`, at most one of `leg_time_min` and
+`leg_length_nm`, and a pattern `exit` no steeper than the `defaults`
+limits. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)

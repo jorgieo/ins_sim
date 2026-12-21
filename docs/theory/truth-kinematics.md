@@ -462,6 +462,32 @@ The velocity smoothing cuts inside each turn at the fix by a few metres,
 as it does after a waypoint leg: on the racetracks of the tests, at 25°
 and 30° of bank, the truth passes within 6 m of the fix on every lap.
 
+**Changing altitude and speed.** A pattern with an `exit` is flown with
+segments that change both: the speed steadily in time, from \(v_a\) to
+\(v_b\), and the altitude in step with the distance flown, so the
+flight-path angle \(\gamma\) holds through the segment. A segment of
+horizontal length \(s\) takes \(n\) whole steps. The truth steps each
+sample's velocity forward (step 3), so the length it flies is a sum, not
+an integral. A small bump in speed, zero at both ends, makes the sum the
+length exactly, so each segment ends on its length, its altitude and both
+its speeds.
+
+=== "Equation"
+
+    $$
+    v_{h,k} = \Bigl(v_a + (v_b - v_a)\frac{k}{n}\Bigr)\cos\gamma + c\,k\,(n - k),
+    \qquad
+    \tau_i \sum_{k=0}^{n-1} v_{h,k} = s
+    $$
+
+A racetrack is laid out once at its entry speed to measure it; spread
+over it, the change then follows the distance flown, and the last
+inbound leg ends on the exit values. On its last leg, the change is
+flown on that leg alone. Its inbound legs are aimed at the fix as
+before, so every lap still ends on it. An orbit is not aimed: one that
+changes speed ends within about 15 m of its fix at \(\tau_i\) = 1 s,
+and the next leg is aimed from wherever it ends.
+
 ### Integrating IMU { #integrating-imu }
 
 The default outputs describe a vehicle that moves in jumps, one step at a

@@ -417,6 +417,8 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
     if fmt == 1:
         _convert_format_1(data)
     data["defaults"] = {**DEFAULTS, **(data.get("defaults") or {})}
+    if fmt == 2:
+        _check_exit_angles(check, data)
     return data
 
 
@@ -575,12 +577,9 @@ def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
         check.fail(pattern.key_lines["type"],
                    f"{where} has an unknown type {ptype!r}; the types are {types}")
     where = f"{where} ({ptype})"
-    if "exit" in pattern:
-        # Checked here, so it isn't ignored as an unknown key, until patterns fly it.
-        check.fail(pattern.key_lines["exit"],
-                   f"{where}: `exit` is not supported yet; change altitude or speed "
-                   "in the next phase")
-    known = ("type", "bank_angle_deg") + PATTERN_KEYS[ptype]
+    if pattern.get("exit") is not None:            # empty: no change
+        _check_exit(check, pattern, where)
+    known = ("type", "bank_angle_deg", "exit") + PATTERN_KEYS[ptype]
     check.number(pattern, "bank_angle_deg", where, required=False, above=0, below=90)
     if ptype == "orbit":
         check.number(pattern, "turns", where, known=known, above=0, whole=True)
@@ -598,6 +597,92 @@ def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
     if side not in ("right", "left"):
         check.fail(pattern.key_lines[side_key],
                    f"{where}: `{side_key}` must be right or left, not {side!r}")
+
+
+EXIT_CHANGES = ("spread", "last_leg")
+
+
+def _check_exit(check: _Checker, pattern: _Map, where: str) -> None:
+    """Checks a pattern's `exit`: the altitude and speed it ends on."""
+    exit_ = pattern["exit"]
+    if not isinstance(exit_, _Map):
+        check.fail(pattern.key_lines["exit"], f"{where}: `exit` must be a mapping of keys")
+    exit_.line = pattern.key_lines["exit"]
+    where = f"{where}, `exit`"
+    if "alt_ft" not in exit_ and "speed_kt" not in exit_:
+        known = ("alt_ft", "speed_kt", "change")
+        hint = check._hint(exit_, "alt_ft", known) or check._hint(exit_, "speed_kt", known)
+        check.fail(exit_.line, f"{where} needs `alt_ft` or `speed_kt`{hint}")
+    check.number(exit_, "alt_ft", where, required=False)
+    check.number(exit_, "speed_kt", where, required=False, above=0)
+    change = exit_.get("change", "spread")
+    if change not in EXIT_CHANGES:
+        check.fail(exit_.key_lines["change"],
+                   f"{where}: `change` must be spread or last_leg, not {change!r}")
+
+
+def _isa_speed_kt(mach: float, alt_m: float) -> float:
+    """A Mach number's speed [kt] at an altitude of the standard atmosphere, as the builder sets it."""
+    return mach * 340.294 * math.sqrt((288.15 - 0.0065 * alt_m) / 288.15) / 0.514444
+
+
+def _check_exit_angles(check: _Checker, data: dict) -> None:
+    """Checks each pattern's exit climb or descent against the `defaults` limits.
+
+    The speed and altitude are followed through the phases, as the
+    builder flies them. A pattern's length is its nominal one, at the
+    radius of the faster of its two speeds: an orbit's circles, or a
+    racetrack's laps of two half circles and two legs, without a join; or,
+    for `change: last_leg`, one circle or one leg.
+    """
+    defaults = data["defaults"]
+    kind, start = next(iter(data["start"].items()))
+    speed_kt = float(start.get("speed_kt", 0.0))
+    alt_ft = float(start["alt_ft" if kind == "airborne" else "elevation_ft"])
+    for i, phase in enumerate(data["phases"], start=1):
+        ptype = phase["type"]
+        if ptype in ("ground_roll", "takeoff", "climb"):
+            speed_kt = float(phase["speed_final_kt" if ptype == "ground_roll" else "speed_kt"])
+            alt_ft = float(phase.get("to_altitude_ft", alt_ft))
+        elif ptype == "speed_ramp":
+            speed_kt = (_isa_speed_kt(float(phase["speed_end_mach"]), alt_ft * 0.3048)
+                        if "speed_end_mach" in phase else float(phase["speed_end_kt"]))
+        if ptype != "waypoint":
+            continue
+        speed_kt = float(phase.get("speed_kt", speed_kt))
+        alt_ft = float(phase["alt_ft"])
+        pattern = phase.get("pattern")
+        if pattern is None or pattern.get("exit") is None:
+            continue
+        exit_ = pattern["exit"]
+        exit_speed_kt = float(exit_.get("speed_kt", speed_kt))
+        climb_ft = float(exit_.get("alt_ft", alt_ft)) - alt_ft
+        if climb_ft:
+            v = max(speed_kt, exit_speed_kt) * 0.514444
+            bank = float(pattern.get("bank_angle_deg", defaults["bank_angle_deg"]))
+            circle_m = 2.0 * math.pi * v * v / (9.80665 * math.tan(math.radians(bank)))
+            last_leg = exit_.get("change", "spread") == "last_leg"
+            if pattern["type"] == "orbit":
+                length_m = circle_m * (1 if last_leg else int(pattern["turns"]))
+                over = "its last circle" if last_leg else "its circles"
+            else:
+                leg_m = (float(pattern["leg_length_nm"]) * 1852.0 if "leg_length_nm" in pattern
+                         else float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed_kt * 0.514444)
+                length_m = leg_m if last_leg else int(pattern["laps"]) * (circle_m + 2.0 * leg_m)
+                over = "its last leg" if last_leg else "its laps"
+            angle = math.degrees(math.atan2(abs(climb_ft) * 0.3048, length_m))
+            limit_key = "max_climb_angle_deg" if climb_ft > 0 else "max_descent_angle_deg"
+            if angle > defaults[limit_key]:
+                label = " ".join(phase.get("label", "").split())
+                where = f'phase {i} (waypoint "{label}")' if label else f"phase {i} (waypoint)"
+                way = "climb" if climb_ft > 0 else "descent"
+                check.fail(exit_.key_lines["alt_ft"],
+                           f"{where}, `pattern` ({pattern['type']}): the `exit` {way} of "
+                           f"{abs(climb_ft):g} ft over {over}, {length_m / 1852.0:.1f} NM, is "
+                           f"{angle:.1f}°, steeper than `defaults.{limit_key}` "
+                           f"({defaults[limit_key]:g}°)")
+        speed_kt = exit_speed_kt
+        alt_ft += climb_ft
 
 
 def _check_loiter(check: _Checker, phase: _Map, where: str) -> None:

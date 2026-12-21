@@ -1,6 +1,6 @@
 # Two racetracks off the north coast of Puerto Rico (#155): the first on
 # the course flown in with every default, the second joined from another
-# course, with every key given.
+# course, with every key given, descending on its last leg (#156).
 format: 2
 name: BQN racetracks
 start:
@@ -26,6 +26,10 @@ phases:
       turns: left
       laps: 1
       bank_angle_deg: 30
+      exit:
+        alt_ft: 9000
+        speed_kt: 200
+        change: last_leg
   - type: speed_ramp
     duration_s: 30
     speed_end_kt: 220

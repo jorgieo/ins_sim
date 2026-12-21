@@ -91,6 +91,13 @@ version may change the API.
   reaches the fix on another course, the first lap starts with a join,
   the shortest path of turns and a straight to abeam the fix. The
   mission model gains `Racetrack`. ([#155])
+- **Patterns change altitude and speed.** A pattern's `exit` gives the
+  `alt_ft` and `speed_kt` it ends on, changed steadily over the whole
+  pattern (`change: spread`, the default) or on its last leg
+  (`last_leg`). The climb or descent is checked against
+  `defaults.max_climb_angle_deg` and `max_descent_angle_deg`, which are
+  now used, with an error naming the pattern. The mission model gains
+  `PatternExit`. ([#156])
 
 ### Fixed
 
@@ -294,6 +301,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#152]: https://github.com/jorgieo/ins_sim/issues/152
 [#154]: https://github.com/jorgieo/ins_sim/issues/154
 [#155]: https://github.com/jorgieo/ins_sim/issues/155
+[#156]: https://github.com/jorgieo/ins_sim/issues/156
 
 ## [0.4.0] - 2026-11-23
 

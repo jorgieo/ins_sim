@@ -616,7 +616,7 @@ def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# Patterns: orbit (#154)
+# Patterns: orbit (#154), racetrack (#155) and exit (#156)
 # --------------------------------------------------------------------------
 
 _ORBIT = ("    pattern:\n      type:           orbit\n      turns:          5\n"
@@ -648,8 +648,6 @@ def _with_orbit(body):
      "phase 4 (waypoint), `pattern` (orbit): `bank_angle_deg` must be above 0"),
     ("    pattern: {type: orbit, turns: 5, bank_angle_deg: 90}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (orbit): `bank_angle_deg` must be below 90"),
-    ("    pattern: {type: orbit, turns: 5, exit: {alt_ft: 9000}}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` (orbit): `exit` is not supported yet"),
     # Racetrack (#155)
     ("    pattern: {type: racetrack}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (racetrack) has no `laps`"),
@@ -668,8 +666,34 @@ def _with_orbit(body):
      "phase 4 (waypoint), `pattern` (racetrack): `leg_length_nm` must be above 0"),
     ("    pattern: {type: racetrack, laps: 2, turns: 3}\n", r"pattern: \{",
      "phase 4 (waypoint), `pattern` (racetrack): `turns` must be right or left, not 3"),
-    ("    pattern: {type: racetrack, laps: 2, exit: {alt_ft: 9000}}\n", r"pattern: \{",
-     "phase 4 (waypoint), `pattern` (racetrack): `exit` is not supported yet"),
+    # Exit (#156)
+    ("    pattern: {type: orbit, turns: 5, exit: 5}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit): `exit` must be a mapping of keys"),
+    ("    pattern: {type: orbit, turns: 5, exit: {change: spread}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit), `exit` needs `alt_ft` or `speed_kt`"),
+    ("    pattern: {type: orbit, turns: 5, exit: {altft: 9000}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit), `exit` needs `alt_ft` or `speed_kt` (is `altft` a "
+     "misspelling of it?)"),
+    ("    pattern: {type: orbit, turns: 5, exit: {speed_kt: 0}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit), `exit`: `speed_kt` must be above 0"),
+    ("    pattern: {type: orbit, turns: 5, exit: {alt_ft: 9000, change: gradual}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit), `exit`: `change` must be spread or last_leg, not "
+     "'gradual'"),
+    # The waypoint flies at 15,000 ft and 250 kt, so a 30-degree circle is 9.9 NM.
+    ("    pattern:\n      type: orbit\n      turns: 5\n      bank_angle_deg: 30\n      exit:\n"
+     "        alt_ft: 8000\n        change: last_leg\n", r"alt_ft: 8000",
+     "phase 4 (waypoint), `pattern` (orbit): the `exit` descent of 7000 ft over its last circle, "
+     "9.9 NM, is 6.6°, steeper than `defaults.max_descent_angle_deg` (6°)"),
+    ("    pattern: {type: orbit, turns: 5, bank_angle_deg: 30, exit: {alt_ft: 32000, "
+     "change: last_leg}}\n", r"pattern: \{",
+     "phase 4 (waypoint), `pattern` (orbit): the `exit` climb of 17000 ft over its last circle, "
+     "9.9 NM, is 15.8°, steeper than `defaults.max_climb_angle_deg` (15°)"),
+    ("    pattern: {type: racetrack, laps: 1, leg_length_nm: 2, exit: {alt_ft: 3000}}\n",
+     r"pattern: \{", "phase 4 (waypoint), `pattern` (racetrack): the `exit` descent of 12000 ft "
+     "over its laps, 16.3 NM, is 6.9°"),
+    ("    pattern: {type: racetrack, laps: 2, exit: {alt_ft: 12000, change: last_leg}}\n",
+     r"pattern: \{", "phase 4 (waypoint), `pattern` (racetrack): the `exit` descent of 3000 ft "
+     "over its last leg, 4.2 NM, is 6.8°"),
 ])
 def test_pattern_rules(tmp_path, body, at, reason):
     text = _with_orbit(body)
@@ -710,3 +734,39 @@ def test_an_orbit_without_a_bank_angle_flies_the_default(tmp_path):
     two = build_trajectory(str(_write(tmp_path, without, "two.yaml")), tau_i=1.0).truth
     for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
         np.testing.assert_array_equal(getattr(two, name), getattr(one, name))
+
+
+@pytest.mark.parametrize("body", [
+    # Just inside the limits of the cases above.
+    "    pattern: {type: orbit, turns: 5, bank_angle_deg: 30, exit: {alt_ft: 9000, "
+    "change: last_leg}}\n",
+    "    pattern: {type: racetrack, laps: 1, leg_length_nm: 2, exit: {alt_ft: 5000}}\n",
+    "    pattern: {type: orbit, turns: 5, exit: {speed_kt: 200}}\n",      # no climb to check
+    "    pattern: {type: orbit, turns: 5, exit:}\n",                      # empty: no change
+])
+def test_a_gentle_exit_reads(tmp_path, body):
+    read_mission(_write(tmp_path, _with_orbit(body)))
+
+
+@pytest.mark.parametrize("waypoint_speed, climb_speed, steep", [
+    ("    speed_kt: 250.0\n", "250.0", False),
+    ("    speed_kt: 150.0\n", "250.0", True),
+    ("", "150.0", True),            # no speed_kt: the climb's speed
+    ("", "250.0", False),
+])
+def test_the_exit_angle_uses_the_speed_at_the_waypoint(tmp_path, waypoint_speed, climb_speed,
+                                                       steep):
+    # A racetrack's legs are timed and its turns banked, so its length
+    # grows with its speed: 8000 ft is 3.7 deg over a lap at 250 kt, but
+    # 8.0 deg at 150 kt. Without a speed_kt, the waypoint keeps the speed
+    # of the phase before it.
+    text = _with_orbit("    pattern: {type: racetrack, laps: 1, exit: {alt_ft: 7000}}\n")
+    text = text.replace("    speed_kt: 250.0\n", waypoint_speed, 1)
+    text = text.replace("speed_kt:       250.0\n    to_altitude_ft",
+                        f"speed_kt:       {climb_speed}\n    to_altitude_ft", 1)
+    if steep:
+        assert "the `exit` descent of 8000 ft over its laps" in _error(read_mission, tmp_path,
+                                                                      text).reason
+    else:
+        read_mission(_write(tmp_path, text))
+

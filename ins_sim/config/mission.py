@@ -34,8 +34,8 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
 
 __all__ = [
     "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
-    "Climb", "Waypoint", "Orbit", "Racetrack", "Pattern", "SpeedRamp", "Phase", "Start",
-    "mission_from_dict", "dump_mission", "validate", "build",
+    "Climb", "Waypoint", "Orbit", "Racetrack", "PatternExit", "Pattern", "SpeedRamp", "Phase",
+    "Start", "mission_from_dict", "dump_mission", "validate", "build",
 ]
 
 
@@ -188,6 +188,23 @@ class Climb:
 
 
 @dataclass(kw_only=True)
+class PatternExit:
+    """The altitude and speed a pattern ends on: the file's `exit` in a `pattern`.
+
+    Attributes:
+        alt_ft: Altitude at the end, above mean sea level [ft], or None to keep it.
+        speed_kt: Speed at the end [kt], or None to keep it.
+        change: 'spread' to change steadily over the whole pattern, or
+            'last_leg' over its last leg: an orbit's last circle or a
+            racetrack's last inbound leg.
+    """
+
+    alt_ft: float | None = None
+    speed_kt: float | None = None
+    change: str = "spread"
+
+
+@dataclass(kw_only=True)
 class Orbit:
     """A pattern of whole circles, entered at its waypoint: the file's `pattern: {type: orbit}`.
 
@@ -196,12 +213,14 @@ class Orbit:
         direction: 'right' (clockwise seen from above) or 'left'.
         bank_angle_deg: Bank angle of the circles [deg], or None for
             `defaults.bank_angle_deg`. With the speed, it sets their radius.
+        exit: The altitude and speed it ends on, or None to keep both.
     """
 
     TYPE: ClassVar[str] = "orbit"
     turns: int
     direction: str = "right"
     bank_angle_deg: float | None = None
+    exit: PatternExit | None = None
 
 
 @dataclass(kw_only=True)
@@ -218,6 +237,7 @@ class Racetrack:
         turns: Direction of the turns, 'right' or 'left'.
         bank_angle_deg: Bank angle of the turns [deg], or None for
             `defaults.bank_angle_deg`.
+        exit: The altitude and speed it ends on, or None to keep both.
     """
 
     TYPE: ClassVar[str] = "racetrack"
@@ -227,6 +247,7 @@ class Racetrack:
     turns: str = "right"
     laps: int
     bank_angle_deg: float | None = None
+    exit: PatternExit | None = None
 
 
 #: The patterns a waypoint can fly.
@@ -349,13 +370,18 @@ def _start(cfg) -> Start:
 
 def _pattern(p) -> Pattern:
     bank = _optional_number(p, "bank_angle_deg")
+    e = p.get("exit")
+    exit_ = None if e is None else PatternExit(
+        alt_ft=_optional_number(e, "alt_ft"), speed_kt=_optional_number(e, "speed_kt"),
+        change=e.get("change", "spread"))
     if p["type"] == "orbit":
         return Orbit(turns=int(p["turns"]), direction=p.get("direction", "right"),
-                     bank_angle_deg=bank)
+                     bank_angle_deg=bank, exit=exit_)
     return Racetrack(inbound_course_deg=_optional_number(p, "inbound_course_deg"),
                      leg_time_min=_optional_number(p, "leg_time_min"),
                      leg_length_nm=_optional_number(p, "leg_length_nm"),
-                     turns=p.get("turns", "right"), laps=int(p["laps"]), bank_angle_deg=bank)
+                     turns=p.get("turns", "right"), laps=int(p["laps"]), bank_angle_deg=bank,
+                     exit=exit_)
 
 
 def _phase(p) -> Phase:

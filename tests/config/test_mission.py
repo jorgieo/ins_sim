@@ -9,7 +9,8 @@ import pytest
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
 from ins_sim.config.mission import (Airborne, Climb, Defaults, GroundRoll, Mission, Orbit,
-                                    OnGround, Racetrack, Site, SpeedRamp, Takeoff, Waypoint,
+                                    OnGround, PatternExit, Racetrack, Site, SpeedRamp, Takeoff,
+                                    Waypoint,
                                     build, dump_mission, mission_from_dict, validate)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -115,14 +116,24 @@ def test_optional_keys_left_out(tmp_path):
 def test_a_racetrack_and_its_defaults(tmp_path):
     phases = _model(tmp_path, (FIXTURES / "bqn_racetrack.yaml").read_text(encoding="utf-8")).phases
     assert phases[0].pattern == Racetrack(laps=2)
-    assert phases[1].pattern == Racetrack(inbound_course_deg=90.0, leg_length_nm=4.0, turns="left",
-                                          laps=1, bank_angle_deg=30.0)
+    assert phases[1].pattern == Racetrack(
+        inbound_course_deg=90.0, leg_length_nm=4.0, turns="left", laps=1, bank_angle_deg=30.0,
+        exit=PatternExit(alt_ft=9000.0, speed_kt=200.0, change="last_leg"))
     assert type(phases[1].pattern.laps) is int
     text = dump_mission(Mission(start=AIRBORNE_START, phases=[
         Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=5000.0, pattern=phases[1].pattern)]))
     assert ("    pattern:\n      type: racetrack\n      inbound_course_deg: 90.0\n"
             "      leg_length_nm: 4.0\n      turns: left\n      laps: 1\n"
-            "      bank_angle_deg: 30.0\n") in text
+            "      bank_angle_deg: 30.0\n      exit:\n        alt_ft: 9000.0\n"
+            "        speed_kt: 200.0\n        change: last_leg\n") in text
+
+
+def test_an_exit_keeps_what_it_gives(tmp_path):
+    text = AIRBORNE.replace("bank_angle_deg: 30}", "bank_angle_deg: 30, exit: {alt_ft: 5500}}")
+    pattern = _model(tmp_path, text).phases[1].pattern
+    assert pattern.exit == PatternExit(alt_ft=5500.0)
+    assert pattern.exit.change == "spread"
+    assert _reread(tmp_path, _model(tmp_path, text)) == _model(tmp_path, text)
 
 
 def test_each_phase_class_names_its_type():
@@ -336,6 +347,10 @@ TAKEOFF = Takeoff(pitch_deg=5.0, speed_kt=200.0, duration_s=10.0)
                                         pattern=Racetrack(laps=2, leg_time_min=1.0,
                                                           leg_length_nm=5.0))),
      "phase 3 (waypoint), `pattern` (racetrack): give `leg_time_min` or `leg_length_nm`"),
+    (_on_ground(ROLL, TAKEOFF, Waypoint(lat_deg=18.6, lon_deg=-66.9, alt_ft=3000.0,
+                                        pattern=Orbit(turns=1, exit=PatternExit(
+                                            alt_ft=20000.0, change="last_leg")))),
+     "phase 3 (waypoint), `pattern` (orbit): the `exit` climb of 17000 ft over its last circle"),
 ])
 def test_validate_names_the_rule_a_mission_breaks(mission, reason):
     with pytest.raises(ConfigError) as caught:

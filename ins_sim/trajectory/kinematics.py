@@ -27,6 +27,9 @@ from ins_sim.core.earth_model import (
 )
 from ins_sim.trajectory.spline import NEDSplinePath
 
+# Units of the mission file, and standard gravity for turn radii.
+_FT, _KT, _NM, _G0 = 0.3048, 0.514444, 1852.0, 9.80665
+
 
 # =========================================================================
 # 1. Navigation-grade truth trajectory
@@ -589,6 +592,77 @@ def _orbit(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt
     return pos, vel
 
 
+def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
+              delta_deg=None, dist_m=None):
+    """Generates a turn or a straight that changes speed and altitude steadily.
+
+    The speed along the path changes steadily in time from speed_start to
+    speed_end. The altitude changes in step with the distance flown, at a
+    constant flight-path angle, from the entry's to alt_ned_end. To end on
+    its length at a whole sample, the segment adds a gentle bump of speed,
+    zero at both ends, so it starts and ends on its speeds exactly; the
+    radius of a turn is kept.
+
+    Args:
+        entry: Entry NED position, shape (3,) [m].
+        hdg_deg: Heading at the start [deg].
+        speed_start: Speed along the path at the start [m/s].
+        speed_end: Speed along the path at the end [m/s].
+        alt_ned_end: NED Down coordinate at the end [m].
+        R_turn: Turn radius [m].
+        dt: Sample interval [s].
+        delta_deg: For a turn, the signed heading change [deg], positive
+            to the right. Defaults to None.
+        dist_m: For a straight, its horizontal length [m]. Defaults to None.
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray, float]: (pos, vel, exit_hdg),
+            NED position and velocity arrays (each shape (N, 3)), and the
+            heading at the end [deg].
+    """
+    psi0 = np.radians(hdg_deg)
+    if delta_deg is not None:
+        sign = 1.0 if delta_deg >= 0.0 else -1.0
+        length = abs(np.radians(delta_deg)) * R_turn
+    else:
+        length = float(dist_m)
+    climb = alt_ned_end - entry[2]
+    cos_gamma = length / np.hypot(length, climb) if length > 0.0 else 1.0
+    v_h_mean = 0.5 * (speed_start + speed_end) * cos_gamma
+    steps = round(length / (v_h_mean * dt)) if length > 0.0 else 0
+    if steps == 0:                      # less than half a step to go
+        return (np.array([entry], dtype=float),
+                np.array([[speed_start * np.cos(psi0), speed_start * np.sin(psi0), 0.0]]),
+                float(hdg_deg))
+    n = np.arange(steps + 1, dtype=float)   # an int sum of k (steps - k) can overflow
+    v_a, v_b = speed_start * cos_gamma, speed_end * cos_gamma
+    # The truth steps each sample's velocity forward (forward Euler), so the
+    # length is the sum of v_h dt over the first `steps` samples. A bump
+    # c k (steps - k) in speed, zero at both ends, makes that sum the
+    # length, so the segment ends on it, and on both speeds, exactly.
+    ramp = v_a + (v_b - v_a) * n / steps
+    bump = n * (steps - n)
+    short = length / dt - ramp[:-1].sum()
+    if bump[:-1].sum() > 0:
+        v_h = ramp + short / bump[:-1].sum() * bump
+    else:                               # a single step: scale it
+        v_h = ramp * length / (ramp[0] * dt)
+    s = np.concatenate([[0.0], np.cumsum(v_h[:-1] * dt)])
+    t_ = n * dt
+    if delta_deg is not None:
+        psi = psi0 + sign * s / R_turn
+        north = entry[0] + sign * R_turn * (np.sin(psi) - np.sin(psi0))
+        east = entry[1] + sign * R_turn * (np.cos(psi0) - np.cos(psi))
+    else:
+        psi = np.full_like(t_, psi0)
+        north = entry[0] + s * np.cos(psi0)
+        east = entry[1] + s * np.sin(psi0)
+    pos = np.column_stack([north, east, entry[2] + climb * s / length])
+    vel = np.column_stack([v_h * np.cos(psi), v_h * np.sin(psi), climb / length * v_h])
+    exit_hdg = float(np.degrees(psi[-1])) if delta_deg is not None else float(hdg_deg)
+    return pos, vel, exit_hdg
+
+
 def _dubins(start, hdg_start_deg, end, hdg_end_deg, R_turn):
     """Finds the shortest path of turns and a straight between two poses.
 
@@ -664,7 +738,7 @@ def _dubins(start, hdg_start_deg, end, hdg_end_deg, R_turn):
 
 
 def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps,
-               turns="right", dt=0.1):
+               turns="right", dt=0.1, law=None):
     """Flies laps of a racetrack whose inbound leg ends at a fix.
 
     A lap starts at the fix: a 180° turn, the outbound leg from abeam the
@@ -687,11 +761,16 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         laps: Number of laps, a whole number above 0.
         turns: Direction of the turns, 'right' or 'left'. Defaults to 'right'.
         dt: Sample interval [s]. Defaults to 0.1.
+        law: None to hold the speed and altitude. Otherwise a function of
+            (distance flown before a segment [m], its length [m], whether
+            it is the last) giving (speed at its start, speed at its end
+            [m/s], NED Down at its end [m]), which `_changing` flies.
 
     Returns:
-        tuple[numpy.ndarray, numpy.ndarray, float]: (pos, vel, exit_hdg),
-            the joined NED position and velocity arrays (each shape
-            (N, 3)), and the heading at the fix after the last lap [deg].
+        tuple: (pos, vel, exit_hdg, length, last_length): the joined NED
+            position and velocity arrays (each shape (N, 3)), the heading
+            at the fix after the last lap [deg], the horizontal length of
+            the turns and straights [m], and that of the last inbound leg [m].
     """
     sign = 1.0 if turns == "right" else -1.0
     course = np.radians(inbound_deg)
@@ -701,6 +780,7 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
     alt_ned = float(entry[2])
     segments = []
     pos_now, hdg_now = np.asarray(entry, dtype=float), float(hdg_deg)
+    flown = 0.0                         # horizontal length of the segments so far [m]
 
     def fly(pos, vel, hdg):
         nonlocal pos_now, hdg_now, geo
@@ -711,12 +791,27 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         geo = _advance_geodetic(geo, vel, dt)
 
     def turn(delta_deg):
-        pos, vel, exit_hdg = _turn(pos_now, hdg_now, None, speed, alt_ned, R_turn, dt,
-                                   delta_deg=delta_deg)
+        nonlocal flown
+        length = abs(np.radians(delta_deg)) * R_turn
+        if law is None:
+            pos, vel, exit_hdg = _turn(pos_now, hdg_now, None, speed, alt_ned, R_turn, dt,
+                                       delta_deg=delta_deg)
+        else:
+            v_a, v_b, D_b = law(flown, length, False)
+            pos, vel, exit_hdg = _changing(pos_now, hdg_now, v_a, v_b, D_b, R_turn, dt,
+                                           delta_deg=delta_deg)
+        flown += length
         fly(pos, vel, exit_hdg)
 
-    def straight(hdg, dist_m):
-        fly(*_straight(pos_now, hdg, dist_m, speed, dt), hdg)
+    def straight(hdg, dist_m, last=False):
+        nonlocal flown
+        if law is None:
+            fly(*_straight(pos_now, hdg, dist_m, speed, dt), hdg)
+        else:
+            v_a, v_b, D_b = law(flown, dist_m, last)
+            pos, vel, _ = _changing(pos_now, hdg, v_a, v_b, D_b, R_turn, dt, dist_m=dist_m)
+            fly(pos, vel, hdg)
+        flown += dist_m
 
     def half_circle_to(hdg_deg):
         # About 180° the way of the turns, ending on hdg_deg exactly, so a
@@ -742,10 +837,101 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         half_circle_to(inbound_deg)
         bearing_deg, dist_h_m = _rhumb_line(np.degrees(geo[0]), np.degrees(geo[1]),
                                             fix[0], fix[1], geo[2])
-        straight(bearing_deg, dist_h_m)
+        straight(bearing_deg, dist_h_m, last=lap == laps - 1)
     # --8<-- [end:racetrack_lap]
     pos, vel = _join(segments)
-    return pos, vel, hdg_now
+    return pos, vel, hdg_now, flown, dist_h_m
+
+
+def _pattern_radius(pattern, speed, speed_exit, bank_deg_default):
+    """The turn radius of a pattern [m]: at its bank angle, for the faster of its two speeds."""
+    bank_rad = np.radians(float(pattern.get("bank_angle_deg", bank_deg_default)))
+    return max(speed, speed_exit) ** 2 / (_G0 * np.tan(bank_rad))
+
+
+def _exit_law(speed, speed_exit, alt_ned, alt_ned_exit, length_m=None):
+    """The speed and altitude of a pattern's change, as `_racetrack`'s `law`.
+
+    Spread over the pattern (length_m given, its length [m]), both change
+    steadily with the distance flown; on its last leg (length_m None),
+    only on the last segment. Either way the last segment ends on the exit
+    values exactly.
+    """
+    def at(s_m):
+        f = 0.0 if length_m is None else min(s_m / length_m, 1.0)
+        return speed + (speed_exit - speed) * f, alt_ned + (alt_ned_exit - alt_ned) * f
+
+    def law(flown_m, segment_m, last):
+        v_a = at(flown_m)[0]
+        v_b, D_b = (speed_exit, alt_ned_exit) if last else at(flown_m + segment_m)
+        return v_a, v_b, D_b
+    return law
+
+
+def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_deg_default,
+                 alt0_msl, dt):
+    """Flies a waypoint's pattern from its fix, with its exit change if it has one.
+
+    Args:
+        pattern: The waypoint's checked `pattern` mapping.
+        entry: NED position at the fix, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        hdg_deg: Heading on reaching the fix [deg].
+        speed: Speed on reaching the fix [m/s].
+        alt_ned: NED Down coordinate at the fix [m].
+        alt_m: Altitude at the fix, above mean sea level [m].
+        fix: (lat_deg, lon_deg) of the fix [deg].
+        bank_deg_default: `defaults.bank_angle_deg` [deg].
+        alt0_msl: Altitude of the NED origin, above mean sea level [m].
+        dt: Sample interval [s].
+
+    Returns:
+        tuple: (pos, vel, exit_hdg, speed_exit, alt_exit_m): the NED
+            position and velocity arrays, the heading [deg], speed [m/s]
+            and altitude above mean sea level [m] at the end.
+    """
+    exit_ = pattern.get("exit") or {}
+    speed_exit = float(exit_["speed_kt"]) * _KT if "speed_kt" in exit_ else speed
+    alt_exit_m = float(exit_["alt_ft"]) * _FT if "alt_ft" in exit_ else alt_m
+    alt_ned_exit = -(alt_exit_m - alt0_msl)
+    changes = speed_exit != speed or alt_ned_exit != alt_ned
+    last_leg = exit_.get("change", "spread") == "last_leg"
+    R_turn = _pattern_radius(pattern, speed, speed_exit, bank_deg_default)
+
+    if pattern["type"] == "orbit":
+        turns = int(pattern["turns"])
+        sign = 1.0 if pattern.get("direction", "right") == "right" else -1.0
+        if not changes:
+            pos, vel = _orbit(entry, hdg_deg, speed, alt_ned, turns, R_turn,
+                              direction=pattern.get("direction", "right"), dt=dt)
+            return pos, vel, hdg_deg, speed, alt_m
+        # The change over every circle, or over the last.
+        held = turns - 1 if last_leg else 0
+        segments = []
+        if held:
+            segments.append(_orbit(entry, hdg_deg, speed, alt_ned, held, R_turn,
+                                   direction=pattern.get("direction", "right"), dt=dt))
+            entry = segments[-1][0][-1]
+        pos, vel, _ = _changing(entry, hdg_deg, speed, speed_exit, alt_ned_exit, R_turn, dt,
+                                delta_deg=sign * 360.0 * (turns - held))
+        segments.append((pos, vel))
+        pos, vel = _join(segments)
+        return pos, vel, hdg_deg, speed_exit, alt_exit_m
+
+    # Racetrack: laid out once at the entry speed to measure it, then
+    # flown again with the change spread over it or on its last leg.
+    if "leg_length_nm" in pattern:
+        leg_m = float(pattern["leg_length_nm"]) * _NM
+    else:
+        leg_m = float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed
+    args = (entry, geo, hdg_deg, speed, R_turn, fix,
+            float(pattern.get("inbound_course_deg", hdg_deg)), leg_m, int(pattern["laps"]),
+            pattern.get("turns", "right"), dt)
+    pos, vel, exit_hdg, length, _ = _racetrack(*args)
+    if changes:
+        law = _exit_law(speed, speed_exit, alt_ned, alt_ned_exit, None if last_leg else length)
+        pos, vel, exit_hdg, _, _ = _racetrack(*args, law=law)
+    return pos, vel, exit_hdg, speed_exit, alt_exit_m
 
 
 def _pitch_transition(entry, hdg_deg, speed, pitch_start_deg, pitch_end_deg,
@@ -1233,25 +1419,15 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             # Optional pattern on arrival, entered at the fix
             pattern = phase.get("pattern")
             if pattern is not None:
-                bank_rad = np.radians(float(pattern.get("bank_angle_deg", nav_bank_deg)))
-                R_pat    = state["speed"] ** 2 / (g0 * np.tan(bank_rad))
+                pos_p, vel_p, state["hdg_deg"], v_exit, alt_exit_m = _fly_pattern(
+                    pattern, sub_pos[-1], _advance_geodetic(geo, sub_vel, tau_i),
+                    state["hdg_deg"], state["speed"], state["alt_ned"], wp_alt_m,
+                    (wp_lat, wp_lon), nav_bank_deg, alt0_msl, tau_i)
                 if R_turn_global is None:
-                    R_turn_global = R_pat
-                if pattern["type"] == "orbit":
-                    pos_p, vel_p = _orbit(
-                        sub_pos[-1], state["hdg_deg"], state["speed"],
-                        state["alt_ned"], int(pattern["turns"]),
-                        R_pat, direction=pattern.get("direction", "right"), dt=tau_i)
-                else:                           # racetrack
-                    if "leg_length_nm" in pattern:
-                        leg_m = float(pattern["leg_length_nm"]) * NM
-                    else:
-                        leg_m = float(pattern.get("leg_time_min", 1.0)) * 60.0 * state["speed"]
-                    pos_p, vel_p, state["hdg_deg"] = _racetrack(
-                        sub_pos[-1], _advance_geodetic(geo, sub_vel, tau_i),
-                        state["hdg_deg"], state["speed"], R_pat, (wp_lat, wp_lon),
-                        float(pattern.get("inbound_course_deg", state["hdg_deg"])),
-                        leg_m, int(pattern["laps"]), pattern.get("turns", "right"), tau_i)
+                    R_turn_global = _pattern_radius(pattern, state["speed"], v_exit,
+                                                    nav_bank_deg)
+                state["speed"] = v_exit
+                ALT_CRUISE     = alt_exit_m
                 sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_p, vel_p)])
 
             pos = sub_pos

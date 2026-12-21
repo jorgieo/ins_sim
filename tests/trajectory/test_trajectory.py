@@ -11,6 +11,7 @@ from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
     _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
     _straight, _climb, _turn, _orbit, _join, _dubins, _racetrack, build_trajectory_from_config,
+    _changing, _fly_pattern,
 )
 from ins_sim.config.checks import read_mission_text
 
@@ -316,7 +317,11 @@ def test_missions_reach_their_waypoints(path, tau_i):
         north = (truth.L_b - L) * (R_N + truth.h_b)
         east = (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L)
         miss = np.hypot(north, east)
-        k = int(miss.argmin())
+        # On arrival: a pattern may pass over the fix again, at its exit altitude.
+        near = np.flatnonzero(miss < 50.0)
+        gaps = np.flatnonzero(np.diff(near) > 1)
+        first = near[: gaps[0] + 1] if len(gaps) else near
+        k = int(first[miss[first].argmin()])
         assert miss[k] < 10.0, phase
         # A leg that ends a climb or descent is rounded off by the velocity
         # smoothing, by about 0.8 s of its vertical speed; a level one is not.
@@ -614,7 +619,7 @@ def test_racetrack_legs_and_turns_have_their_size(turns):
     # abeam the fix, 2R to the side of the turns, and the far turn reaches
     # R beyond it. A turn ending on a whole step changes R by up to 0.08%.
     speed, R, leg_m, dt = 100.0, 2000.0, 5000.0, 0.1
-    pos, vel, hdg = _racetrack(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0),
+    pos, vel, hdg, *_ = _racetrack(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0),
                                0.0, leg_m, 2, turns, dt)
     side = 1.0 if turns == "right" else -1.0
     assert pos[:, 0].min() == pytest.approx(-(leg_m + R), abs=5.0)
@@ -664,4 +669,112 @@ phases:
     assert lap_steps.max() - lap_steps.min() <= 1
     # The next phase flies on along the inbound course.
     assert np.degrees(truth.euler_nb[-1, 2]) % 360.0 == pytest.approx(90.0, abs=0.1)
+
+
+# =========================================================================
+# Pattern exits (#156)
+# =========================================================================
+@pytest.mark.parametrize("kind", ["turn", "straight"])
+def test_a_changing_segment_ends_on_its_length_speed_and_altitude(kind):
+    # 2000 m of path, 110 to 90 m/s, down 150 m at a steady flight-path angle.
+    R, dt = 1000.0, 0.1
+    shape = dict(delta_deg=np.degrees(2.0)) if kind == "turn" else dict(dist_m=2000.0)
+    pos, vel, hdg = _changing(np.array([5.0, 7.0, -900.0]), 30.0, 110.0, 90.0, -750.0, R, dt,
+                              **shape)
+    assert pos[-1, 2] == pytest.approx(-750.0, abs=1e-9)
+    speed = np.linalg.norm(vel, axis=1)
+    assert speed[0] == pytest.approx(110.0, rel=1e-3) and speed[-1] == pytest.approx(90.0, rel=1e-3)
+    gamma = np.arctan2(vel[:, 2], np.hypot(vel[:, 0], vel[:, 1]))
+    np.testing.assert_allclose(gamma, gamma[0], atol=1e-12)          # one flight-path angle
+    if kind == "turn":
+        assert hdg == pytest.approx(30.0 + np.degrees(2.0))
+        np.testing.assert_allclose(np.hypot(*(pos[:, :2] - pos[0, :2]).T).max(),
+                                   2 * R * np.sin(1.0), rtol=1e-3)    # the chord of 2 rad
+    else:
+        assert np.hypot(*(pos[-1, :2] - pos[0, :2])) == pytest.approx(2000.0, abs=1e-9)
+
+
+EXITS = [
+    "{type: orbit, turns: 3, exit: {alt_ft: 7000, speed_kt: 180}}",
+    "{type: orbit, turns: 3, exit: {alt_ft: 11000, change: last_leg}}",
+    "{type: orbit, turns: 1, exit: {speed_kt: 250}}",
+    "{type: racetrack, laps: 3, exit: {alt_ft: 7000, speed_kt: 180}}",
+    "{type: racetrack, laps: 3, inbound_course_deg: 270, exit: {alt_ft: 7000, speed_kt: 250}}",
+    "{type: racetrack, laps: 2, exit: {alt_ft: 9500, speed_kt: 180, change: last_leg}}",
+]
+
+
+def _exit_mission(pattern, dt_s):
+    return read_mission_text(f"""\
+format: 2
+simulation_time: {{dt_s: {dt_s}}}
+start:
+  airborne: {{lat_deg: 18.5, lon_deg: -67.0, alt_ft: 10000, heading_deg: 90, speed_kt: 220}}
+phases:
+  - type: waypoint
+    lat_deg: 18.55
+    lon_deg: -66.7
+    alt_ft: 10000
+    pattern: {pattern}
+  - type: speed_ramp
+    duration_s: 60
+    speed_end_kt: 200
+""")
+
+
+def _pattern_of(cfg, dt):
+    """The waypoint's pattern flown alone, from the fix, at 220 kt and 10,000 ft."""
+    return _fly_pattern(cfg["phases"][0]["pattern"], np.zeros(3),
+                        (np.radians(18.55), np.radians(-66.7), 3048.0), 76.0, 220 * 0.514444,
+                        0.0, 3048.0, (18.55, -66.7), 25.0, 3048.0, dt)
+
+
+@pytest.mark.parametrize("dt", [0.1, 1.0])
+@pytest.mark.parametrize("pattern", EXITS)
+def test_a_pattern_ends_on_its_exit_altitude_and_speed(pattern, dt):
+    cfg = _exit_mission(pattern, dt)
+    exit_ = cfg["phases"][0]["pattern"]["exit"]
+    pos, vel, _, speed_exit, alt_exit_m = _pattern_of(cfg, dt)
+    alt_ft = exit_.get("alt_ft", 10000)
+    assert alt_exit_m == pytest.approx(alt_ft * 0.3048)
+    assert -pos[-1, 2] == pytest.approx((alt_ft - 10000) * 0.3048, abs=1.0)
+    speed_kt = exit_.get("speed_kt", 220)
+    assert np.linalg.norm(vel[-1]) / 0.514444 == pytest.approx(speed_kt, abs=0.5)
+    assert speed_exit == pytest.approx(speed_kt * 0.514444)
+    # The truth settles on them once the velocity smoothing has passed,
+    # and flies on from there.
+    truth = build_trajectory_from_config(cfg).truth
+    k = len(truth.t) - 1 - int(round(45.0 / dt))         # 15 s into the last 60 s
+    assert truth.h_b[k] == pytest.approx(alt_ft * 0.3048, abs=1.0)
+
+
+@pytest.mark.parametrize("dt", [0.1, 1.0])
+@pytest.mark.parametrize("pattern", [p for p in EXITS if "racetrack" in p])
+def test_a_racetrack_that_changes_still_passes_its_fix_every_lap(pattern, dt):
+    from ins_sim.core.earth_model import wgs84_radii
+    truth = build_trajectory_from_config(_exit_mission(pattern, dt)).truth
+    L, lam = np.radians(18.55), np.radians(-66.7)
+    R_N, R_E = wgs84_radii(L)
+    miss = np.hypot((truth.L_b - L) * (R_N + truth.h_b),
+                    (truth.lambda_b - lam) * (R_E + truth.h_b) * np.cos(L))
+    passes = [k for k in range(1, len(miss) - 1)
+              if miss[k] <= miss[k - 1] and miss[k] < miss[k + 1] and miss[k] < 10.0]
+    assert len(passes) == int(pattern.split("laps: ")[1][0]) + 1
+
+
+def test_a_last_leg_change_holds_until_the_last_leg():
+    # Two laps of 1-minute legs, the descent on the last inbound leg only.
+    cfg = _exit_mission(EXITS[-1], 0.1)
+    pos, vel, *_ = _pattern_of(cfg, 0.1)
+    descending = np.flatnonzero(np.abs(vel[:, 2]) > 1e-9)
+    assert pos[descending[0], 2] == pytest.approx(0.0, abs=1e-9)    # level until then
+    leg_s = len(vel) - descending[0]                                 # samples on that leg
+    assert leg_s * 0.1 == pytest.approx(60.0 * 220 / 200, rel=0.05)  # a leg at about 200 kt
+    gamma = np.degrees(np.arctan2(vel[descending, 2], np.hypot(vel[descending, 0],
+                                                               vel[descending, 1])))
+    np.testing.assert_allclose(gamma, gamma[0], atol=1e-9)
+    # Spread over the whole pattern, the same descent is far shallower.
+    spread = _exit_mission(EXITS[-1].replace(", change: last_leg", ""), 0.1)
+    _, vel_s, *_ = _pattern_of(spread, 0.1)
+    assert np.abs(vel_s[:, 2]).max() < 0.2 * np.abs(vel[:, 2]).max()
 
