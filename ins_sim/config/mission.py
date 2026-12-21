@@ -195,8 +195,8 @@ class PatternExit:
         alt_ft: Altitude at the end, above mean sea level [ft], or None to keep it.
         speed_kt: Speed at the end [kt], or None to keep it.
         change: 'spread' to change steadily over the whole pattern, or
-            'last_leg' over its last leg: an orbit's last circle or a
-            racetrack's last inbound leg.
+            'last_leg' over its last leg: an orbit's or a figure-eight's
+            last circle, or a racetrack's last inbound leg.
     """
 
     alt_ft: float | None = None

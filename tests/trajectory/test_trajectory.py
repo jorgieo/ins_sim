@@ -703,6 +703,9 @@ EXITS = [
     "{type: racetrack, laps: 3, exit: {alt_ft: 7000, speed_kt: 180}}",
     "{type: racetrack, laps: 3, inbound_course_deg: 270, exit: {alt_ft: 7000, speed_kt: 250}}",
     "{type: racetrack, laps: 2, exit: {alt_ft: 9500, speed_kt: 180, change: last_leg}}",
+    "{type: figure_eight, loops: 2, exit: {alt_ft: 8000, speed_kt: 190}}",
+    "{type: figure_eight, loops: 2, axis_deg: 0, exit: {alt_ft: 11000, speed_kt: 200, "
+    "change: last_leg}}",                               # joined, then the last circle
 ]
 
 
@@ -764,9 +767,20 @@ def test_a_racetrack_that_changes_still_passes_its_fix_every_lap(pattern, dt):
     assert len(passes) == int(pattern.split("laps: ")[1][0]) + 1
 
 
+def test_a_figure_eight_last_leg_change_holds_until_the_last_circle():
+    pos, vel, *_ = _pattern_of(_exit_mission(EXITS[-1], 0.1), 0.1)
+    climbing = np.flatnonzero(np.abs(vel[:, 2]) > 1e-9)
+    assert pos[climbing[0], 2] == pytest.approx(0.0, abs=1e-9)      # level until then
+    R = (220 * 0.514444) ** 2 / (9.80665 * np.tan(np.radians(25.0)))  # the faster speed's
+    flown = (np.hypot(vel[climbing[:-1], 0], vel[climbing[:-1], 1]) * 0.1).sum()
+    assert flown == pytest.approx(2 * np.pi * R, rel=1e-3)          # one circle
+    gamma = np.arctan2(vel[climbing, 2], np.hypot(vel[climbing, 0], vel[climbing, 1]))
+    np.testing.assert_allclose(gamma, gamma[0], atol=1e-9)
+
+
 def test_a_last_leg_change_holds_until_the_last_leg():
     # Two laps of 1-minute legs, the descent on the last inbound leg only.
-    cfg = _exit_mission(EXITS[-1], 0.1)
+    cfg = _exit_mission(EXITS[5], 0.1)
     pos, vel, *_ = _pattern_of(cfg, 0.1)
     descending = np.flatnonzero(np.abs(vel[:, 2]) > 1e-9)
     assert pos[descending[0], 2] == pytest.approx(0.0, abs=1e-9)    # level until then
@@ -776,7 +790,7 @@ def test_a_last_leg_change_holds_until_the_last_leg():
                                                                vel[descending, 1])))
     np.testing.assert_allclose(gamma, gamma[0], atol=1e-9)
     # Spread over the whole pattern, the same descent is far shallower.
-    spread = _exit_mission(EXITS[-1].replace(", change: last_leg", ""), 0.1)
+    spread = _exit_mission(EXITS[5].replace(", change: last_leg", ""), 0.1)
     _, vel_s, *_ = _pattern_of(spread, 0.1)
     assert np.abs(vel_s[:, 2]).max() < 0.2 * np.abs(vel[:, 2]).max()
 
