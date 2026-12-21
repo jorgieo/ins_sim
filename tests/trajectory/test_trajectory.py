@@ -215,9 +215,10 @@ def test_first_phase_must_be_a_ground_roll(tmp_path):
         build_trajectory(path, tau_i=0.5)
 
 
-def test_only_the_first_phase_can_be_a_ground_roll(tmp_path):
+def test_a_later_ground_roll_needs_a_landing_that_stops(tmp_path):
     path = _mission(tmp_path, ROLL_AND_TAKEOFF + ROLL_AND_TAKEOFF[:1])
-    with pytest.raises(ValueError, match="only the first phase"):
+    with pytest.raises(ValueError, match="must be the first phase, or come straight after a "
+                                         "'landing'"):
         build_trajectory(path, tau_i=0.5)
 
 

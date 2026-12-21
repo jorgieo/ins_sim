@@ -80,7 +80,8 @@ def test_text_where_a_number_belongs(tmp_path):
     (lambda t: re.sub(r"type:(\s+)ground_roll", r"type:\1takeoff", t, count=1),
      "the first phase must be a 'ground_roll'"),
     (lambda t: re.sub(r"type:(\s+)takeoff", r"type:\1ground_roll", t, count=1),
-     "phase 2 (ground_roll): only the first phase can be a 'ground_roll'"),
+     "phase 2 (ground_roll): a 'ground_roll' must be the first phase, or come straight after "
+     "a 'landing' with `after_touchdown: stop`"),
     (lambda t: re.sub(r"direction:(\s+)\w+", r"direction:\1sideways", t, count=1),
      "`direction` must be right or left, not 'sideways'"),
     (lambda t: re.sub(r"turns:(\s+)\d+", r"turns:\g<1>1.5", t, count=1),
@@ -311,10 +312,10 @@ def test_format_1_has_no_start(tmp_path):
     (lambda t: t.replace("  - type: waypoint", "  - {type: ground_roll, run_length_m: 1800, "
                                                "speed_final_kt: 150}\n  - type: waypoint"),
      r"type: ground_roll", "phase 1 (ground_roll): a mission with an airborne start can't "
-                           "have a 'ground_roll'"),
+                           "begin with a 'ground_roll'"),
     (lambda t: t + "  - {type: ground_roll, run_length_m: 1800, speed_final_kt: 150}\n",
-     r"type: ground_roll", "phase 2 (ground_roll): a mission with an airborne start can't "
-                           "have a 'ground_roll'"),
+     r"type: ground_roll", "phase 2 (ground_roll): a 'ground_roll' must be the first phase, "
+                           "or come straight after a 'landing'"),
     (lambda t: t.replace("speed_kt: 250.0", "speed_kt: 0"),
      r"speed_kt: 0", "`start`, `airborne`: `speed_kt` must be above 0, not 0"),
     (lambda t: t.replace("  - type: waypoint", "  - {type: takeoff, pitch_deg: 10, speed_kt: 250, "
@@ -847,3 +848,189 @@ def test_the_exit_angle_uses_the_speed_at_the_waypoint(tmp_path, waypoint_speed,
     else:
         read_mission(_write(tmp_path, text))
 
+
+
+# --------------------------------------------------------------------------
+# Landing (#162)
+# --------------------------------------------------------------------------
+
+# A sortie with each kind of landing: a touch and go on TJBQ 08 with every
+# default, a full stop there with every key given, then a stop-and-go, and
+# a landing at a site that ends the mission.
+LANDINGS = """format: 2
+start:
+  airborne: {lat_deg: 18.6, lon_deg: -67.3, alt_ft: 3000, heading_deg: 90, speed_kt: 180}
+simulation_time: {dt_s: 0.1}
+phases:
+  - type: landing
+    label: Touch and go
+    runway: {airport: TJBQ, runway: "08"}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 125}
+    after_touchdown: touch_and_go
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - {type: climb, pitch_deg: 8, speed_kt: 180, to_altitude_ft: 3000}
+  - type: landing
+    label: Full stop
+    runway: {airport: TJBQ, runway: "08"}
+    approach:
+      final_length_nm: 6
+      glide_path_deg: 3.2
+      speed_kt: 140
+      threshold_crossing_height_ft: 55
+    touchdown:
+      distance_m: 350
+      speed_kt: 125
+    rollout_decel_mps2: 1.5
+    assess:
+      decision_height_ft: 250
+  - {type: ground_roll, run_length_m: 1500, speed_final_kt: 150}
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - type: landing
+    label: Field
+    site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 120}
+    after_touchdown: end
+"""
+
+_FIELD_SITE = "    site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}\n"
+_FULL_STOP = r"type: landing\n    label: Full stop"
+_FIELD = r"type: landing\n    label: Field"
+
+
+def test_a_sortie_with_landings_is_read(tmp_path):
+    from ins_sim.config.runways import find_runway
+    data = read_mission(_write(tmp_path, LANDINGS))
+    end = find_runway("TJBQ", "08")
+    # A runway's threshold is put in `site`, so the builder reads one either way.
+    assert data["phases"][0]["site"] == {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
+                                         "elevation_ft": end.elevation_ft,
+                                         "heading_deg": end.heading_deg}
+    assert data["phases"][6]["site"]["elevation_ft"] == 237
+
+
+@pytest.mark.parametrize("edit", [
+    lambda t: t.replace("    after_touchdown: end\n", ""),           # stop, the default, last
+    lambda t: t.replace("      decision_height_ft: 250\n", ""),      # an empty `assess`
+    lambda t: t.replace("threshold_crossing_height_ft: 55", "threshold_crossing_height_ft: 0"),
+])
+def test_landing_variants_that_pass(tmp_path, edit):
+    read_mission(_write(tmp_path, edit(LANDINGS)))
+
+
+@pytest.mark.parametrize("edit, at, reason", [
+    # Where it lands
+    (lambda t: t.replace(_FIELD_SITE, ""), _FIELD,
+     'phase 7 (landing "Field") needs a `runway` or a `site`'),
+    (lambda t: t.replace("    site: {", "    sites: {"), _FIELD,
+     'phase 7 (landing "Field") needs a `runway` or a `site` (is `sites` a misspelling of it?)'),
+    (lambda t: t.replace('    runway: {airport: TJBQ, runway: "08"}\n    approach:\n',
+                         '    runway: {airport: TJBQ, runway: "08"}\n    site: {lat_deg: 1}\n'
+                         '    approach:\n'),
+     r"site: \{lat_deg: 1\}", 'phase 4 (landing "Full stop"): give a `runway` or a `site`, '
+                              "not both"),
+    (lambda t: t.replace(", heading_deg: 80}", "}"), r"site: \{lat_deg: 18.49",
+     'phase 7 (landing "Field"), `site` has no `heading_deg`'),
+    (lambda t: t.replace('runway: {airport: TJBQ, runway: "08"}', 'runway: {airport: TJBQ, '
+                         'runway: "09"}', 1), r'runway: "09"',
+     'phase 1 (landing "Touch and go"), `runway`: '),
+    # The approach
+    (lambda t: t.replace("    approach: {speed_kt: 140}\n    touchdown: {speed_kt: 120}",
+                         "    touchdown: {speed_kt: 120}"), _FIELD,
+     'phase 7 (landing "Field") has no `approach`; it needs at least `speed_kt`'),
+    (lambda t: t.replace("    approach: {speed_kt: 140}\n    touchdown: {speed_kt: 120}",
+                         "    approach: {final_length_nm: 5}\n    touchdown: {speed_kt: 120}"),
+     r"approach: \{final_length_nm: 5\}",
+     'phase 7 (landing "Field"), `approach` has no `speed_kt`'),
+    (lambda t: t.replace("final_length_nm: 6", "final_length_nm: 0"), r"final_length_nm: 0",
+     'phase 4 (landing "Full stop"), `approach`: `final_length_nm` must be above 0'),
+    (lambda t: t.replace("glide_path_deg: 3.2", "glide_path_deg: 0"), r"glide_path_deg: 0",
+     'phase 4 (landing "Full stop"), `approach`: `glide_path_deg` must be above 0'),
+    (lambda t: t.replace("glide_path_deg: 3.2", "glide_path_deg: 7"), r"glide_path_deg: 7",
+     'phase 4 (landing "Full stop"), `approach`: a `glide_path_deg` of 7° is steeper than '
+     "`defaults.max_descent_angle_deg` (6°)"),
+    (lambda t: t.replace("threshold_crossing_height_ft: 55", "threshold_crossing_height_ft: -5"),
+     r"threshold_crossing_height_ft: -5", 'phase 4 (landing "Full stop"), `approach`: '
+     "`threshold_crossing_height_ft` must be 0 or more"),
+    # The touchdown
+    (lambda t: t.replace("      speed_kt: 125\n", "      speed_kt: 150\n"), r"speed_kt: 150",
+     'phase 4 (landing "Full stop"), `touchdown`: a `speed_kt` of 150 is faster than the '
+     "approach's 140; the flare slows down"),
+    (lambda t: t.replace("distance_m: 350", "distance_m: -1"), r"distance_m: -1",
+     'phase 4 (landing "Full stop"), `touchdown`: `distance_m` must be 0 or more'),
+    (lambda t: t.replace("    touchdown: {speed_kt: 120}\n", "    touchdown: {}\n"),
+     r"touchdown: \{\}", 'phase 7 (landing "Field"), `touchdown` has no `speed_kt`'),
+    # The assessment
+    (lambda t: t.replace("decision_height_ft: 250", "decision_height_ft: 50"),
+     r"decision_height_ft: 50", 'phase 4 (landing "Full stop"), `assess`: the '
+     "`decision_height_ft` of 50 ft must be above the threshold crossing height, 55 ft"),
+    (lambda t: t.replace("decision_height_ft: 250", "decision_height_ft: 3000"),
+     r"decision_height_ft: 3000", 'phase 4 (landing "Full stop"), `assess`: at a '
+     "`decision_height_ft` of 3000 ft the gate is 8.67 NM from the threshold, beyond the final "
+     "of 6 NM"),
+    (lambda t: t.replace("decision_height_ft: 250\n", "decision_height_ft: 250\n"
+                                                      "      azimuth_limit_deg: 0\n"),
+     r"azimuth_limit_deg: 0", 'phase 4 (landing "Full stop"), `assess`: `azimuth_limit_deg` '
+     "must be above 0"),
+    (lambda t: t.replace("decision_height_ft: 250\n", "decision_height_ft: 250\n"
+                                                      "      elevation_limit_deg: 90\n"),
+     r"elevation_limit_deg: 90", 'phase 4 (landing "Full stop"), `assess`: '
+     "`elevation_limit_deg` must be below 90"),
+    (lambda t: t.replace("    assess:\n      decision_height_ft: 250\n", "    assess: strict\n"),
+     r"assess: strict", 'phase 4 (landing "Full stop"): `assess` must be a mapping of keys'),
+    # After touchdown, and what may follow
+    (lambda t: t.replace("after_touchdown: end", "after_touchdown: bounce"),
+     r"after_touchdown: bounce", 'phase 7 (landing "Field"): `after_touchdown` must be stop, '
+     "touch_and_go or end, not 'bounce'"),
+    (lambda t: t.replace("after_touchdown: touch_and_go\n", "after_touchdown: touch_and_go\n"
+                                                            "    rollout_decel_mps2: 2\n"),
+     r"rollout_decel_mps2: 2", 'phase 1 (landing "Touch and go"): `rollout_decel_mps2` is used '
+     "only by `after_touchdown: stop`, not touch_and_go"),
+    (lambda t: t.replace("rollout_decel_mps2: 1.5", "rollout_decel_mps2: 0"),
+     r"rollout_decel_mps2: 0", 'phase 4 (landing "Full stop"): `rollout_decel_mps2` must be '
+     "above 0"),
+    (lambda t: t.replace("  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}\n"
+                         "  - {type: climb", "  - {type: climb"),
+     r"after_touchdown: touch_and_go", 'phase 1 (landing "Touch and go"): after a touch and go '
+     "the next phase must be a 'takeoff', not a 'climb'"),
+    (lambda t: t.replace("after_touchdown: end", "after_touchdown: touch_and_go"),
+     r"after_touchdown: touch_and_go\n\Z", 'phase 7 (landing "Field"): after a touch and go the '
+     "next phase must be a 'takeoff'"),
+    (lambda t: t.replace("after_touchdown: touch_and_go", "after_touchdown: end"),
+     r"after_touchdown: end", 'phase 1 (landing "Touch and go"): a landing with '
+     "`after_touchdown: end` must be the last phase"),
+    (lambda t: t.replace("  - {type: ground_roll, run_length_m: 1500, speed_final_kt: 150}\n", ""),
+     _FULL_STOP, 'phase 4 (landing "Full stop"): after a landing that stops, only a '
+     "'ground_roll' can follow, not a 'takeoff'"),
+    (lambda t: t.replace("  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}\n"
+                         "  - {type: climb", "  - {type: ground_roll, run_length_m: 1500, "
+                         "speed_final_kt: 150}\n  - {type: climb"),
+     r"after_touchdown: touch_and_go", 'phase 1 (landing "Touch and go"): after a touch and go '
+     "the next phase must be a 'takeoff', not a 'ground_roll'"),
+])
+def test_landing_rules(tmp_path, edit, at, reason):
+    text = edit(LANDINGS)
+    assert text != LANDINGS
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason), error.reason
+
+
+def test_a_ground_roll_or_takeoff_after_another_phase_names_the_landings(tmp_path):
+    text = LANDINGS.replace("  - {type: ground_roll, run_length_m: 1500, speed_final_kt: 150}\n"
+                            "  - {type: takeoff", "  - {type: ground_roll, run_length_m: 1500, "
+                            "speed_final_kt: 150}\n  - {type: climb, pitch_deg: 8, speed_kt: 180, "
+                            "to_altitude_ft: 3000}\n  - {type: ground_roll, run_length_m: 1500, "
+                            "speed_final_kt: 150}\n  - {type: takeoff")
+    error = _error(read_mission, tmp_path, text)
+    assert error.reason == ("phase 7 (ground_roll): a 'ground_roll' must be the first phase, or "
+                            "come straight after a 'landing' with `after_touchdown: stop`")
+
+
+def test_format_1_has_no_landing(tmp_path):
+    text = MISSION_1 + ("  - type: landing\n    site: {lat_deg: 18.49, lon_deg: -67.13, "
+                        "elevation_ft: 237, heading_deg: 80}\n")
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"type: landing")
+    assert error.reason.endswith("(landing): a 'landing' needs `format: 2`")

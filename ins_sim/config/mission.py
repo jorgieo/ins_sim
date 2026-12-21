@@ -34,7 +34,8 @@ if TYPE_CHECKING:       # imported only for type checking: it needs NumPy and Sc
 
 __all__ = [
     "Mission", "Defaults", "Site", "RunwayRef", "OnGround", "Airborne", "GroundRoll", "Takeoff",
-    "Climb", "Waypoint", "Orbit", "Racetrack", "FigureEight", "Raster", "PatternExit", "Pattern",
+    "Climb", "Waypoint", "Orbit", "Racetrack", "FigureEight", "Raster", "PatternExit",
+    "Landing", "Approach", "Touchdown", "LandingAssessment", "Pattern",
     "SpeedRamp", "Phase", "Start", "mission_from_dict", "dump_mission", "validate", "build",
 ]
 
@@ -60,7 +61,7 @@ class Defaults:
 
 @dataclass(kw_only=True)
 class Site:
-    """A place on the ground to start from: a runway end, a field or a road.
+    """A place on the ground to start from or land at: a runway end, a field or a road.
 
     Attributes:
         lat_deg: Latitude, positive north [deg].
@@ -354,9 +355,92 @@ class SpeedRamp:
     label: str | None = None
 
 
-Phase = Union[GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp]
+@dataclass(kw_only=True)
+class Approach:
+    """The straight-in approach of a landing: the file's `approach`.
 
-_PHASE_CLASSES = {cls.TYPE: cls for cls in (GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp)}
+    Attributes:
+        final_length_nm: Length of the straight final, from the final
+            approach fix to the threshold [NM].
+        glide_path_deg: Angle of the glide path below the horizontal [deg].
+        speed_kt: Speed on the final [kt].
+        threshold_crossing_height_ft: Height of the glide path over the
+            threshold [ft].
+    """
+
+    final_length_nm: float = 5.0
+    glide_path_deg: float = 3.0
+    speed_kt: float
+    threshold_crossing_height_ft: float = 50.0
+
+
+@dataclass(kw_only=True)
+class Touchdown:
+    """Where and how fast a landing touches down: the file's `touchdown`.
+
+    Attributes:
+        distance_m: The aim point, past the threshold along the runway [m].
+        speed_kt: Speed at touchdown [kt].
+    """
+
+    distance_m: float = 300.0
+    speed_kt: float
+
+
+@dataclass(kw_only=True)
+class LandingAssessment:
+    """The gate and limits a landing is judged by: the file's `assess`.
+
+    Attributes:
+        decision_height_ft: The gate is where the glide path is this high
+            above the threshold [ft].
+        azimuth_limit_deg: Largest azimuth error, seen from the aim point,
+            either side of the final approach course [deg].
+        elevation_limit_deg: Largest elevation error, seen from the aim
+            point, above or below the glide path [deg].
+    """
+
+    decision_height_ft: float = 200.0
+    azimuth_limit_deg: float = 2.5
+    elevation_limit_deg: float = 0.7
+
+
+@dataclass(kw_only=True)
+class Landing:
+    """A straight-in approach and landing on a runway or at a site.
+
+    Give exactly one of `runway` and `site`.
+
+    Attributes:
+        runway: A runway end from the runway table, or None.
+        site: Where the threshold is, the runway's elevation and heading,
+            in place of a runway.
+        approach: The final and its glide path.
+        touchdown: The aim point and the speed there.
+        after_touchdown: 'stop' to roll out to a stop, 'touch_and_go' to
+            take off again, or 'end' to end the mission at touchdown.
+        rollout_decel_mps2: Deceleration on a stop's rollout [m/s²], or
+            None for 2.
+        assess: The gate and limits for the landing-success estimate, or
+            None for their defaults.
+        label: A short name for the phase, or None.
+    """
+
+    TYPE: ClassVar[str] = "landing"
+    runway: RunwayRef | None = None
+    site: Site | None = None
+    approach: Approach
+    touchdown: Touchdown
+    after_touchdown: str = "stop"
+    rollout_decel_mps2: float | None = None
+    assess: LandingAssessment | None = None
+    label: str | None = None
+
+
+Phase = Union[GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp, Landing]
+
+_PHASE_CLASSES = {cls.TYPE: cls for cls in (GroundRoll, Takeoff, Climb, Waypoint, SpeedRamp,
+                                            Landing)}
 
 
 # --------------------------------------------------------------------------
@@ -468,9 +552,35 @@ def _phase(p) -> Phase:
             lat_deg=_number(p["lat_deg"]), lon_deg=_number(p["lon_deg"]),
             alt_ft=_number(p["alt_ft"]), speed_kt=_optional_number(p, "speed_kt"),
             pattern=None if pattern is None else _pattern(pattern), label=label)
+    if cls is Landing:
+        return _landing(p, label)
     return SpeedRamp(duration_s=_number(p["duration_s"]),
                      speed_end_kt=_optional_number(p, "speed_end_kt"),
                      speed_end_mach=_optional_number(p, "speed_end_mach"), label=label)
+
+
+def _landing(p, label) -> Landing:
+    # The reader also puts a runway's threshold in `site`; the model keeps
+    # the reference, so the mission is written back as it was read.
+    runway = site = None
+    if "runway" in p:
+        r = p["runway"]
+        runway = RunwayRef(airport=str(r["airport"]), runway=str(r["runway"]),
+                           elevation_ft=_optional_number(r, "elevation_ft"))
+    else:
+        g = p["site"]
+        site = Site(lat_deg=_number(g["lat_deg"]), lon_deg=_number(g["lon_deg"]),
+                    elevation_ft=_number(g["elevation_ft"]), heading_deg=_number(g["heading_deg"]))
+
+    def section(cls, key):
+        given = p.get(key) or {}
+        return cls(**{f.name: _number(given[f.name]) for f in fields(cls) if f.name in given})
+    return Landing(runway=runway, site=site, approach=section(Approach, "approach"),
+                   touchdown=section(Touchdown, "touchdown"),
+                   after_touchdown=p.get("after_touchdown", "stop"),
+                   rollout_decel_mps2=_optional_number(p, "rollout_decel_mps2"),
+                   assess=None if "assess" not in p else section(LandingAssessment, "assess"),
+                   label=label)
 
 
 def mission_from_dict(cfg: dict) -> Mission:

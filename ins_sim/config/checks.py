@@ -37,6 +37,7 @@ PHASE_KEYS = {
     "climb": ("pitch_deg", "speed_kt", "to_altitude_ft"),
     "waypoint": ("lat_deg", "lon_deg", "alt_ft"),
     "speed_ramp": ("duration_s",),
+    "landing": (),              # its keys are checked by `_check_landing`
 }
 
 _IMU_SECTIONS = {
@@ -64,6 +65,22 @@ START_KEYS = {
 DEFAULTS = {"bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0}
 #: Phases that take their heading from the format 2 start, not a key of their own.
 _HEADING_FROM_START = ("ground_roll", "takeoff")
+
+#: A landing's sections and keys, with the values used when a file leaves
+#: them out; a key set to None has no default and must be given.
+LANDING_SECTIONS = {
+    "approach": {"final_length_nm": 5.0, "glide_path_deg": 3.0, "speed_kt": None,
+                 "threshold_crossing_height_ft": 50.0},
+    "touchdown": {"distance_m": 300.0, "speed_kt": None},
+    "assess": {"decision_height_ft": 200.0, "azimuth_limit_deg": 2.5,
+               "elevation_limit_deg": 0.7},
+}
+#: What a landing does after touching down; the first is the default.
+AFTER_TOUCHDOWN = ("stop", "touch_and_go", "end")
+#: A stopping landing's deceleration on the rollout when the file gives none [m/s²].
+ROLLOUT_DECEL_MPS2 = 2.0
+#: The site keys of a landing given by position rather than by runway.
+SITE_KEYS = START_KEYS["on_ground"]
 
 #: The mission formats `read_mission` reads; a file without `format` is format 1.
 MISSION_FORMATS = (1, 2)
@@ -346,7 +363,8 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         type_line = phase.key_lines["type"]
         if not isinstance(ptype, str) or ptype not in PHASE_KEYS:
             check.fail(type_line, f"phase {i} has an unknown type {ptype!r}; the types "
-                                  "are ground_roll, takeoff, climb, waypoint and speed_ramp")
+                                  "are ground_roll, takeoff, climb, waypoint, speed_ramp "
+                                  "and landing")
         check.text(phase, "label", f"phase {i} ({ptype})")
         # On one line, so a folded or multi-line label keeps the message
         # whole; a blank label names nothing.
@@ -355,14 +373,25 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         if i == 1 and ptype != "ground_roll" and start_kind == "on_ground":
             check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
                                   "starts from rest at the departure point")
-        if ptype == "ground_roll" and start_kind == "airborne":
+        if ptype == "landing" and fmt == 1:
+            check.fail(type_line, f"{where}: a 'landing' needs `format: 2`")
+        # What the phase before this one left the aircraft doing: a landing
+        # that stops leaves it at rest, one that touches and goes rolling.
+        before = phases[i - 2] if i > 1 else None
+        after = (before.get("after_touchdown", AFTER_TOUCHDOWN[0])
+                 if isinstance(before, _Map) and before.get("type") == "landing" else None)
+        if ptype == "ground_roll" and i > 1 and after != "stop":
+            check.fail(type_line, f"{where}: a 'ground_roll' must be the first phase, or "
+                                  "come straight after a 'landing' with "
+                                  "`after_touchdown: stop`")
+        if ptype == "ground_roll" and i == 1 and start_kind == "airborne":
             check.fail(type_line, f"{where}: a mission with an airborne start can't "
-                                  "have a 'ground_roll'; start it `on_ground` instead")
-        if i > 1 and ptype == "ground_roll":
-            check.fail(type_line, f"{where}: only the first phase can be a 'ground_roll'")
-        if ptype == "takeoff" and (i == 1 or phases[i - 2].get("type") != "ground_roll"):
+                                  "begin with a 'ground_roll'; start it `on_ground` instead")
+        if ptype == "takeoff" and (before is None or before.get("type") != "ground_roll") \
+                and after != "touch_and_go":
             check.fail(type_line, f"{where}: a 'takeoff' must come straight after a "
-                                  "'ground_roll'")
+                                  "'ground_roll', or a 'landing' with "
+                                  "`after_touchdown: touch_and_go`")
 
         optional = {"waypoint": ("speed_kt", "loiter" if fmt == 1 else "pattern"),
                     "speed_ramp": ("speed_end_kt", "speed_end_mach")}.get(ptype, ())
@@ -394,6 +423,9 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                                "turns: ...}` in place of `loiter`")
                 if phase.get("pattern") is not None:    # empty: no pattern
                     _check_pattern(check, phase, where)
+        elif ptype == "landing":
+            _check_landing(check, phase, where, {**DEFAULTS, **defaults},
+                           phases[i] if i < len(phases) else None)
         elif ptype == "speed_ramp":
             if "speed_end_mach" in phase:
                 check.number(phase, "speed_end_mach", where)
@@ -412,7 +444,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                        f"{where}: `heading_deg` {phase['heading_deg']!r} differs from the "
                        f"ground roll's {phases[0]['heading_deg']!r}; a takeoff holds the "
                        "runway heading, so give both the same")
-        altitude_set = altitude_set or ptype in ("climb", "waypoint")
+        altitude_set = altitude_set or ptype in ("climb", "waypoint", "landing")
 
     if fmt == 1:
         _convert_format_1(data)
@@ -564,6 +596,125 @@ PATTERN_KEYS = {"orbit": ("turns", "direction"),
                 "raster": ("track_deg", "line_length_nm", "line_spacing_m", "lines", "first_turn")}
 
 
+def _submap(check: _Checker, m: _Map, key: str, where: str) -> _Map:
+    """The mapping under a phase's key, remembering where it is; an empty one has no keys."""
+    value = m[key]
+    if value is None:
+        value = _Map()
+        value.key_lines = {}
+    elif not isinstance(value, _Map):
+        check.fail(m.key_lines[key], f"{where}: `{key}` must be a mapping of keys")
+    value.line = m.key_lines[key]
+    return value
+
+
+def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
+                   following) -> None:
+    """Checks a `landing` phase and its place in the mission.
+
+    A runway is looked up in the runway table, and its threshold's
+    position, elevation and heading are put in the phase as `site`, so
+    the builder reads one either way.
+
+    Args:
+        check: The checker.
+        phase: The landing.
+        where: The phase, for messages.
+        defaults: The mission's `defaults`, every one filled in.
+        following: The next phase, or None when the landing is last.
+    """
+    known = ("runway", "site", "approach", "touchdown", "after_touchdown",
+             "rollout_decel_mps2", "assess")
+    given = [k for k in ("runway", "site") if k in phase]
+    if len(given) != 1:
+        if given:
+            check.fail(phase.key_lines["site"],
+                       f"{where}: give a `runway` or a `site`, not both")
+        hint = check._hint(phase, "runway", known) or check._hint(phase, "site", known)
+        check.fail(phase.line, f"{where} needs a `runway` or a `site`{hint}")
+    if "runway" in phase:
+        phase["site"] = _resolve_runway(check, phase, "runway", where)
+    else:
+        site = _submap(check, phase, "site", where)
+        for key in SITE_KEYS:
+            check.number(site, key, f"{where}, `site`", known=SITE_KEYS)
+
+    sections = {}
+    for name, keys in LANDING_SECTIONS.items():
+        if name not in phase:
+            if None in keys.values():               # it has a key to give
+                need = next(k for k, v in keys.items() if v is None)
+                check.fail(phase.line, f"{where} has no `{name}`; it needs at least "
+                                       f"`{need}`{check._hint(phase, name, known)}")
+            sections[name] = dict(keys)
+            continue
+        sub = _submap(check, phase, name, where)
+        for key, default in keys.items():
+            check.number(sub, key, f"{where}, `{name}`", required=default is None,
+                         known=tuple(keys),
+                         **({"minimum": 0} if key in ("threshold_crossing_height_ft",
+                                                      "distance_m") else
+                            {"above": 0, **({"below": 90} if key.endswith("_deg") else {})}))
+        sections[name] = {**keys, **sub}
+    approach, touchdown, assess = (sections[k] for k in ("approach", "touchdown", "assess"))
+
+    glide_deg = float(approach["glide_path_deg"])
+    limit = defaults["max_descent_angle_deg"]
+    if glide_deg > limit:
+        check.fail(_line(phase, "approach", "glide_path_deg"),
+                   f"{where}, `approach`: a `glide_path_deg` of {glide_deg:g}° is steeper "
+                   f"than `defaults.max_descent_angle_deg` ({limit:g}°)")
+    if float(touchdown["speed_kt"]) > float(approach["speed_kt"]):
+        check.fail(_line(phase, "touchdown", "speed_kt"),
+                   f"{where}, `touchdown`: a `speed_kt` of {touchdown['speed_kt']:g} is "
+                   f"faster than the approach's {approach['speed_kt']:g}; the flare "
+                   "slows down")
+    tch_ft = float(approach["threshold_crossing_height_ft"])
+    dh_ft = float(assess["decision_height_ft"])
+    if dh_ft <= tch_ft:
+        check.fail(_line(phase, "assess", "decision_height_ft"),
+                   f"{where}, `assess`: the `decision_height_ft` of {dh_ft:g} ft must be "
+                   f"above the threshold crossing height, {tch_ft:g} ft, for the gate to "
+                   "be on the final")
+    gate_nm = (dh_ft - tch_ft) * 0.3048 / math.tan(math.radians(glide_deg)) / 1852.0
+    final_nm = float(approach["final_length_nm"])
+    if gate_nm > final_nm:
+        check.fail(_line(phase, "assess", "decision_height_ft"),
+                   f"{where}, `assess`: at a `decision_height_ft` of {dh_ft:g} ft the gate "
+                   f"is {gate_nm:.2f} NM from the threshold, beyond the final of "
+                   f"{final_nm:g} NM")
+
+    after = phase.get("after_touchdown", AFTER_TOUCHDOWN[0])
+    after_line = phase.key_lines.get("after_touchdown", phase.key_lines["type"])
+    if after not in AFTER_TOUCHDOWN:
+        check.fail(after_line, f"{where}: `after_touchdown` must be stop, touch_and_go "
+                               f"or end, not {after!r}")
+    if "rollout_decel_mps2" in phase:
+        if after != "stop":
+            check.fail(phase.key_lines["rollout_decel_mps2"],
+                       f"{where}: `rollout_decel_mps2` is used only by "
+                       f"`after_touchdown: stop`, not {after}")
+        check.number(phase, "rollout_decel_mps2", where, above=0)
+    nxt = following.get("type") if isinstance(following, _Map) else None
+    if after == "touch_and_go" and nxt != "takeoff":
+        check.fail(after_line, f"{where}: after a touch and go the next phase must be a "
+                               "'takeoff'" + ("" if following is None else f", not a {nxt!r}"))
+    if after == "end" and following is not None:
+        check.fail(after_line, f"{where}: a landing with `after_touchdown: end` must be "
+                               "the last phase")
+    if after == "stop" and following is not None and nxt != "ground_roll":
+        check.fail(after_line, f"{where}: after a landing that stops, only a "
+                               f"'ground_roll' can follow, not a {nxt!r}")
+
+
+def _line(phase: _Map, section: str, key: str) -> int:
+    """The line of a landing section's key, or of the section, or of the phase."""
+    sub = phase.get(section)
+    if isinstance(sub, _Map):
+        return sub.key_lines.get(key, sub.line)
+    return phase.key_lines.get(section, phase.line)
+
+
 def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
     """Checks a format 2 waypoint's `pattern`."""
     pattern = phase["pattern"]
@@ -669,6 +820,9 @@ def _check_pattern_flight(check: _Checker, data: dict) -> None:
         if ptype in ("ground_roll", "takeoff", "climb"):
             speed_kt = float(phase["speed_final_kt" if ptype == "ground_roll" else "speed_kt"])
             alt_ft = float(phase.get("to_altitude_ft", alt_ft))
+        elif ptype == "landing":
+            speed_kt = float(phase["touchdown"]["speed_kt"])
+            alt_ft = float(phase["site"]["elevation_ft"])
         elif ptype == "speed_ramp":
             speed_kt = (_isa_speed_kt(float(phase["speed_end_mach"]), alt_ft * 0.3048)
                         if "speed_end_mach" in phase else float(phase["speed_end_kt"]))

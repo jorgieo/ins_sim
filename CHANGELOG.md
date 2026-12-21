@@ -117,6 +117,14 @@ version may change the API.
   so the aircraft rolls level between the turns; the error names the
   pattern, its waypoint and the line, and gives the shortest length.
   ([#160])
+- **Landing phases, read and checked.** A mission can now give a
+  `landing` on a `runway` from the table or at a `site`, with its
+  `approach`, `touchdown`, `after_touchdown` (`stop`, `touch_and_go` or
+  `end`), `rollout_decel_mps2` and `assess` limits. A `ground_roll` may
+  follow a landing that stops, and a `takeoff` one that touches and
+  goes. Each rule is checked with its line; the mission model gains
+  `Landing`, `Approach`, `Touchdown` and `LandingAssessment`. Landings
+  aren't flown yet. ([#162])
 
 ### Fixed
 
@@ -324,6 +332,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#158]: https://github.com/jorgieo/ins_sim/issues/158
 [#159]: https://github.com/jorgieo/ins_sim/issues/159
 [#160]: https://github.com/jorgieo/ins_sim/issues/160
+[#162]: https://github.com/jorgieo/ins_sim/issues/162
 
 ## [0.4.0] - 2026-11-23
 

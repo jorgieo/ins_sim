@@ -25,7 +25,7 @@ reference, and `build` flies it, both from the YAML `dump_mission` writes.
 
 ::: ins_sim.config.mission
     options:
-      members: [mission_from_dict, dump_mission, validate, build, Mission, Defaults, Site, RunwayRef, OnGround, Airborne, GroundRoll, Takeoff, Climb, Waypoint, Orbit, Racetrack, FigureEight, Raster, PatternExit, SpeedRamp]
+      members: [mission_from_dict, dump_mission, validate, build, Mission, Defaults, Site, RunwayRef, OnGround, Airborne, GroundRoll, Takeoff, Climb, Waypoint, Orbit, Racetrack, FigureEight, Raster, PatternExit, SpeedRamp, Landing, Approach, Touchdown, LandingAssessment]
 
 ## The runway table
 

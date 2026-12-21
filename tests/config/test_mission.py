@@ -1,6 +1,7 @@
 """The mission model: dataclasses built from a checked mission mapping (#144)."""
 
 import re
+from dataclasses import MISSING, fields
 from pathlib import Path
 
 import numpy as np
@@ -8,9 +9,10 @@ import pytest
 
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
-from ins_sim.config.mission import (Airborne, Climb, Defaults, FigureEight, GroundRoll, Mission,
-                                    OnGround, Orbit, PatternExit, Racetrack, Raster, Site,
-                                    SpeedRamp, Takeoff, Waypoint,
+from ins_sim.config.mission import (Airborne, Approach, Climb, Defaults, FigureEight, GroundRoll,
+                                    Landing, LandingAssessment, Mission, OnGround, Orbit,
+                                    PatternExit, Racetrack, Raster, RunwayRef, Site, SpeedRamp,
+                                    Takeoff, Touchdown, Waypoint,
                                     build, dump_mission, mission_from_dict, validate)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -363,7 +365,7 @@ TAKEOFF = Takeoff(pitch_deg=5.0, speed_kt=200.0, duration_s=10.0)
 @pytest.mark.parametrize("mission, reason", [
     (_airborne(Climb(pitch_deg=0.0, speed_kt=250.0, to_altitude_ft=8000.0, label="Up")),
      'phase 1 (climb "Up"): `pitch_deg` must not be 0'),
-    (_airborne(ROLL), "phase 1 (ground_roll): a mission with an airborne start can't have"),
+    (_airborne(ROLL), "phase 1 (ground_roll): a mission with an airborne start can't begin"),
     (_airborne(TAKEOFF), "phase 1 (takeoff): a 'takeoff' must come straight after"),
     (_on_ground(TAKEOFF), "the first phase must be a 'ground_roll'"),
     (_on_ground(ROLL, SpeedRamp(duration_s=10.0, speed_end_mach=0.5)),
@@ -441,3 +443,78 @@ def test_an_unquoted_runway_number_keeps_its_leading_zero():
     mission = mission_from_dict(read_mission_text(text))
     assert mission.start.runway == RunwayRef(airport="EDDS", runway="07")
     assert mission_from_dict(read_mission_text(dump_mission(mission))) == mission
+
+
+# --------------------------------------------------------------------------
+# Landing (#162)
+# --------------------------------------------------------------------------
+
+LANDINGS = """format: 2
+start:
+  airborne: {lat_deg: 18.6, lon_deg: -67.3, alt_ft: 3000, heading_deg: 90, speed_kt: 180}
+simulation_time: {dt_s: 0.1}
+phases:
+  - type: landing
+    runway: {airport: TJBQ, runway: 8}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 125}
+    after_touchdown: touch_and_go
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - type: landing
+    label: Field
+    site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}
+    approach: {final_length_nm: 6, glide_path_deg: 3.2, speed_kt: 140,
+               threshold_crossing_height_ft: 55}
+    touchdown: {distance_m: 350, speed_kt: 120}
+    rollout_decel_mps2: 1.5
+    assess: {decision_height_ft: 250}
+"""
+
+
+def test_landings_and_their_defaults(tmp_path):
+    first, field = _model(tmp_path, LANDINGS).phases[::2]
+    # The model keeps the runway reference, as the file gives it, and
+    # leaves out the threshold the reader looked up.
+    assert first == Landing(runway=RunwayRef(airport="TJBQ", runway="08"),
+                            approach=Approach(speed_kt=140.0), touchdown=Touchdown(speed_kt=125.0),
+                            after_touchdown="touch_and_go")
+    assert first.approach == Approach(final_length_nm=5.0, glide_path_deg=3.0, speed_kt=140.0,
+                                      threshold_crossing_height_ft=50.0)
+    assert first.touchdown.distance_m == 300.0 and first.assess is None
+    assert field == Landing(
+        site=Site(lat_deg=18.49, lon_deg=-67.13, elevation_ft=237.0, heading_deg=80.0),
+        approach=Approach(final_length_nm=6.0, glide_path_deg=3.2, speed_kt=140.0,
+                          threshold_crossing_height_ft=55.0),
+        touchdown=Touchdown(distance_m=350.0, speed_kt=120.0), rollout_decel_mps2=1.5,
+        assess=LandingAssessment(decision_height_ft=250.0), label="Field")
+    assert field.after_touchdown == "stop"
+    assert LandingAssessment() == LandingAssessment(decision_height_ft=200.0,
+                                                    azimuth_limit_deg=2.5,
+                                                    elevation_limit_deg=0.7)
+
+
+def test_the_models_landing_defaults_are_the_readers():
+    from ins_sim.config.checks import LANDING_SECTIONS, AFTER_TOUCHDOWN
+    for cls, name in ((Approach, "approach"), (Touchdown, "touchdown"),
+                      (LandingAssessment, "assess")):
+        defaults = {f.name: (None if f.default is MISSING else f.default) for f in fields(cls)}
+        assert defaults == LANDING_SECTIONS[name]
+    assert Landing.__dataclass_fields__["after_touchdown"].default == AFTER_TOUCHDOWN[0]
+
+
+def test_landings_round_trip(tmp_path):
+    mission = _model(tmp_path, LANDINGS)
+    text = dump_mission(mission)
+    assert ("  - type: landing\n    runway:\n      airport: TJBQ\n      runway: \"08\"\n"
+            "    approach:\n      final_length_nm: 5.0\n      glide_path_deg: 3.0\n"
+            "      speed_kt: 140.0\n      threshold_crossing_height_ft: 50.0\n"
+            "    touchdown:\n      distance_m: 300.0\n      speed_kt: 125.0\n"
+            "    after_touchdown: touch_and_go\n") in text
+    assert _reread(tmp_path, mission) == mission
+    validate(mission)
+
+
+def test_a_landing_is_not_flown_yet(tmp_path):
+    # It is read and checked; the approach, flare and rollout come next.
+    with pytest.raises(NotImplementedError, match="'landing' phase can be read and checked"):
+        build(_model(tmp_path, LANDINGS), tau_i=1.0)

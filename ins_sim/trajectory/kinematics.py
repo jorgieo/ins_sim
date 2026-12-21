@@ -1675,6 +1675,11 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
                 dur=float(phase["duration_s"]), dt=tau_i)
             state["speed"] = v_end_val
 
+        elif ptype == "landing":
+            # Read and checked by the reader; the approach, flare and
+            # rollout are flown from the next steps of the landing work.
+            raise NotImplementedError("a 'landing' phase can be read and checked, but "
+                                      "not yet flown")
         else:
             raise ValueError(f"Unknown phase type: {ptype!r}")
 

@@ -53,8 +53,8 @@ wrong or out of date: use them for simulation only, never for navigation.
 A runway end's displaced threshold is applied only where OurAirports lists
 one.
 
-**`airborne`**: the mission starts in flight, and no phase can be a
-`ground_roll` or `takeoff`. The flight begins with about 8 seconds of
+**`airborne`**: the mission starts in flight, so it doesn't begin with a
+`ground_roll` or `takeoff`; they can follow a [landing](#landing). The flight begins with about 8 seconds of
 steady, level flight at the start's heading and speed before the first
 phase, so the first sample is exactly the start: the smoothing of a first
 turn or climb would otherwise reach back to it.
@@ -113,9 +113,13 @@ are flown in the order listed, and each starts from the position, heading,
 speed and altitude where the previous one ended.
 
 - When the mission starts on the ground, the **first phase must be a
-  `ground_roll`**, and a `takeoff` must come straight after it. No other
-  phase can be a `ground_roll`, and a mission that starts in the air has
-  neither.
+  `ground_roll`**, and a `takeoff` must come straight after it. A mission
+  that starts in the air begins with neither.
+- A [`landing`](#landing) ends at rest, rolling, or with the mission. A
+  landing that stops may be followed only by a `ground_roll` (a
+  stop-and-go), one that touches and goes only by a `takeoff`, and one
+  that ends the mission by nothing. No other phase can be a
+  `ground_roll`, and a `takeoff` comes only after one of those two.
 - Headings are measured clockwise from true north.
 - Any phase can have a **`label`**, a short text such as `Hold` that names
   it. An error in the phase quotes it: `phase 4 (waypoint "Hold")`.
@@ -336,6 +340,73 @@ Give the final speed either in knots or as a Mach number.
 | `speed_end_mach` | one of the two | – | Mach number at the end of the phase. Converted with the speed of sound of the International Standard Atmosphere at the altitude of the last `climb` or `waypoint`, or of an airborne start, so one of those must come first. Used if both keys are given. |
 | `duration_s` | yes | s | Duration |
 
+### landing
+
+Flies a straight-in approach to a runway or a site, flares and touches
+down at the aim point, then stops, takes off again or ends the mission.
+Fixed-wing only; published approach procedures are not modelled.
+
+!!! note
+    ins_sim reads and checks a landing, but doesn't fly it yet: building
+    the truth of a mission with a landing stops with an error that says
+    so.
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `runway` | one of the two | – | A runway end from the runway table, given as in [`start`](#start): `{airport: TJBQ, runway: "08"}`. Its threshold, elevation and true heading are looked up. |
+| `site` | one of the two | – | Where to land without a runway: `lat_deg` and `lon_deg` of the threshold, `elevation_ft`, and the landing `heading_deg`, all required |
+| `approach` | yes | – | The final, below |
+| `touchdown` | yes | – | The aim point and the touchdown speed, below |
+| `after_touchdown` | no, default `stop` | – | `stop`: roll out to a stop. `touch_and_go`: take off again, so the next phase must be a `takeoff`. `end`: end the mission at touchdown, so the landing must be the last phase. |
+| `rollout_decel_mps2` | no, default 2 | m/s² | Deceleration on the rollout, above 0. Only with `after_touchdown: stop`. |
+| `assess` | no | – | The gate and limits of the landing-success estimate, below |
+
+`approach`:
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `speed_kt` | yes | kt | Speed on the final, above 0 |
+| `final_length_nm` | no, default 5 | NM | Length of the straight final, from the final approach fix to the threshold, above 0 |
+| `glide_path_deg` | no, default 3 | ° | Angle of the glide path, above 0 and no steeper than `defaults.max_descent_angle_deg` |
+| `threshold_crossing_height_ft` | no, default 50 | ft | Height of the glide path over the threshold, 0 or more |
+
+`touchdown`:
+
+| Key | Required | Unit | Meaning |
+| --- | -------- | ---- | ------- |
+| `speed_kt` | yes | kt | Speed at touchdown, above 0 and no faster than the approach speed |
+| `distance_m` | no, default 300 | m | The aim point, past the threshold along the runway, 0 or more |
+
+`assess`, all optional:
+
+| Key | Default | Unit | Meaning |
+| --- | ------- | ---- | ------- |
+| `decision_height_ft` | 200 | ft | The gate is where the glide path is this high above the threshold. It must be above the threshold crossing height, and the gate must lie on the final. |
+| `azimuth_limit_deg` | 2.5 | ° | Largest azimuth error, seen from the aim point, either side of the final approach course; above 0 and below 90 |
+| `elevation_limit_deg` | 0.7 | ° | Largest elevation error, seen from the aim point, above or below the glide path; above 0 and below 90 |
+
+The default limits are about the full-scale deflections of an ILS
+localizer and glide slope: a starting point, not a certification
+standard.
+
+```yaml
+  - type: landing
+    label: Home
+    runway: {airport: TJBQ, runway: "08"}
+    approach:
+      final_length_nm: 5.0
+      glide_path_deg: 3.0
+      speed_kt: 140.0
+      threshold_crossing_height_ft: 50.0
+    touchdown:
+      distance_m: 300.0
+      speed_kt: 125.0
+    after_touchdown: stop
+    rollout_decel_mps2: 2.0
+    assess:
+      decision_height_ft: 200.0
+```
+
 ## Errors
 
 The file is checked before it is used, against the rules on this page:
@@ -345,8 +416,9 @@ orbit `turns`, racetrack `laps`, figure-eight `loops` or raster `lines`
 above 0, a raster `line_length_nm` and `line_spacing_m` above 0, a
 `direction`, racetrack `turns` or `first_turn` of `right` or `left`, at
 most one of `leg_time_min` and
-`leg_length_nm`, racetrack legs and raster lines of at least 10 s, and
-a pattern `exit` no steeper than the `defaults` limits. A mistake
+`leg_length_nm`, racetrack legs and raster lines of at least 10 s, a
+pattern `exit` no steeper than the `defaults` limits, and a landing's
+keys and the phases that may follow it. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)
