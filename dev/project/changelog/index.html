@@ -2482,6 +2482,14 @@ version may change the API.</p>
   orbit with the same circles, so it flies the same truth. The mission
   model's <code>Loiter</code> is now <code>Orbit</code>, under <code>Waypoint.pattern</code>. The packaged
   and example missions use orbits. (<a href="https://github.com/jorgieo/ins_sim/issues/154">#154</a>)</li>
+<li><strong>Racetrack patterns.</strong> A waypoint's <code>pattern</code> can be a <code>racetrack</code>:
+  <code>laps</code> of a hold whose inbound leg ends at the fix, on
+  <code>inbound_course_deg</code> (by default the course flown in), with outbound
+  legs of <code>leg_time_min</code> (1 by default) or <code>leg_length_nm</code>, and <code>turns</code>
+  to the right or left. Every lap ends on the fix. When the aircraft
+  reaches the fix on another course, the first lap starts with a join,
+  the shortest path of turns and a straight to abeam the fix. The
+  mission model gains <code>Racetrack</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/155">#155</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

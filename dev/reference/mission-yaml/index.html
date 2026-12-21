@@ -2612,9 +2612,12 @@ end of the turn to the fix: see
 </tr>
 </tbody>
 </table>
-<p>The <code>pattern</code> block names its <code>type</code>. The only type so far is <code>orbit</code>:
-whole circles, entered at the fix on the course flown in, at the leg's
-altitude and speed.</p>
+<p>The <code>pattern</code> block names its <code>type</code>, <code>orbit</code> or <code>racetrack</code>. Both fly
+at the leg's altitude and speed, and both take an optional
+<code>bank_angle_deg</code>, above 0 and below 90, which with the speed sets their
+turn radius; without it, <code>defaults.bank_angle_deg</code>.</p>
+<p>An <strong><code>orbit</code></strong> flies whole circles, entered at the fix on the course
+flown in.</p>
 <table>
 <thead>
 <tr>
@@ -2660,6 +2663,80 @@ altitude and speed.</p>
 <span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
 <span class="w">      </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30.0</span>
 </code></pre></div>
+<p>A <strong><code>racetrack</code></strong> flies laps of a hold whose inbound leg ends at the
+fix. A lap starts at the fix: a half circle away from the inbound
+course, on the side of the turns; the outbound leg, from abeam the fix;
+a half circle back; and the inbound leg to the fix. Each lap ends on the
+fix. When the aircraft reaches the fix on another course, the first
+half circle is replaced by a join: the shortest path of turns and a
+straight to the point abeam the fix, on the outbound heading.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>yes</td>
+<td>–</td>
+<td><code>racetrack</code></td>
+</tr>
+<tr>
+<td><code>laps</code></td>
+<td>yes</td>
+<td>–</td>
+<td>Number of laps, a whole number above 0</td>
+</tr>
+<tr>
+<td><code>inbound_course_deg</code></td>
+<td>no, default the course flown to the fix</td>
+<td>°</td>
+<td>Course of the inbound leg, true</td>
+</tr>
+<tr>
+<td><code>leg_time_min</code></td>
+<td>no, default 1</td>
+<td>min</td>
+<td>Time on the outbound leg, from abeam the fix, at the leg's speed</td>
+</tr>
+<tr>
+<td><code>leg_length_nm</code></td>
+<td>no</td>
+<td><abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr></td>
+<td>Length of the outbound leg, from abeam the fix, in place of <code>leg_time_min</code></td>
+</tr>
+<tr>
+<td><code>turns</code></td>
+<td>no, default <code>right</code></td>
+<td>–</td>
+<td>Direction of the turns, <code>right</code> or <code>left</code></td>
+</tr>
+<tr>
+<td><code>bank_angle_deg</code></td>
+<td>no, default <code>defaults.bank_angle_deg</code></td>
+<td>°</td>
+<td>Bank angle of the turns, above 0 and below 90</td>
+</tr>
+</tbody>
+</table>
+<p>Give <code>leg_time_min</code> or <code>leg_length_nm</code>, not both. The inbound leg is as
+long as the outbound one.</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">18.70</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-66.90</span>
+<span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10000.0</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">racetrack</span>
+<span class="w">      </span><span class="nt">inbound_course_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90.0</span>
+<span class="w">      </span><span class="nt">leg_length_nm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4.0</span>
+<span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">left</span>
+<span class="w">      </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</code></pre></div>
 <h3 id="speed_ramp">speed_ramp<a class="headerlink" href="#speed_ramp" title="Permanent link">&para;</a></h3>
 <p>Changes speed steadily over the phase, keeping the heading and altitude.
 Give the final speed either in knots or as a Mach number.</p>
@@ -2697,7 +2774,9 @@ Give the final speed either in knots or as a Mach number.</p>
 <p>The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
 types and their order, <code>pitch_deg</code> not 0 in a <code>climb</code>, a whole number of
-orbit <code>turns</code> above 0, and <code>direction</code> <code>right</code> or <code>left</code>. A mistake
+orbit <code>turns</code> or racetrack <code>laps</code> above 0, a <code>direction</code> or racetrack
+<code>turns</code> of <code>right</code> or <code>left</code>, and at most one of <code>leg_time_min</code> and
+<code>leg_length_nm</code>. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>
