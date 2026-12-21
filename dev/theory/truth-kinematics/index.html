@@ -2722,7 +2722,7 @@ P_\text{abeam} = P_\text{fix} + 2Rs
     <span class="n">half_circle_to</span><span class="p">(</span><span class="n">inbound_deg</span><span class="p">)</span>
     <span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
                                         <span class="n">fix</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">fix</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
-    <span class="n">straight</span><span class="p">(</span><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span><span class="p">)</span>
+    <span class="n">straight</span><span class="p">(</span><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span><span class="p">,</span> <span class="n">last</span><span class="o">=</span><span class="n">lap</span> <span class="o">==</span> <span class="n">laps</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
 </div>
 </div>
@@ -2730,6 +2730,33 @@ P_\text{abeam} = P_\text{fix} + 2Rs
 <p>The velocity smoothing cuts inside each turn at the fix by a few metres,
 as it does after a waypoint leg: on the racetracks of the tests, at 25°
 and 30° of bank, the truth passes within 6 m of the fix on every lap.</p>
+<p><strong>Changing altitude and speed.</strong> A pattern with an <code>exit</code> is flown with
+segments that change both: the speed steadily in time, from <span class="arithmatex">\(v_a\)</span> to
+<span class="arithmatex">\(v_b\)</span>, and the altitude in step with the distance flown, so the
+flight-path angle <span class="arithmatex">\(\gamma\)</span> holds through the segment. A segment of
+horizontal length <span class="arithmatex">\(s\)</span> takes <span class="arithmatex">\(n\)</span> whole steps. The truth steps each
+sample's velocity forward (step 3), so the length it flies is a sum, not
+an integral. A small bump in speed, zero at both ends, makes the sum the
+length exactly, so each segment ends on its length, its altitude and both
+its speeds.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:1"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Equation</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="arithmatex">\[
+v_{h,k} = \Bigl(v_a + (v_b - v_a)\frac{k}{n}\Bigr)\cos\gamma + c\,k\,(n - k),
+\qquad
+\tau_i \sum_{k=0}^{n-1} v_{h,k} = s
+\]</div>
+</div>
+</div>
+</div>
+<p>A racetrack is laid out once at its entry speed to measure it; spread
+over it, the change then follows the distance flown, and the last
+inbound leg ends on the exit values. On its last leg, the change is
+flown on that leg alone. Its inbound legs are aimed at the fix as
+before, so every lap still ends on it. An orbit is not aimed: one that
+changes speed ends within about 15 m of its fix at <span class="arithmatex">\(\tau_i\)</span> = 1 s,
+and the next leg is aimed from wherever it ends.</p>
 <h3 id="integrating-imu">Integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr><a class="headerlink" href="#integrating-imu" title="Permanent link">&para;</a></h3>
 <p>The default outputs describe a vehicle that moves in jumps, one step at a
 time. To test how well the navigator integrates continuous motion, ins_sim
@@ -2745,7 +2772,7 @@ sample, and the outputs are the averages of <span class="arithmatex">\(\wvec{ib}
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> reports.</p>
 <p><strong>1. Position</strong>, by the trapezoidal rule, since the velocity changes
 linearly between fine samples:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Equation</label><label for="__tabbed_11_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Equation</label><label for="__tabbed_12_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2780,7 +2807,7 @@ the way through it. Averaging that over the step gives the matrix
 <span class="arithmatex">\(\boldsymbol{\Gamma}(-\boldsymbol{\phi}_j)\Cmat{n}{b}(j)\)</span>, with
 <span class="arithmatex">\(\boldsymbol{\Gamma}(\mathbf{x}) = \Ithree + \frac{1 - \cos x}{x^2}\skew{\mathbf{x}} +
 \frac{x - \sin x}{x^3}\skew{\mathbf{x}}^2\)</span> and <span class="arithmatex">\(x = |\mathbf{x}|\)</span>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Equation</label><label for="__tabbed_12_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Equation</label><label for="__tabbed_13_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2925,7 +2952,7 @@ that residual.</p>
 <p>This example builds the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 1 s, prints the
 ideal accelerometer output in level flight and in the most steeply banked
 turn, and runs the zero-noise round trip:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Script</label><label for="__tabbed_13_2">Output</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="14:2"><input checked="checked" id="__tabbed_14_1" name="__tabbed_14" type="radio" /><input id="__tabbed_14_2" name="__tabbed_14" type="radio" /><div class="tabbed-labels"><label for="__tabbed_14_1">Script</label><label for="__tabbed_14_2">Output</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="sd">"""What a perfect IMU measures along the packaged mission, and the zero-noise round trip."""</span>

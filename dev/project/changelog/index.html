@@ -2490,6 +2490,13 @@ version may change the API.</p>
   reaches the fix on another course, the first lap starts with a join,
   the shortest path of turns and a straight to abeam the fix. The
   mission model gains <code>Racetrack</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/155">#155</a>)</li>
+<li><strong>Patterns change altitude and speed.</strong> A pattern's <code>exit</code> gives the
+  <code>alt_ft</code> and <code>speed_kt</code> it ends on, changed steadily over the whole
+  pattern (<code>change: spread</code>, the default) or on its last leg
+  (<code>last_leg</code>). The climb or descent is checked against
+  <code>defaults.max_climb_angle_deg</code> and <code>max_descent_angle_deg</code>, which are
+  now used, with an error naming the pattern. The mission model gains
+  <code>PatternExit</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/156">#156</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
