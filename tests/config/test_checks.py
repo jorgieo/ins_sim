@@ -1028,6 +1028,40 @@ def test_a_ground_roll_or_takeoff_after_another_phase_names_the_landings(tmp_pat
                             "come straight after a 'landing' with `after_touchdown: stop`")
 
 
+def test_a_mach_ramp_after_a_landing_still_needs_a_climb(tmp_path):
+    # The takeoff after a landing is like the first: no altitude is set
+    # for the speed of sound until a climb or a waypoint. Here the sortie
+    # starts on the ground, so only its landings come before the ramp.
+    text = LANDINGS.replace(
+        "  airborne: {lat_deg: 18.6, lon_deg: -67.3, alt_ft: 3000, heading_deg: 90, speed_kt: 180}",
+        '  on_ground: {runway: {airport: TJBQ, runway: "08"}}').replace(
+        "phases:\n", "phases:\n  - {type: ground_roll, run_length_m: 1500, speed_final_kt: 150}\n"
+                     "  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}\n").replace(
+        "  - {type: climb", "  - {type: speed_ramp, duration_s: 10, speed_end_mach: 0.3}\n"
+                           "  - {type: climb")
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, r"speed_end_mach: 0.3")
+    assert error.reason.startswith("phase 5 (speed_ramp): speed_end_mach needs an earlier "
+                                   "'climb' or 'waypoint'")
+
+
+@pytest.mark.parametrize("edit, at, reason", [
+    (lambda t: t.replace("  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}\n"
+                         "  - {type: climb", "  - {pitch_deg: 10, speed_kt: 160, duration_s: 20}\n"
+                         "  - {type: climb", 1),
+     r"\{pitch_deg: 10", "phase 2 has no `type`"),
+    (lambda t: t.replace("  - {type: ground_roll, run_length_m: 1500", "  - {type: grond_roll, "
+                         "run_length_m: 1500"),
+     r"grond_roll", "phase 5 has an unknown type 'grond_roll'"),
+])
+def test_a_broken_phase_after_a_landing_is_reported_on_its_own_line(tmp_path, edit, at, reason):
+    text = edit(LANDINGS)
+    assert text != LANDINGS
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, at)
+    assert error.reason.startswith(reason), error.reason
+
+
 def test_format_1_has_no_landing(tmp_path):
     text = MISSION_1 + ("  - type: landing\n    site: {lat_deg: 18.49, lon_deg: -67.13, "
                         "elevation_ft: 237, heading_deg: 80}\n")

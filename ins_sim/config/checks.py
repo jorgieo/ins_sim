@@ -444,7 +444,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                        f"{where}: `heading_deg` {phase['heading_deg']!r} differs from the "
                        f"ground roll's {phases[0]['heading_deg']!r}; a takeoff holds the "
                        "runway heading, so give both the same")
-        altitude_set = altitude_set or ptype in ("climb", "waypoint", "landing")
+        altitude_set = altitude_set or ptype in ("climb", "waypoint")
 
     if fmt == 1:
         _convert_format_1(data)
@@ -695,14 +695,17 @@ def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
                        f"{where}: `rollout_decel_mps2` is used only by "
                        f"`after_touchdown: stop`, not {after}")
         check.number(phase, "rollout_decel_mps2", where, above=0)
+    # A next phase whose type isn't known is left to its own check, which
+    # reports it on its line.
     nxt = following.get("type") if isinstance(following, _Map) else None
-    if after == "touch_and_go" and nxt != "takeoff":
+    known_next = isinstance(nxt, str) and nxt in PHASE_KEYS
+    if after == "touch_and_go" and (following is None or (known_next and nxt != "takeoff")):
         check.fail(after_line, f"{where}: after a touch and go the next phase must be a "
                                "'takeoff'" + ("" if following is None else f", not a {nxt!r}"))
     if after == "end" and following is not None:
         check.fail(after_line, f"{where}: a landing with `after_touchdown: end` must be "
                                "the last phase")
-    if after == "stop" and following is not None and nxt != "ground_roll":
+    if after == "stop" and known_next and nxt != "ground_roll":
         check.fail(after_line, f"{where}: after a landing that stops, only a "
                                f"'ground_roll' can follow, not a {nxt!r}")
 
