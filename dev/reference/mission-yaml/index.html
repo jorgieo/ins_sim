@@ -2763,7 +2763,10 @@ straight to the point abeam the fix, on the outbound heading.</p>
 </tbody>
 </table>
 <p>Give <code>leg_time_min</code> or <code>leg_length_nm</code>, not both. The inbound leg is as
-long as the outbound one, and a leg time is flown at the leg's speed.</p>
+long as the outbound one, and a leg time is flown at the leg's speed.
+A leg must take at least 10 s at the faster of the pattern's speeds,
+the leg's and its <code>exit</code> speed, so the aircraft rolls level between the
+turns: 0.70 <abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr> at 250 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>.</p>
 <div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span>
 <span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">18.70</span>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-66.90</span>
@@ -2895,7 +2898,8 @@ joins, as for a figure-eight.</p>
 </tbody>
 </table>
 <p>The pattern ends at the end of its last line, on the track's heading
-or its reverse.</p>
+or its reverse. A line must take at least 10 s at the faster of the
+pattern's speeds, as a racetrack's leg must.</p>
 <div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raster</span>
 <span class="w">      </span><span class="nt">track_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90.0</span>
@@ -2996,8 +3000,8 @@ orbit <code>turns</code>, racetrack <code>laps</code>, figure-eight <code>loops<
 above 0, a raster <code>line_length_nm</code> and <code>line_spacing_m</code> above 0, a
 <code>direction</code>, racetrack <code>turns</code> or <code>first_turn</code> of <code>right</code> or <code>left</code>, at
 most one of <code>leg_time_min</code> and
-<code>leg_length_nm</code>, and a pattern <code>exit</code> no steeper than the <code>defaults</code>
-limits. A mistake
+<code>leg_length_nm</code>, racetrack legs and raster lines of at least 10 s, and
+a pattern <code>exit</code> no steeper than the <code>defaults</code> limits. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>
