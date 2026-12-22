@@ -1835,6 +1835,8 @@ class _Flown(NamedTuple):
         phase_first: The sample each phase starts on, one per phase. The
             first is above 0 after an airborne start, which flies level
             before it.
+        phase_speeds: (start, end) speed of each phase along its path, as
+            it is laid out, before the smoothing [m/s].
         patterns: (phase index, first sample, last sample) of each
             waypoint pattern, from its fix.
         v_sprint: As for `MissionTrajectory`.
@@ -1845,6 +1847,7 @@ class _Flown(NamedTuple):
     vel: np.ndarray
     origin: tuple[float, float, float]
     phase_first: list[int]
+    phase_speeds: list[tuple[float, float]]
     patterns: list[tuple[int, int, int]]
     v_sprint: float | None
     R_turn: float | None
@@ -1906,7 +1909,7 @@ def _fly_phases(cfg, tau_i):
 
     segments = []
     at = 0                                  # the last sample built so far
-    phase_first, patterns = [], []
+    phase_first, phase_speeds, patterns = [], [], []
     _att_sigma = max(1, int(2.0 / tau_i))   # velocity smoothing, below [samples]
 
     if airborne:
@@ -1933,6 +1936,7 @@ def _fly_phases(cfg, tau_i):
     for i, phase in enumerate(phases):
         ptype = phase["type"]
         phase_first.append(at)
+        speed_before = state["speed"]
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
@@ -2108,6 +2112,9 @@ def _fly_phases(cfg, tau_i):
 
         segments.append((pos, vel))
         at += len(pos) - 1                  # phases share the sample they meet on
+        # A phase of under half a step isn't flown: it keeps the speed it met.
+        phase_speeds.append((float(np.linalg.norm(vel[0])), float(np.linalg.norm(vel[-1])))
+                            if len(pos) > 1 else (speed_before, speed_before))
         state["pos_last"] = pos[-1]
         # The altitude reached, not the one aimed for: a climb of under half
         # a step, or a level leg within 1 m, leaves the two apart.
@@ -2134,5 +2141,5 @@ def _fly_phases(cfg, tau_i):
         start = resume
     # --8<-- [end:velocity_smoothing]
 
-    return _Flown(all_pos, all_vel, (lat0_deg, lon0_deg, alt0_msl), phase_first, patterns,
-                  v_sprint, R_turn_global)
+    return _Flown(all_pos, all_vel, (lat0_deg, lon0_deg, alt0_msl), phase_first,
+                  phase_speeds, patterns, v_sprint, R_turn_global)

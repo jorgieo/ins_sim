@@ -156,6 +156,10 @@ version may change the API.
   returns points `dt` apart (1 s by default), which are positions of the
   full truth, with the point each phase starts at and the outline of each
   pattern. ([#168])
+- **Leg summaries.** `leg_summary(mission)` gives each phase's horizontal
+  distance, duration, and start and end speeds, with the whole flight's
+  distance and duration. `preview_track` returns the same summary with its
+  track, as `summary`. ([#169])
 
 ### Fixed
 
@@ -368,6 +372,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#164]: https://github.com/jorgieo/ins_sim/issues/164
 [#165]: https://github.com/jorgieo/ins_sim/issues/165
 [#168]: https://github.com/jorgieo/ins_sim/issues/168
+[#169]: https://github.com/jorgieo/ins_sim/issues/169
 
 ## [0.4.0] - 2026-11-23
 

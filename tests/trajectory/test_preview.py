@@ -1,4 +1,4 @@
-"""The track preview: its points, phase starts and pattern outlines (#168)."""
+"""The track preview: its points, phase starts, pattern outlines and leg summary (#168, #169)."""
 
 import numpy as np
 import pytest
@@ -6,7 +6,7 @@ import pytest
 from ins_sim.config.checks import ConfigError, read_mission_text
 from ins_sim.config.mission import build, mission_from_dict
 from ins_sim.trajectory.kinematics import _rhumb_line, build_trajectory_from_config
-from ins_sim.trajectory.preview import preview_track
+from ins_sim.trajectory.preview import leg_summary, preview_track
 
 FIXES = {3: (18.80, -66.90), 4: (18.70, -67.40), 5: (18.60, -67.50), 6: (18.60, -67.30)}
 PHASES = """
@@ -137,3 +137,64 @@ def test_a_broken_mission_is_refused():
     mission.phases[0].pattern.lines = 0
     with pytest.raises(ConfigError, match="lines"):
         preview_track(mission)
+
+
+# =========================================================================
+# Leg summary
+KT = 0.514444
+
+
+def test_the_totals_are_the_truths(flown):
+    _, track, truth = flown
+    assert track.summary.duration == pytest.approx(truth.t[-1])
+    v_h = np.hypot(truth.v_eb_n[:-1, 0], truth.v_eb_n[:-1, 1])
+    assert track.summary.distance == pytest.approx(v_h.sum() * truth.tau_i)
+
+
+def test_the_legs_cover_the_flight_after_the_lead(flown):
+    _, track, _ = flown
+    legs = track.summary.legs
+    starts = np.append(track.t[track.phase_start], track.t[-1])
+    np.testing.assert_allclose([leg.duration for leg in legs], np.diff(starts), atol=1e-6)
+    assert sum(leg.duration for leg in legs) + starts[0] == pytest.approx(track.summary.duration)
+    lead_m = starts[0] * 180.0 * KT     # only the airborne start has one, at 180 kt
+    assert (sum(leg.distance for leg in legs) + lead_m
+            == pytest.approx(track.summary.distance, abs=1.0))
+
+
+def test_the_speeds_are_the_missions(flown):
+    text, track, _ = flown
+    speeds = [(150, 220), (220, 220), (220, 200)] if text is GROUND else [(180, 200)]
+    if text is GROUND:
+        speeds.insert(0, (0, 150))
+    speeds += [(200, 200)] * 3 + [(200, 150), (150, 0)]
+    got = [(leg.speed_start / KT, leg.speed_end / KT) for leg in track.summary.legs]
+    # Phases of whole steps are flown a little faster or slower.
+    np.testing.assert_allclose(got, speeds, atol=0.5)
+
+
+def test_a_ground_roll_covers_its_run_length():
+    legs = leg_summary(mission_from_dict(read_mission_text(GROUND))).legs
+    assert legs[0].distance == pytest.approx(1800.0, rel=0.01)
+
+
+def test_leg_summary_is_the_previews(flown):
+    text, track, _ = flown
+    assert leg_summary(mission_from_dict(read_mission_text(text))) == track.summary
+
+
+def test_a_phase_with_nothing_to_fly_keeps_the_speed():
+    level = AIRBORNE.split("phases:")[0] + """phases:
+  - {type: climb, pitch_deg: 5, speed_kt: 180, to_altitude_ft: 6000}
+  - {type: speed_ramp, duration_s: 20, speed_end_kt: 200}
+"""
+    climb, ramp = leg_summary(mission_from_dict(read_mission_text(level))).legs
+    assert (climb.distance, climb.duration) == (0.0, 0.0)
+    assert climb.speed_start == climb.speed_end == pytest.approx(180.0 * KT)
+    assert ramp.speed_end == pytest.approx(200.0 * KT)
+
+
+@pytest.mark.parametrize("tau_i", [0, -1.0, float("nan"), True])
+def test_leg_summary_refuses_a_bad_time_step(tau_i):
+    with pytest.raises(ValueError, match="^tau_i must be a finite number above 0"):
+        leg_summary(mission_from_dict(read_mission_text(AIRBORNE)), tau_i=tau_i)

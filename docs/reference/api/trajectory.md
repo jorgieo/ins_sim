@@ -10,6 +10,7 @@ outputs a perfect IMU would produce along it.
 ## Track preview
 
 The flown track of a mission model, for drawing it on a map: much faster
-than building the truth, with the same positions.
+than building the truth, with the same positions. `leg_summary` gives the
+distance, duration and speeds of each phase.
 
 ::: ins_sim.trajectory.preview

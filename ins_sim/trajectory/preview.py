@@ -4,6 +4,8 @@
 `ins_sim.config.mission.build`, at the same time step, but leaves out the
 attitude and the IMU outputs, which take most of a build's time. Its points
 are the truth's own positions, thinned to the spacing asked for.
+`leg_summary` gives the distance, duration and speeds of each phase of the
+same flight.
 
 The phases are not flown at that coarser spacing, because the step changes
 the path itself: phases last whole steps, the position is stepped forward
@@ -20,7 +22,7 @@ from ins_sim.config.mission import Mission, dump_mission
 from ins_sim.core.earth_model import wgs84_radii
 from ins_sim.trajectory.kinematics import _fly_phases
 
-__all__ = ["TrackPreview", "PatternOutline", "preview_track"]
+__all__ = ["TrackPreview", "PatternOutline", "LegSummary", "Leg", "preview_track", "leg_summary"]
 
 
 class PatternOutline(NamedTuple):
@@ -43,6 +45,44 @@ class PatternOutline(NamedTuple):
     lambda_b: np.ndarray
 
 
+class Leg(NamedTuple):
+    """One phase of a mission, as it is flown.
+
+    Attributes:
+        distance: Horizontal distance flown, turns and patterns included [m].
+        duration: Time it takes [s].
+        speed_start: Speed along the path at its start [m/s].
+        speed_end: Speed along the path at its end [m/s].
+    """
+
+    distance: float
+    duration: float
+    speed_start: float
+    speed_end: float
+
+
+class LegSummary(NamedTuple):
+    """The phases of a mission in numbers, and the whole flight's totals.
+
+    The distances and durations are those of the truth. The speeds are
+    those each phase is laid out with, which follow the mission's: the
+    truth smooths its velocity over a few seconds, so where the speed
+    changes at the end of a phase, it is a few knots off them there.
+
+    Attributes:
+        legs: One `Leg` per phase, in order.
+        distance: Horizontal distance of the whole flight [m]. After an
+            airborne start it includes the level flight of about 8 s before
+            the first phase, so it is more than the legs' sum; so is
+            `duration`.
+        duration: Duration of the whole flight [s].
+    """
+
+    legs: list[Leg]
+    distance: float
+    duration: float
+
+
 class TrackPreview(NamedTuple):
     """The flown track of a mission, without attitude or IMU outputs.
 
@@ -56,6 +96,7 @@ class TrackPreview(NamedTuple):
             the last at the last point. The first is above 0 after an
             airborne start, which flies level for about 8 s before it.
         patterns: The outline of each waypoint pattern, in the order flown.
+        summary: What `leg_summary` returns for the mission.
     """
 
     t: np.ndarray
@@ -64,6 +105,35 @@ class TrackPreview(NamedTuple):
     h_b: np.ndarray
     phase_start: np.ndarray
     patterns: list[PatternOutline]
+    summary: LegSummary
+
+
+def _check_step(name, step):
+    """Refuses a time step that isn't a finite number above 0."""
+    if isinstance(step, bool) or not (np.isfinite(step) and step > 0):
+        raise ValueError(f"{name} must be a finite number above 0, not {step!r}")
+
+
+def _fly(mission, tau_i):
+    """Checks a mission and flies its phases: (checked mapping, _Flown, time step [s])."""
+    if tau_i is not None:
+        _check_step("tau_i", tau_i)
+    cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None)
+    if tau_i is None:
+        tau_i = float(cfg["simulation_time"]["dt_s"])
+    return cfg, _fly_phases(cfg, tau_i), tau_i
+
+
+def _summary(flown, tau_i):
+    """The `LegSummary` of phases flown at the time step tau_i [s]."""
+    # The truth steps each sample's velocity forward, so the last isn't flown.
+    last = len(flown.vel) - 1
+    flown_m = np.concatenate([[0.0], np.cumsum(np.hypot(flown.vel[:-1, 0], flown.vel[:-1, 1]))
+                              * tau_i])
+    legs = [Leg(float(flown_m[end] - flown_m[first]), (end - first) * tau_i, *speeds)
+            for first, end, speeds in zip(flown.phase_first, flown.phase_first[1:] + [last],
+                                          flown.phase_speeds)]
+    return LegSummary(legs, float(flown_m[-1]), last * tau_i)
 
 
 def _positions(origin, vel, tau_i):
@@ -108,8 +178,8 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
             mission's `dt_s`.
 
     Returns:
-        TrackPreview: The points, where each phase starts, and the
-            patterns' outlines.
+        TrackPreview: The points, where each phase starts, the patterns'
+            outlines, and the summary of the phases.
 
     Raises:
         ConfigError: If the mission breaks a rule of the mission reference,
@@ -130,15 +200,8 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
         >>> [(outline.phase, outline.type) for outline in track.patterns]
         [(3, 'orbit'), (5, 'orbit')]
     """
-    for name, step in (("dt", dt), ("tau_i", tau_i)):
-        if name == "tau_i" and step is None:
-            continue                    # the mission's dt_s, checked as it is read
-        if isinstance(step, bool) or not (np.isfinite(step) and step > 0):
-            raise ValueError(f"{name} must be a finite number above 0, not {step!r}")
-    cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None)
-    if tau_i is None:
-        tau_i = float(cfg["simulation_time"]["dt_s"])
-    flown = _fly_phases(cfg, tau_i)
+    _check_step("dt", dt)
+    cfg, flown, tau_i = _fly(mission, tau_i)
     L_b, lambda_b, h_b = _positions(flown.origin, flown.vel, tau_i)
 
     last = len(L_b) - 1
@@ -153,4 +216,47 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
         span = slice(np.searchsorted(kept, first), np.searchsorted(kept, end) + 1)
         patterns.append(PatternOutline(phase, cfg["phases"][phase]["pattern"]["type"],
                                        L_b[span], lambda_b[span]))
-    return TrackPreview(t, L_b, lambda_b, h_b, np.searchsorted(kept, flown.phase_first), patterns)
+    return TrackPreview(t, L_b, lambda_b, h_b, np.searchsorted(kept, flown.phase_first),
+                        patterns, _summary(flown, tau_i))
+
+
+def leg_summary(mission: Mission, tau_i: float | None = None) -> LegSummary:
+    """Flies a mission for each phase's distance, duration and speeds, and the totals.
+
+    `preview_track` gives the same summary with its track, from one flight.
+
+    Args:
+        mission: The mission, checked as `ins_sim.config.mission.validate`
+            checks it.
+        tau_i: Time step the phases are flown at [s]. When None, the
+            mission's `dt_s`.
+
+    Returns:
+        LegSummary: One `Leg` per phase, and the totals.
+
+    Raises:
+        ConfigError: If the mission breaks a rule of the mission reference,
+            or `tau_i` is None and the mission has no `dt_s`.
+        ValueError: If a given `tau_i` is not a finite number above 0.
+
+    Examples:
+        The first phases of the packaged mission, in nautical miles,
+        seconds and knots:
+
+        >>> from ins_sim.config import default_trajectory_path
+        >>> from ins_sim.config.checks import read_mission
+        >>> from ins_sim.config.mission import mission_from_dict
+        >>> from ins_sim.trajectory.preview import leg_summary
+        >>> mission = mission_from_dict(read_mission(default_trajectory_path()))
+        >>> summary = leg_summary(mission)
+        >>> for phase, leg in list(zip(mission.phases, summary.legs))[:3]:
+        ...     print(f"{phase.TYPE:11} {leg.distance / 1852:5.1f} nm {leg.duration:4.0f} s "
+        ...           f"{leg.speed_start / 0.514444:4.0f} to {leg.speed_end / 0.514444:.0f} kt")
+        ground_roll   1.0 nm   47 s    0 to 150 kt
+        takeoff       1.1 nm   20 s  150 to 250 kt
+        climb        13.2 nm  193 s  250 to 250 kt
+        >>> round(summary.duration / 60)            # minutes of flight
+        78
+    """
+    _, flown, tau_i = _fly(mission, tau_i)
+    return _summary(flown, tau_i)
