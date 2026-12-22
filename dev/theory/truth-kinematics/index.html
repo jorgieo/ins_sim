@@ -1177,6 +1177,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#on-the-runway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On the runway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#integrating-imu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2163,6 +2174,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#on-the-runway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On the runway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#integrating-imu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2370,8 +2392,9 @@ given the motion, they return the measurements that would produce it.</p>
 <p>The truth is built on the same time grid as the navigator, one sample per
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> interval <span class="arithmatex">\(\tau_i\)</span>, and its outputs are written as the exact inverse of
 the navigator's discrete update rather than of the continuous equations.</p>
-<p><strong>1. Smoothing.</strong> The phases' velocity profile is low-pass filtered, up
-to a landing's <a href="#flare">flare</a>, which is left as it is built:</p>
+<p><strong>1. Smoothing.</strong> The phases' velocity profile is low-pass filtered,
+except for a landing's <a href="#flare">flare</a> and its time
+<a href="#on-the-runway">on the runway</a>, which are left as they are built:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Equation</label><label for="__tabbed_1_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2383,8 +2406,14 @@ to a landing's <a href="#flare">flare</a>, which is left as it is built:</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="c1"># _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples</span>
-<span class="n">smooth</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">all_vel</span><span class="p">)</span> <span class="k">if</span> <span class="n">flare_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">flare_at</span><span class="p">)</span>
-<span class="n">all_vel</span><span class="p">[</span><span class="n">smooth</span><span class="p">]</span> <span class="o">=</span> <span class="n">gaussian_filter1d</span><span class="p">(</span><span class="n">all_vel</span><span class="p">[</span><span class="n">smooth</span><span class="p">],</span> <span class="n">sigma</span><span class="o">=</span><span class="n">_att_sigma</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">first</span><span class="p">,</span> <span class="n">resume</span> <span class="ow">in</span> <span class="n">unsmoothed</span> <span class="o">+</span> <span class="p">[(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_vel</span><span class="p">),</span> <span class="kc">None</span><span class="p">)]:</span>
+    <span class="k">if</span> <span class="n">first</span> <span class="o">&gt;</span> <span class="n">start</span><span class="p">:</span>
+        <span class="n">all_vel</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">first</span><span class="p">]</span> <span class="o">=</span> <span class="n">gaussian_filter1d</span><span class="p">(</span><span class="n">all_vel</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">first</span><span class="p">],</span>
+                                                 <span class="n">sigma</span><span class="o">=</span><span class="n">_att_sigma</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">resume</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">break</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">resume</span>
 </code></pre></div>
 </div>
 </div>
@@ -3100,6 +3129,109 @@ path does.</p>
 </div>
 </div>
 </div>
+<h3 id="on-the-runway">On the runway<a class="headerlink" href="#on-the-runway" title="Permanent link">&para;</a></h3>
+<p>The flare touches down sinking at about 2 ft/s, and the runway stops
+that sink in one step: the touchdown jolt. On the runway the aircraft
+holds the runway heading and stays level.</p>
+<p><strong>The jolt and the time step.</strong> The truth steps each sample's velocity
+forward over one interval <span class="arithmatex">\(\tau_i\)</span>, and the <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> outputs are the change
+in velocity over each interval divided by <span class="arithmatex">\(\tau_i\)</span>. The last step of
+the flare comes down at the flare's mean sink over that step, and the
+next sample is on the runway, sinking no more. The slope of the flare
+changes steadily with distance, so that mean sink is the sink at
+touchdown, <span class="arithmatex">\(v_s\)</span>, plus half of what the flare's vertical acceleration
+<span class="arithmatex">\(a_f\)</span> adds over a step. The whole of it stops within one interval, so
+the vertical specific force at touchdown rises above gravity by</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="20:1"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Equation</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="arithmatex">\[
+\Delta f_D \approx \frac{v_s}{\tau_i} + \frac{a_f}{2},
+\qquad
+a_f = \frac{v_h^2\left(\tan\gamma_{GP} - \tan\gamma_{td}\right)}{\ell_f}
+\]</div>
+</div>
+</div>
+</div>
+<p>where <span class="arithmatex">\(v_h\)</span> is the horizontal speed at touchdown. Pitch follows the
+velocity's direction, so it steps by the angle of that last sink,
+<span class="arithmatex">\(\arctan\!\big((v_s + a_f\tau_i/2)/v_h\big)\)</span>, within one interval:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="21:1"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Equation</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="arithmatex">\[
+q \approx \frac{v_s}{v_h\,\tau_i} + \frac{a_f}{2\,v_h}
+\]</div>
+</div>
+</div>
+</div>
+<p>The first term of each grows as the step shrinks; the second is the
+flare's own curvature and doesn't depend on it. What doesn't change with
+<span class="arithmatex">\(\tau_i\)</span> is the change of velocity itself, <span class="arithmatex">\(\int \Delta f_D\,dt \approx v_s\)</span>:
+the step only sets how short a time it is spread over. With the
+defaults, <span class="arithmatex">\(v_s\)</span> = 0.60 m/s and <span class="arithmatex">\(a_f\)</span> = 0.07 g at 0.1 s:</p>
+<table>
+<thead>
+<tr>
+<th><span class="arithmatex">\(\tau_i\)</span></th>
+<th>Sink at touchdown</th>
+<th>Jolt <span class="arithmatex">\(\Delta f_D\)</span></th>
+<th>Pitch step</th>
+<th>Pitch rate <span class="arithmatex">\(q\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1 s</td>
+<td>2.0 ft/s</td>
+<td>0.65 g</td>
+<td>0.57°</td>
+<td>5.7°/s</td>
+</tr>
+<tr>
+<td>1 s</td>
+<td>2.3 ft/s</td>
+<td>0.10 g</td>
+<td>0.91°</td>
+<td>0.9°/s</td>
+</tr>
+</tbody>
+</table>
+<p>At 1 s the sink at touchdown is a little higher, because the flare is
+fitted to whole steps (see <a href="#flare">Flare</a>), and the pitch step is
+larger because the last step's mean sink is farther from it. A real
+landing gear spreads the same change of velocity over a few tenths of
+a second, so at steps that short the truth's jolt is about the size an
+accelerometer would feel; at coarser steps it is spread thinner.</p>
+<ul>
+<li><strong><code>stop</code></strong> slows at <code>rollout_decel_mps2</code>, <span class="arithmatex">\(a\)</span>, from the touchdown
+  speed <span class="arithmatex">\(v_{td}\)</span> to rest, trimmed to stop on a whole step. The truth
+  steps each speed forward, so it stops
+  <span class="arithmatex">\(v_{td}^2/(2a) + v_{td}\tau_i/2\)</span> past the touchdown point, about
+  1,040 m at 125 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> and 2 m/s². At rest the heading is held, as it is
+  below <code>V_HOLD_HEADING</code> anywhere. When a <code>ground_roll</code> follows, it
+  waits <span class="arithmatex">\(4\sigma\)</span>, about 8 s, at rest first, and rolls again from
+  where it stopped, on the runway heading.</li>
+<li><strong><code>touch_and_go</code></strong> rolls on at the touchdown speed for <span class="arithmatex">\(4\sigma\)</span>,
+  about 8 s, before its <code>takeoff</code>.</li>
+<li><strong><code>end</code></strong> ends the mission at touchdown.</li>
+</ul>
+<p>The smoothing resumes on the runway: after the stop, at rest, or at
+touchdown for a touch and go. The wait, or the roll, is longer than the
+smoothing reaches, so smoothing the next ground roll or takeoff doesn't
+reach back into the landing. It still starts the next phase gently, as
+it rolls into every turn: within the 8 s the aircraft starts to creep
+from rest, or to lift off the runway.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="22:1"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">steps</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">speed</span> <span class="o">/</span> <span class="p">(</span><span class="n">decel</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">speed</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">steps</span><span class="p">)</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">v</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)])</span>   <span class="c1"># the truth steps v forward</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 <h3 id="integrating-imu">Integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr><a class="headerlink" href="#integrating-imu" title="Permanent link">&para;</a></h3>
 <p>The default outputs describe a vehicle that moves in jumps, one step at a
 time. To test how well the navigator integrates continuous motion, ins_sim
@@ -3115,7 +3247,7 @@ sample, and the outputs are the averages of <span class="arithmatex">\(\wvec{ib}
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> reports.</p>
 <p><strong>1. Position</strong>, by the trapezoidal rule, since the velocity changes
 linearly between fine samples:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="20:2"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><input id="__tabbed_20_2" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Equation</label><label for="__tabbed_20_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="23:2"><input checked="checked" id="__tabbed_23_1" name="__tabbed_23" type="radio" /><input id="__tabbed_23_2" name="__tabbed_23" type="radio" /><div class="tabbed-labels"><label for="__tabbed_23_1">Equation</label><label for="__tabbed_23_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3150,7 +3282,7 @@ the way through it. Averaging that over the step gives the matrix
 <span class="arithmatex">\(\boldsymbol{\Gamma}(-\boldsymbol{\phi}_j)\Cmat{n}{b}(j)\)</span>, with
 <span class="arithmatex">\(\boldsymbol{\Gamma}(\mathbf{x}) = \Ithree + \frac{1 - \cos x}{x^2}\skew{\mathbf{x}} +
 \frac{x - \sin x}{x^3}\skew{\mathbf{x}}^2\)</span> and <span class="arithmatex">\(x = |\mathbf{x}|\)</span>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="21:2"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><input id="__tabbed_21_2" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Equation</label><label for="__tabbed_21_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="24:2"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><input id="__tabbed_24_2" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Equation</label><label for="__tabbed_24_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3295,7 +3427,7 @@ that residual.</p>
 <p>This example builds the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 1 s, prints the
 ideal accelerometer output in level flight and in the most steeply banked
 turn, and runs the zero-noise round trip:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="22:2"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><input id="__tabbed_22_2" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Script</label><label for="__tabbed_22_2">Output</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Script</label><label for="__tabbed_25_2">Output</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="sd">"""What a perfect IMU measures along the packaged mission, and the zero-noise round trip."""</span>

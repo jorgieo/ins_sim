@@ -2156,7 +2156,7 @@ of phase:</p>
 <tbody>
 <tr>
 <td><code>ground_roll</code></td>
-<td>Accelerates from rest along the runway heading, reaching <code>speed_final_kt</code> after <code>run_length_m</code> metres. A mission that starts on the ground starts with one, and only one.</td>
+<td>Accelerates from rest along the runway heading, reaching <code>speed_final_kt</code> after <code>run_length_m</code> metres. A mission that starts on the ground starts with one; another can follow a landing that stops, from where it stopped.</td>
 </tr>
 <tr>
 <td><code>takeoff</code></td>
@@ -2176,7 +2176,7 @@ of phase:</p>
 </tr>
 <tr>
 <td><code>landing</code></td>
-<td>Lands on a <code>runway</code> from the table or at a <code>site</code>, straight in along a final of <code>approach.final_length_nm</code> on a glide path of <code>glide_path_deg</code>, touching down <code>touchdown.distance_m</code> past the threshold. Then it stops, which a <code>ground_roll</code> may follow; touches and goes, so a <code>takeoff</code> follows; or ends the mission. Flown so far down to touching down, where the mission ends: see the <a href="../../reference/mission-yaml/#landing">reference</a>.</td>
+<td>Lands on a <code>runway</code> from the table or at a <code>site</code>, straight in along a final of <code>approach.final_length_nm</code> on a glide path of <code>glide_path_deg</code>, touching down <code>touchdown.distance_m</code> past the threshold. Then it stops, which a <code>ground_roll</code> may follow; touches and goes, so a <code>takeoff</code> follows; or ends the mission at touchdown. See the <a href="../../reference/mission-yaml/#landing">reference</a>.</td>
 </tr>
 </tbody>
 </table>
