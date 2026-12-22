@@ -622,8 +622,9 @@ def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
         delta_deg: For a turn, the signed heading change [deg], positive
             to the right. Defaults to None.
         dist_m: For a straight, its horizontal length [m]. Defaults to None.
-        min_steps: 1 to fly a turn of under half a step in one step, as
-            `_turn` does. Defaults to 0.
+        min_steps: 1 to fly a turn of under half a step in one step, on a
+            circle wide enough to fly it at speed, as `_turn` does; R_turn
+            is then not kept. Defaults to 0.
 
     Returns:
         tuple[numpy.ndarray, numpy.ndarray, float]: (pos, vel, exit_hdg),
@@ -640,8 +641,14 @@ def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
     cos_gamma = length / np.hypot(length, climb) if length > 0.0 else 1.0
     v_h_mean = 0.5 * (speed_start + speed_end) * cos_gamma
     steps = round(length / (v_h_mean * dt)) if length > 0.0 else 0
-    if delta_deg is not None and abs(np.radians(delta_deg)) > _TINY_TURN:
-        steps = max(steps, min_steps)
+    if (steps == 0 and min_steps and delta_deg is not None
+            and abs(np.radians(delta_deg)) > _TINY_TURN):
+        # A turn of under half a step flown in one: on a wider circle, so
+        # the step is flown at speed, as `_turn` lowers its rate.
+        steps = 1
+        R_turn = v_h_mean * dt / abs(np.radians(delta_deg))
+        length = abs(np.radians(delta_deg)) * R_turn
+        cos_gamma = length / np.hypot(length, climb)
     if steps == 0:                      # less than half a step to go
         return (np.array([entry], dtype=float),
                 np.array([[speed_start * np.cos(psi0), speed_start * np.sin(psi0), 0.0]]),
@@ -1191,7 +1198,8 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     the runway heading, the line the truth flies at that heading. The
     aircraft joins it by the shortest path of turns and a straight
     (`_dubins`) at least two turn radii out from the final approach fix
-    (FAF), `final_length_nm` from the threshold, and flies it to the FAF;
+    (FAF), `final_length_nm` from the threshold, and flies it to the FAF
+    (already on it, two steps or more before the FAF, it flies straight on);
     the speed and altitude change steadily over the way there, to reach
     the approach speed and the glide path's altitude at the FAF. If that
     climb or descent is steeper than the `defaults` limits, the join is
@@ -1253,9 +1261,10 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     threshold_NE = entry[:2] - along * u_out - across * u_right
 
     # How far out the join is, beyond the FAF: two turn radii, or none when
-    # already on the centreline before the FAF, then as far as the climb or
+    # already on the centreline at least two steps before the FAF, then as far as the climb or
     # descent to the FAF needs. The path's length only grows with it.
-    on_it = (abs(across) < 10.0 and along > final_m
+    step_m = max(speed, speed_app) * dt
+    on_it = (abs(across) < 10.0 and along > final_m + 2.0 * step_m
              and abs((hdg_deg - runway_deg + 180.0) % 360.0 - 180.0) < 0.1)
     lead_min = 0.0 if on_it else 2.0 * R_turn
     climb = alt_ned - D_faf
@@ -1281,7 +1290,11 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     # out: a small turn onto the centreline matters at its far end.
     join = threshold_NE + (final_m + lead) * u_out
     best = None
-    for _ in range(10):
+    if on_it and lead == 0.0:
+        # Already on it, with room: straight on to the FAF, without a join.
+        best = 0.0, _Flight(entry, geo, hdg_deg, speed, R_turn, dt,
+                            _exit_law(speed, speed_app, alt_ned, D_faf, along - final_m))
+    for _ in range(0 if best is not None else 10):
         length = _dubins_length(entry[:2], hdg_deg, join, runway_deg, R_turn) + lead
         trial = _Flight(entry, geo, hdg_deg, speed, R_turn, dt,
                         _exit_law(speed, speed_app, alt_ned, D_faf, max(length, 1e-9)))

@@ -1065,6 +1065,7 @@ APPROACH_STARTS = {
     "from the east, heading away": (18.50, -66.90, 2000.0, 80.0),
     "from far off, high": (18.90, -66.70, 8000.0, 225.0),
     "too high for the way in": (18.46, -67.33, 9000.0, 80.0),
+    "from below, climbing to the FAF": (18.40, -67.40, 1000.0, 30.0),
     # Turns onto the centreline of under half a step at 1 s
     "on the centreline, a little off its heading": (*_on_the_centreline(9.0 * 1852.0), 2000.0,
                                                    SITE["heading_deg"] + 0.3),
@@ -1100,6 +1101,9 @@ def test_an_approach_joins_the_centreline_and_flies_the_glide_path(start, tau_i)
     # No steeper than defaults.max_descent_angle_deg on the way to the FAF
     v_h = np.hypot(truth.v_eb_n[:, 0], truth.v_eb_n[:, 1])
     assert np.degrees(np.arctan2(truth.v_eb_n[:k_faf, 2], v_h[:k_faf])).max() < 6.0 + 1e-6
+    # nor than max_climb_angle_deg, and never slowing below the approach speed
+    assert np.degrees(np.arctan2(-truth.v_eb_n[:k_faf, 2], v_h[:k_faf])).max() < 15.0 + 1e-6
+    assert np.linalg.norm(truth.v_eb_n, axis=1).min() > 0.98 * 140.0 * KT
 
 
 @pytest.mark.parametrize("tau_i", [0.1, 1.0])
@@ -1115,6 +1119,23 @@ def test_an_approach_from_on_the_centreline_flies_straight_in(tau_i):
     assert np.abs(heading - SITE["heading_deg"]).max() < 0.1
 
 
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_an_approach_slightly_off_the_centreline_just_before_the_faf_flies_straight_on(tau_i):
+    # 5 m to the side, 300 m before the FAF: no room for an S-turn, but no
+    # circle either. The airborne start flies 4 sigma + 3 steps of smoothing first.
+    lead_in_m = (4 * max(1, int(2.0 / tau_i)) + 3) * tau_i * 200.0 * KT
+    lat, lon = _on_the_centreline(5.0 * 1852.0 + 300.0 + lead_in_m)
+    lat += np.degrees(5.0 * np.cos(np.radians(SITE["heading_deg"] + 90.0)) / 6.36e6)
+    lon += np.degrees(5.0 * np.sin(np.radians(SITE["heading_deg"] + 90.0))
+                      / (6.38e6 * np.cos(np.radians(lat))))
+    truth = build_trajectory_from_config(
+        read_mission_text(_landing_mission(lat, lon, 1900.0, SITE["heading_deg"])),
+        tau_i=tau_i).truth
+    heading = np.degrees(np.arctan2(truth.v_eb_n[:, 1], truth.v_eb_n[:, 0]))
+    assert np.abs(heading - SITE["heading_deg"]).max() < 0.1
+    assert truth.t[-1] < (5.0 * 1852.0 + 300.0 + lead_in_m) / (140.0 * KT)
+
+
 def test_a_turn_of_under_half_a_step_can_take_one():
     # 0.1° at 100 m/s on a 2 km radius is 3.5 m of arc, under half of a 10 m step
     pos, vel, exit_hdg = _turn(np.zeros(3), 90.0, None, 100.0, 0.0, 2000.0, 0.1, delta_deg=0.1)
@@ -1122,7 +1143,13 @@ def test_a_turn_of_under_half_a_step_can_take_one():
     pos, vel, exit_hdg = _turn(np.zeros(3), 90.0, None, 100.0, 0.0, 2000.0, 0.1,
                                delta_deg=0.1, min_steps=1)
     assert len(pos) == 2 and exit_hdg == pytest.approx(90.1)
-    pos, vel, exit_hdg = _changing(np.zeros(3), 90.0, 100.0, 90.0, -5.0, 2000.0, 0.1,
+    # Changing speed, it is flown at speed too, on a wider circle
+    pos, vel, exit_hdg = _changing(np.zeros(3), 90.0, 100.0, 90.0, 0.0, 2000.0, 0.1,
+                                   delta_deg=-0.1)
+    assert len(pos) == 1
+    pos, vel, exit_hdg = _changing(np.zeros(3), 90.0, 100.0, 90.0, -0.1, 2000.0, 0.1,
                                    delta_deg=-0.1, min_steps=1)
     assert len(pos) == 2 and exit_hdg == pytest.approx(89.9)
-    assert pos[-1, 2] == pytest.approx(-5.0)
+    assert np.linalg.norm(vel[0]) == pytest.approx(95.0, rel=1e-3)   # the step's mean speed
+    assert np.linalg.norm(vel[-1]) == pytest.approx(90.0, rel=1e-3)
+    assert pos[-1, 2] == pytest.approx(-0.1)
