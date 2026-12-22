@@ -22,7 +22,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import read_mission
+from ins_sim.config.checks import LANDING_SECTIONS, read_mission
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -30,6 +30,7 @@ from ins_sim.trajectory.spline import NEDSplinePath
 
 # Units of the mission file, and standard gravity for turn radii.
 _FT, _KT, _NM, _G0 = 0.3048, 0.514444, 1852.0, 9.80665
+_TINY_TURN = np.radians(1e-6)           # a turn this small is never flown [rad]
 
 
 # =========================================================================
@@ -498,13 +499,14 @@ def _straight(entry, hdg_deg, dist_m, speed, dt):
 
 
 def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
-          delta_deg=None):
+          delta_deg=None, min_steps=0):
     """Generates a coordinated, constant-altitude horizontal turn.
 
     Direction is chosen as the shortest arc from hdg_start_deg to
     hdg_end_deg, unless delta_deg gives the turn explicitly. The turn
     rate is adjusted slightly so that the turn ends on the target heading
-    at a whole sample; a turn of less than half a step is no turn.
+    at a whole sample; a turn of less than half a step is no turn, unless
+    min_steps is 1.
 
     Args:
         entry: Entry NED position, shape (3,) [m].
@@ -517,6 +519,9 @@ def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
         delta_deg: Signed heading change [deg], positive to the right,
             which may exceed 180° in either direction. When given,
             hdg_end_deg is ignored. Defaults to None.
+        min_steps: 1 to fly a turn of under half a step in one step, at a
+            lower rate, rather than leave it out; a turn of under 1e-6°
+            is still left out. Defaults to 0.
 
     Returns:
         tuple[numpy.ndarray, numpy.ndarray, float]: (pos, vel,
@@ -532,6 +537,8 @@ def _turn(entry, hdg_start_deg, hdg_end_deg, speed, alt_ned, R_turn, dt,
         delta = np.deg2rad(delta_deg)
     sign  = float(np.sign(delta)) if delta != 0.0 else 1.0
     steps = round(abs(delta) / turn_rate / dt)
+    if abs(delta) > _TINY_TURN:
+        steps = max(steps, min_steps)
     if steps == 0:                      # less than half a step of turning
         return (np.array([entry], dtype=float),
                 np.array([[speed * np.cos(hdg0), speed * np.sin(hdg0), 0.0]]),
@@ -594,7 +601,7 @@ def _orbit(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt
 
 
 def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
-              delta_deg=None, dist_m=None):
+              delta_deg=None, dist_m=None, min_steps=0):
     """Generates a turn or a straight that changes speed and altitude steadily.
 
     The speed along the path changes steadily in time from speed_start to
@@ -615,6 +622,8 @@ def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
         delta_deg: For a turn, the signed heading change [deg], positive
             to the right. Defaults to None.
         dist_m: For a straight, its horizontal length [m]. Defaults to None.
+        min_steps: 1 to fly a turn of under half a step in one step, as
+            `_turn` does. Defaults to 0.
 
     Returns:
         tuple[numpy.ndarray, numpy.ndarray, float]: (pos, vel, exit_hdg),
@@ -631,6 +640,8 @@ def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
     cos_gamma = length / np.hypot(length, climb) if length > 0.0 else 1.0
     v_h_mean = 0.5 * (speed_start + speed_end) * cos_gamma
     steps = round(length / (v_h_mean * dt)) if length > 0.0 else 0
+    if delta_deg is not None and abs(np.radians(delta_deg)) > _TINY_TURN:
+        steps = max(steps, min_steps)
     if steps == 0:                      # less than half a step to go
         return (np.array([entry], dtype=float),
                 np.array([[speed_start * np.cos(psi0), speed_start * np.sin(psi0), 0.0]]),
@@ -764,6 +775,7 @@ class _Flight:
         self.speed, self.R_turn, self.dt, self.law = speed, R_turn, dt, law
         self.flown = 0.0                # horizontal length of the segments so far [m]
         self.segments = []
+        self.min_steps = 0              # 1: a turn of under half a step takes one
 
     def _fly(self, pos, vel, hdg):
         self.segments.append((pos, vel))
@@ -777,11 +789,13 @@ class _Flight:
         length = abs(np.radians(delta_deg)) * self.R_turn
         if self.law is None:
             pos, vel, exit_hdg = _turn(self.pos, self.hdg, None, self.speed, self.pos[2],
-                                       self.R_turn, self.dt, delta_deg=delta_deg)
+                                       self.R_turn, self.dt, delta_deg=delta_deg,
+                                       min_steps=self.min_steps)
         else:
             v_a, v_b, D_b = self.law(self.flown, length, last)
             pos, vel, exit_hdg = _changing(self.pos, self.hdg, v_a, v_b, D_b, self.R_turn,
-                                           self.dt, delta_deg=delta_deg)
+                                           self.dt, delta_deg=delta_deg,
+                                           min_steps=self.min_steps)
         self.flown += length
         self._fly(pos, vel, exit_hdg)
 
@@ -1161,6 +1175,138 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
             pos, vel, exit_hdg, _ = fly(_exit_law(speed, speed_exit, alt_ned, alt_ned_exit,
                                                   length))
     return pos, vel, exit_hdg, speed_exit, alt_exit_m
+
+
+def _dubins_length(start, hdg_start_deg, end, hdg_end_deg, R_turn):
+    """The length of the shortest path of turns and a straight between two poses [m]."""
+    return sum(abs(np.radians(value)) * R_turn if kind == "turn" else value
+               for kind, value in _dubins(start, hdg_start_deg, end, hdg_end_deg, R_turn))
+
+
+def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
+              max_climb_deg, max_descent_deg, alt0_msl, dt):
+    """Flies a landing's approach, from where the aircraft is to the threshold.
+
+    The extended centreline is the rhumb line through the threshold on
+    the runway heading, the line the truth flies at that heading. The
+    aircraft joins it by the shortest path of turns and a straight
+    (`_dubins`) at least two turn radii out from the final approach fix
+    (FAF), `final_length_nm` from the threshold, and flies it to the FAF;
+    the speed and altitude change steadily over the way there, to reach
+    the approach speed and the glide path's altitude at the FAF. If that
+    climb or descent is steeper than the `defaults` limits, the join is
+    moved out along the centreline until it fits. From the FAF it
+    descends at the glide path angle, at the approach speed, to cross
+    the threshold at `threshold_crossing_height_ft`.
+
+    The join is aimed in the flat frame of the phases, then moved across
+    by where the truth ends up from it, so the truth reaches the
+    centreline on it, not beside it. The legs to the FAF and to the
+    threshold are flown on the rhumb line from where the truth is, as a
+    waypoint leg is.
+
+    Args:
+        entry: NED position at the start, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        hdg_deg: Heading at the start [deg].
+        speed: Speed at the start [m/s].
+        alt_ned: NED Down coordinate at the start [m].
+        site: The landing's `site`: lat_deg, lon_deg, elevation_ft (of
+            the threshold, above mean sea level) and heading_deg (true).
+        approach: The landing's `approach`, every key filled in.
+        bank_deg: Bank angle of the turns [deg].
+        max_climb_deg: Steepest climb to the FAF [deg].
+        max_descent_deg: Steepest descent to the FAF [deg].
+        alt0_msl: Altitude of the NED origin, above mean sea level [m].
+        dt: Sample interval [s].
+
+    Returns:
+        tuple: (pos, vel, R_turn): the NED position and velocity arrays,
+            each shape (N, 3), and the turn radius [m].
+    """
+    # --8<-- [start:approach]
+    threshold = (float(site["lat_deg"]), float(site["lon_deg"]))
+    runway_deg = float(site["heading_deg"])
+    final_m = float(approach["final_length_nm"]) * _NM
+    tan_gamma = np.tan(np.radians(float(approach["glide_path_deg"])))
+    speed_app = float(approach["speed_kt"]) * _KT
+    h_threshold = (float(site["elevation_ft"])
+                   + float(approach["threshold_crossing_height_ft"])) * _FT
+    h_faf = h_threshold + final_m * tan_gamma
+    D_faf, D_threshold = -(h_faf - alt0_msl), -(h_threshold - alt0_msl)
+    R_turn = max(speed, speed_app) ** 2 / (_G0 * np.tan(np.radians(bank_deg)))
+
+    # The centreline in the flat frame, from the threshold outward.
+    out_deg = runway_deg + 180.0
+    out = np.radians(out_deg)
+    u_out = np.array([np.cos(out), np.sin(out)])
+    u_right = np.array([-np.sin(out), np.cos(out)])      # right of the outward way
+
+    def along_and_across(geo_):
+        """Distance out along the centreline from the threshold, and to its right [m]."""
+        bearing, dist = _rhumb_line(threshold[0], threshold[1], np.degrees(geo_[0]),
+                                    np.degrees(geo_[1]), geo_[2])
+        off = np.radians(bearing) - out
+        return dist * np.cos(off), dist * np.sin(off)
+
+    along, across = along_and_across(geo)
+    threshold_NE = entry[:2] - along * u_out - across * u_right
+
+    # How far out the join is, beyond the FAF: two turn radii, or none when
+    # already on the centreline before the FAF, then as far as the climb or
+    # descent to the FAF needs. The path's length only grows with it.
+    on_it = (abs(across) < 10.0 and along > final_m
+             and abs((hdg_deg - runway_deg + 180.0) % 360.0 - 180.0) < 0.1)
+    lead_min = 0.0 if on_it else 2.0 * R_turn
+    climb = alt_ned - D_faf
+    limit = max_climb_deg if climb > 0.0 else max_descent_deg
+    need = abs(climb) / np.tan(np.radians(limit))
+
+    def path(lead):
+        join = threshold_NE + (final_m + lead) * u_out
+        return _dubins_length(entry[:2], hdg_deg, join, runway_deg, R_turn) + lead
+
+    lead = lead_min
+    if path(lead) < need:
+        lo, lead = lead_min, lead_min + need            # path(lead) >= lead >= need
+        for _ in range(60):
+            mid = 0.5 * (lo + lead)
+            lo, lead = (lo, mid) if path(mid) >= need else (mid, lead)
+        # The length can jump there, where the join passes behind the
+        # aircraft and the path gains a loop: a radius on, the join moved
+        # across below can't fall back short of it.
+        lead += R_turn
+
+    # A turn of under half a step is flown in one, gently, rather than left
+    # out: a small turn onto the centreline matters at its far end.
+    join = threshold_NE + (final_m + lead) * u_out
+    best = None
+    for _ in range(10):
+        length = _dubins_length(entry[:2], hdg_deg, join, runway_deg, R_turn) + lead
+        trial = _Flight(entry, geo, hdg_deg, speed, R_turn, dt,
+                        _exit_law(speed, speed_app, alt_ned, D_faf, max(length, 1e-9)))
+        trial.min_steps = 1
+        trial.dubins(join, runway_deg)
+        _, across = along_and_across(trial.geo)
+        if best is None or abs(across) < best[0]:
+            best = abs(across), trial
+        if abs(across) < 1e-3:
+            break
+        join = join - across * u_right
+    flight = best[1]
+
+    # Along the centreline to the FAF, on the approach speed and the glide
+    # path's altitude there, then down the glide path to the threshold.
+    bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
+                                threshold[0], threshold[1], 0.5 * (flight.geo[2] + h_faf))
+    flight.straight(bearing, max(dist - final_m, 0.0), last=True)
+    flight.law = lambda flown_m, segment_m, last: (speed_app, speed_app, D_threshold)
+    bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
+                                threshold[0], threshold[1], 0.5 * (h_faf + h_threshold))
+    flight.straight(bearing, dist)
+    # --8<-- [end:approach]
+    pos, vel = flight.joined()
+    return pos, vel, R_turn
 
 
 def _pitch_transition(entry, hdg_deg, speed, pitch_start_deg, pitch_end_deg,
@@ -1551,8 +1697,12 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
         state["pos_last"] = pos[-1]
         geo = _advance_geodetic(geo, vel, tau_i)
 
+    landed = False
     for phase in phases:
         ptype = phase["type"]
+        if landed:
+            raise NotImplementedError("a landing is flown down to crossing its threshold; "
+                                      "the flight after it is not flown yet")
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
@@ -1676,10 +1826,20 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             state["speed"] = v_end_val
 
         elif ptype == "landing":
-            # Read and checked by the reader; the approach, flare and
-            # rollout are flown from the next steps of the landing work.
-            raise NotImplementedError("a 'landing' phase can be read and checked, but "
-                                      "not yet flown")
+            # The approach, down to crossing the threshold; the flare,
+            # touchdown and rollout come with the next steps of the landing.
+            approach = {**LANDING_SECTIONS["approach"], **(phase.get("approach") or {})}
+            pos, vel, R_app = _approach(
+                state["pos_last"], geo, state["hdg_deg"], state["speed"], state["alt_ned"],
+                phase["site"], approach, nav_bank_deg,
+                float(cfg["defaults"]["max_climb_angle_deg"]),
+                float(cfg["defaults"]["max_descent_angle_deg"]), alt0_msl, tau_i)
+            if R_turn_global is None:
+                R_turn_global = R_app
+            state["hdg_deg"] = float(phase["site"]["heading_deg"])
+            state["speed"] = float(approach["speed_kt"]) * KT
+            ALT_CRUISE = alt0_msl - float(pos[-1, 2])
+            landed = True
         else:
             raise ValueError(f"Unknown phase type: {ptype!r}")
 

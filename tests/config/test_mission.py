@@ -9,6 +9,7 @@ import pytest
 
 from ins_sim.config import default_trajectory_path
 from ins_sim.config.checks import read_mission
+from ins_sim.config.runways import find_runway
 from ins_sim.config.mission import (Airborne, Approach, Climb, Defaults, FigureEight, GroundRoll,
                                     Landing, LandingAssessment, Mission, OnGround, Orbit,
                                     PatternExit, Racetrack, Raster, RunwayRef, Site, SpeedRamp,
@@ -514,7 +515,17 @@ def test_landings_round_trip(tmp_path):
     validate(mission)
 
 
-def test_a_landing_is_not_flown_yet(tmp_path):
-    # It is read and checked; the approach, flare and rollout come next.
-    with pytest.raises(NotImplementedError, match="'landing' phase can be read and checked"):
+def test_a_landing_is_flown_to_its_threshold(tmp_path):
+    # The approach is flown, down to crossing the threshold; the flare,
+    # touchdown and rollout come next.
+    only_the_first = LANDINGS.split("  - {type: takeoff")[0].replace("touch_and_go", "end")
+    truth = build(_model(tmp_path, only_the_first), tau_i=1.0).truth
+    threshold = find_runway("TJBQ", "08")
+    assert np.degrees(truth.L_b[-1]) == pytest.approx(threshold.lat_deg, abs=1e-6)
+    assert np.degrees(truth.lambda_b[-1]) == pytest.approx(threshold.lon_deg, abs=1e-6)
+    assert truth.h_b[-1] == pytest.approx((threshold.elevation_ft + 50.0) * 0.3048, abs=1.0)
+
+
+def test_the_flight_after_a_landing_is_not_flown_yet(tmp_path):
+    with pytest.raises(NotImplementedError, match="the flight after it is not flown yet"):
         build(_model(tmp_path, LANDINGS), tau_i=1.0)

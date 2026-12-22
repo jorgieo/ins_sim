@@ -560,6 +560,53 @@ raster's lines are measured from the truth as before. An orbit is not aimed: one
 changes speed ends within about 15 m of its fix at \(\tau_i\) = 1 s,
 and the next leg is aimed from wherever it ends.
 
+### Landing approach { #landing-approach }
+
+A landing flies a straight-in approach. The extended centreline is the
+rhumb line through the threshold on the runway's true heading \(\psi_r\),
+the line the truth flies at that heading. The final approach fix (FAF)
+is on it, a distance \(L\) (`final_length_nm`) out. The glide path
+crosses the threshold at the threshold crossing height \(h_{TCH}\) and
+rises at the glide path angle \(\gamma_{GP}\), so at a distance \(x\)
+out its height above mean sea level is
+
+=== "Equation"
+
+    $$
+    h_{GP}(x) = h_{thr} + h_{TCH} + x\tan\gamma_{GP}
+    $$
+
+where \(h_{thr}\) is the threshold's elevation.
+
+The aircraft joins the centreline by the shortest path of turns and a
+straight, as a racetrack's join is, at a distance \(\ell\) beyond the
+FAF, and flies the centreline to the FAF. \(\ell\) is two turn radii,
+so it rolls out well before the fix, or none when it is already on the
+centreline, on its heading, before the FAF. The speed and altitude
+change steadily over the way to the FAF, as a pattern's `exit` does, to
+reach the approach speed and \(h_{GP}(L)\) there. If that climb or descent
+over the path's length is steeper than the `defaults` limit, \(\ell\)
+grows until it fits; the path only lengthens as \(\ell\) grows, and once
+the join is behind the aircraft the path gains a circle. From the FAF
+the aircraft descends at \(\gamma_{GP}\), at the approach speed, on the
+rhumb line to the threshold.
+
+The join is aimed in the flat frame of the phases and the truth does
+not end exactly there, so the join is moved across the centreline by
+where the truth ended, and flown again. A turn onto the centreline of
+under half a step is flown in one step, at a gentler rate, rather than
+left out: a heading off by a few hundredths of a degree would carry the
+aircraft metres off the centreline by the threshold. On the approaches
+of the tests, from five starts at 0.1 s and 1 s, the truth holds
+the centreline within 10 m from 10 s after it rolls out, follows the
+glide path within 0.05°, and crosses the threshold within 1 m.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:approach"
+    ```
+
 ### Integrating IMU { #integrating-imu }
 
 The default outputs describe a vehicle that moves in jumps, one step at a

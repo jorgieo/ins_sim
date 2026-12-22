@@ -1007,3 +1007,122 @@ def test_a_raster_bulb_too_small_or_too_big_still_flies_its_lines(spacing):
     assert len(runs) == 3
     for n, run in enumerate(runs):
         assert east[run].mean() == pytest.approx(n * spacing_m, abs=1.0)
+
+
+# =========================================================================
+# Landing approach
+SITE = {"lat_deg": 18.49, "lon_deg": -67.145401, "elevation_ft": 237.0, "heading_deg": 72.0}
+
+
+def _landing_mission(lat_deg, lon_deg, alt_ft, heading_deg, speed_kt=200.0):
+    """An airborne start that lands at SITE, straight after it."""
+    site = ", ".join(f"{k}: {v}" for k, v in SITE.items())
+    return f"""format: 2
+start:
+  airborne: {{lat_deg: {lat_deg}, lon_deg: {lon_deg}, alt_ft: {alt_ft},
+              heading_deg: {heading_deg}, speed_kt: {speed_kt}}}
+simulation_time: {{dt_s: 0.1}}
+phases:
+  - type: landing
+    site: {{{site}}}
+    approach: {{speed_kt: 140.0}}
+    touchdown: {{speed_kt: 125.0}}
+    after_touchdown: end
+"""
+
+
+def _centreline(truth):
+    """Each sample's distance out along SITE's extended centreline, and to its right [m]."""
+    out_deg = SITE["heading_deg"] + 180.0
+    along, across = [], []
+    for L, lam, h in zip(truth.L_b.tolist(), truth.lambda_b.tolist(), truth.h_b.tolist()):
+        bearing, dist = _rhumb_line(SITE["lat_deg"], SITE["lon_deg"],
+                                    np.degrees(L), np.degrees(lam), h)
+        off = np.radians(bearing - out_deg)
+        along.append(dist * np.cos(off))
+        across.append(dist * np.sin(off))
+    return np.array(along), np.array(across)
+
+
+def _on_the_centreline(out_m):
+    """(lat_deg, lon_deg) of the point out_m out along SITE's extended centreline."""
+    lat, lon = SITE["lat_deg"], SITE["lon_deg"]
+    out = np.radians(SITE["heading_deg"] + 180.0)
+    want = np.array([out_m, 0.0])
+    for _ in range(5):
+        bearing, dist = _rhumb_line(SITE["lat_deg"], SITE["lon_deg"], lat, lon)
+        off = np.radians(bearing) - out
+        miss = want - dist * np.array([np.cos(off), np.sin(off)])
+        d_N = miss[0] * np.cos(out) - miss[1] * np.sin(out)
+        d_E = miss[0] * np.sin(out) + miss[1] * np.cos(out)
+        lat += np.degrees(d_N / 6.36e6)
+        lon += np.degrees(d_E / (6.38e6 * np.cos(np.radians(lat))))
+    return lat, lon
+
+
+APPROACH_STARTS = {
+    "from the north, heading south": (18.70, -67.15, 3000.0, 180.0),
+    "from the east, heading away": (18.50, -66.90, 2000.0, 80.0),
+    "from far off, high": (18.90, -66.70, 8000.0, 225.0),
+    "too high for the way in": (18.46, -67.33, 9000.0, 80.0),
+    # Turns onto the centreline of under half a step at 1 s
+    "on the centreline, a little off its heading": (*_on_the_centreline(9.0 * 1852.0), 2000.0,
+                                                   SITE["heading_deg"] + 0.3),
+}
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("start", APPROACH_STARTS)
+def test_an_approach_joins_the_centreline_and_flies_the_glide_path(start, tau_i):
+    truth = build_trajectory_from_config(
+        read_mission_text(_landing_mission(*APPROACH_STARTS[start])), tau_i=tau_i).truth
+    along, across = _centreline(truth)
+    final_m, tch_m = 5.0 * 1852.0, 50.0 * FT
+    h_threshold = SITE["elevation_ft"] * FT + tch_m
+    heading = np.degrees(np.arctan2(truth.v_eb_n[:, 1], truth.v_eb_n[:, 0]))
+    off_heading = np.abs((heading - SITE["heading_deg"] + 180.0) % 360.0 - 180.0) > 0.05
+    joined = len(heading) - np.argmax(off_heading[::-1])      # the last turn has ended
+    assert along[joined] > final_m + 1000.0                    # before the FAF
+    # On the centreline once the smoothing of the turn has passed
+    settled = joined + round(10.0 / tau_i)
+    assert np.abs(across[settled:]).max() < 10.0
+    # At the glide path's altitude at the FAF, then down it at 3°
+    k_faf = settled + np.argmin(np.abs(along[settled:] - final_m))
+    assert truth.h_b[k_faf] == pytest.approx(h_threshold + final_m * np.tan(np.radians(3.0)),
+                                             abs=5.0)
+    glide = slice(k_faf + round(20.0 / tau_i), None)
+    slope = np.polyfit(along[glide], truth.h_b[glide], 1)[0]
+    assert np.degrees(np.arctan(slope)) == pytest.approx(3.0, abs=0.05)
+    # Crossing the threshold at the threshold crossing height, at the approach speed
+    assert np.hypot(along[-1], across[-1]) < 1.0
+    assert truth.h_b[-1] == pytest.approx(h_threshold, abs=1.0)
+    assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(140.0 * KT, rel=1e-3)
+    # No steeper than defaults.max_descent_angle_deg on the way to the FAF
+    v_h = np.hypot(truth.v_eb_n[:, 0], truth.v_eb_n[:, 1])
+    assert np.degrees(np.arctan2(truth.v_eb_n[:k_faf, 2], v_h[:k_faf])).max() < 6.0 + 1e-6
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_an_approach_from_on_the_centreline_flies_straight_in(tau_i):
+    # 7 NM out, inside the two turn radii a join needs beyond the FAF
+    lat, lon = _on_the_centreline(7.0 * 1852.0)
+    truth = build_trajectory_from_config(
+        read_mission_text(_landing_mission(lat, lon, 2000.0, SITE["heading_deg"])),
+        tau_i=tau_i).truth
+    _, across = _centreline(truth)
+    heading = np.degrees(np.arctan2(truth.v_eb_n[:, 1], truth.v_eb_n[:, 0]))
+    assert np.abs(across).max() < 10.0
+    assert np.abs(heading - SITE["heading_deg"]).max() < 0.1
+
+
+def test_a_turn_of_under_half_a_step_can_take_one():
+    # 0.1° at 100 m/s on a 2 km radius is 3.5 m of arc, under half of a 10 m step
+    pos, vel, exit_hdg = _turn(np.zeros(3), 90.0, None, 100.0, 0.0, 2000.0, 0.1, delta_deg=0.1)
+    assert len(pos) == 1 and exit_hdg == pytest.approx(90.0)
+    pos, vel, exit_hdg = _turn(np.zeros(3), 90.0, None, 100.0, 0.0, 2000.0, 0.1,
+                               delta_deg=0.1, min_steps=1)
+    assert len(pos) == 2 and exit_hdg == pytest.approx(90.1)
+    pos, vel, exit_hdg = _changing(np.zeros(3), 90.0, 100.0, 90.0, -5.0, 2000.0, 0.1,
+                                   delta_deg=-0.1, min_steps=1)
+    assert len(pos) == 2 and exit_hdg == pytest.approx(89.9)
+    assert pos[-1, 2] == pytest.approx(-5.0)
