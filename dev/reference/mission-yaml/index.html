@@ -3030,12 +3030,21 @@ descent would be steeper than the <code>defaults</code> limits, it joins farther
 out, flying a circle first if it must. From the FAF it descends on the
 glide path at the approach speed. See
 <a href="../../theory/truth-kinematics/#landing-approach">Landing approach</a>.</p>
+<p>Past the threshold it flares, out of the glide path to a sink of 2 ft/s,
+slowing to the touchdown speed, and touches down <code>distance_m</code> past the
+threshold. A flare out of the glide path always lands beyond where the
+glide path meets the runway, <code>threshold_crossing_height_ft</code> ÷
+tan(<code>glide_path_deg</code>) past the threshold, about 291 m with the defaults.
+The closer to that point it lands, the harder it pulls up. So
+<code>distance_m</code> must give a flare of no more than 0.15 g that starts past
+the threshold; the error names the distances that fit, about 353 to
+492 m with the defaults. See <a href="../../theory/truth-kinematics/#flare">Flare</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>So far ins_sim flies a landing down to crossing the threshold, where
-the mission ends: the flare, touchdown and rollout are not flown
-yet, and building the truth of a mission with a phase after a
-landing stops with an error that says so.</p>
+<p>So far ins_sim flies a landing down to touching down, where the
+mission ends: the rollout and a touch and go are not flown yet, and
+building the truth of a mission with a phase after a landing stops
+with an error that says so.</p>
 </div>
 <table>
 <thead>
@@ -3069,7 +3078,7 @@ landing stops with an error that says so.</p>
 <td><code>touchdown</code></td>
 <td>yes</td>
 <td>–</td>
-<td>The aim point and the touchdown speed, below</td>
+<td>Where it touches down, the aim point, and its speed, below</td>
 </tr>
 <tr>
 <td><code>after_touchdown</code></td>
@@ -3124,7 +3133,7 @@ landing stops with an error that says so.</p>
 <td><code>threshold_crossing_height_ft</code></td>
 <td>no, default 50</td>
 <td>ft</td>
-<td>Height of the glide path over the threshold, 0 or more</td>
+<td>Height of the glide path over the threshold. It must leave room for a <a href="#landing">flare</a> past the threshold, so 0 is rejected.</td>
 </tr>
 </tbody>
 </table>
@@ -3147,9 +3156,9 @@ landing stops with an error that says so.</p>
 </tr>
 <tr>
 <td><code>distance_m</code></td>
-<td>no, default 300</td>
+<td>no, default 400</td>
 <td>m</td>
-<td>The aim point, past the threshold along the runway, 0 or more</td>
+<td>Where it touches down, the aim point, past the threshold along the runway. It must give a flare of no more than 0.15 g that starts past the threshold, above.</td>
 </tr>
 </tbody>
 </table>
@@ -3196,7 +3205,7 @@ standard.</p>
 <span class="w">      </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">140.0</span>
 <span class="w">      </span><span class="nt">threshold_crossing_height_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50.0</span>
 <span class="w">    </span><span class="nt">touchdown</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">distance_m</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span>
+<span class="w">      </span><span class="nt">distance_m</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">400.0</span>
 <span class="w">      </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">125.0</span>
 <span class="w">    </span><span class="nt">after_touchdown</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stop</span>
 <span class="w">    </span><span class="nt">rollout_decel_mps2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0</span>
@@ -3213,7 +3222,7 @@ above 0, a raster <code>line_length_nm</code> and <code>line_spacing_m</code> ab
 most one of <code>leg_time_min</code> and
 <code>leg_length_nm</code>, racetrack legs and raster lines of at least 10 s, a
 pattern <code>exit</code> no steeper than the <code>defaults</code> limits, and a landing's
-keys and the phases that may follow it. A mistake
+keys, its flare and the phases that may follow it. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>
