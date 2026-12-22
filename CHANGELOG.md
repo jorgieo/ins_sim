@@ -148,7 +148,8 @@ version may change the API.
   `touch_and_go` it rolls on at the touchdown speed for about 8 s before
   the `takeoff`. With `end` the mission ends at touchdown. A mission can
   now fly on after a landing. The touchdown stops the 2 ft/s sink in one
-  step: a pitch step of about 0.6° and a 0.6 g jolt. ([#165])
+  step: a jolt of about v_s/τ, 0.65 g at 0.1 s and 0.10 g at 1 s, and a
+  pitch step of under 1°. ([#165])
 
 ### Fixed
 

@@ -675,11 +675,54 @@ path does.
 ### On the runway { #on-the-runway }
 
 The flare touches down sinking at about 2 ft/s, and the runway stops
-that sink in one step. The nose points along the velocity, so pitch
-steps from about −0.6° to level: one step of 5.7°/s at 0.1 s, or
-1.3°/s at 1 s, and a jolt of about 0.6 g. That is the touchdown, as an
-accelerometer feels it. On the runway the aircraft holds the runway
-heading and stays level.
+that sink in one step: the touchdown jolt. On the runway the aircraft
+holds the runway heading and stays level.
+
+**The jolt and the time step.** The truth steps each sample's velocity
+forward over one interval \(\tau_i\), and the IMU outputs are the change
+in velocity over each interval divided by \(\tau_i\). The last step of
+the flare comes down at the flare's mean sink over that step, and the
+next sample is on the runway, sinking no more. The slope of the flare
+changes steadily with distance, so that mean sink is the sink at
+touchdown, \(v_s\), plus half of what the flare's vertical acceleration
+\(a_f\) adds over a step. The whole of it stops within one interval, so
+the vertical specific force at touchdown rises above gravity by
+
+=== "Equation"
+
+    $$
+    \Delta f_D \approx \frac{v_s}{\tau_i} + \frac{a_f}{2},
+    \qquad
+    a_f = \frac{v_h^2\left(\tan\gamma_{GP} - \tan\gamma_{td}\right)}{\ell_f}
+    $$
+
+where \(v_h\) is the horizontal speed at touchdown. Pitch follows the
+velocity's direction, so it steps by the angle of that last sink,
+\(\arctan\!\big((v_s + a_f\tau_i/2)/v_h\big)\), within one interval:
+
+=== "Equation"
+
+    $$
+    q \approx \frac{v_s}{v_h\,\tau_i} + \frac{a_f}{2\,v_h}
+    $$
+
+The first term of each grows as the step shrinks; the second is the
+flare's own curvature and doesn't depend on it. What doesn't change with
+\(\tau_i\) is the change of velocity itself, \(\int \Delta f_D\,dt \approx v_s\):
+the step only sets how short a time it is spread over. With the
+defaults, \(v_s\) = 0.60 m/s and \(a_f\) = 0.07 g at 0.1 s:
+
+| \(\tau_i\) | Sink at touchdown | Jolt \(\Delta f_D\) | Pitch step | Pitch rate \(q\) |
+| ---------- | ----------------- | ------------------- | ---------- | ---------------- |
+| 0.1 s | 2.0 ft/s | 0.65 g | 0.57° | 5.7°/s |
+| 1 s | 2.3 ft/s | 0.10 g | 0.91° | 0.9°/s |
+
+At 1 s the sink at touchdown is a little higher, because the flare is
+fitted to whole steps (see [Flare](#flare)), and the pitch step is
+larger because the last step's mean sink is farther from it. A real
+landing gear spreads the same change of velocity over a few tenths of
+a second, so at steps that short the truth's jolt is about the size an
+accelerometer would feel; at coarser steps it is spread thinner.
 
 - **`stop`** slows at `rollout_decel_mps2`, \(a\), from the touchdown
   speed \(v_{td}\) to rest, trimmed to stop on a whole step. The truth
