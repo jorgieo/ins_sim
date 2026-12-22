@@ -6,3 +6,10 @@ outputs a perfect IMU would produce along it.
 ::: ins_sim.trajectory.kinematics
 
 ::: ins_sim.trajectory.spline
+
+## Track preview
+
+The flown track of a mission model, for drawing it on a map: much faster
+than building the truth, with the same positions.
+
+::: ins_sim.trajectory.preview

@@ -150,6 +150,12 @@ version may change the API.
   now fly on after a landing. The touchdown stops the 2 ft/s sink in one
   step: a jolt of about v_s/τ, 0.65 g at 0.1 s and 0.10 g at 1 s, and a
   pitch step of under 1°. ([#165])
+- **A fast track preview.** `preview_track(mission)` in
+  `ins_sim.trajectory.preview` flies a mission for its track only, without
+  the attitude and IMU outputs, about three to four times faster than `build`. It
+  returns points `dt` apart (1 s by default), which are positions of the
+  full truth, with the point each phase starts at and the outline of each
+  pattern. ([#168])
 
 ### Fixed
 
@@ -361,6 +367,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#163]: https://github.com/jorgieo/ins_sim/issues/163
 [#164]: https://github.com/jorgieo/ins_sim/issues/164
 [#165]: https://github.com/jorgieo/ins_sim/issues/165
+[#168]: https://github.com/jorgieo/ins_sim/issues/168
 
 ## [0.4.0] - 2026-11-23
 

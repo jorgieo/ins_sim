@@ -1802,13 +1802,69 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
                 or not np.isfinite(dt_s) or dt_s <= 0):
             raise ValueError("no time step: give tau_i, or a simulation_time.dt_s above 0 "
                              "in the mission")
+        tau_i = float(dt_s)
 
+    tau_p = tau_i / (oversample or 1)       # the phases are built at this step
+    flown = _fly_phases(cfg, tau_p)
+    lat0_deg, lon0_deg, alt0_msl = flown.origin
+
+    g_ref = normal_gravity(np.deg2rad(lat0_deg), alt0_msl)
+    # An oversampled truth is integrated sample by sample, so first-order
+    # differences at the ends would show up as a jump in roll there.
+    euler = _euler_from_velocity(flown.vel, tau_p, g_ref,
+                                 edge_order=1 if oversample is None else 2)
+
+    # The departure elevation is given above mean sea level; with no geoid
+    # model it is used directly as the geodetic height h_b.
+    truth = TruthTrajectory(flown.pos, flown.vel, euler, tau_i,
+                            L_b0_deg=lat0_deg, lambda_b0_deg=lon0_deg,
+                            h_b0=alt0_msl, oversample=oversample)
+    return MissionTrajectory(truth, flown.v_sprint, flown.R_turn)
+
+
+class _Flown(NamedTuple):
+    """A mission's phases flown one after another, before the attitude and the IMU outputs.
+
+    Attributes:
+        pos: NED position from the start, as the phases lay it out,
+            shape (N, 3) [m].
+        vel: NED velocity, smoothed, shape (N, 3) [m/s]. The truth's
+            position is integrated from it.
+        origin: (lat_deg, lon_deg, altitude above mean sea level [m]) of
+            the start.
+        phase_first: The sample each phase starts on, one per phase. The
+            first is above 0 after an airborne start, which flies level
+            before it.
+        patterns: (phase index, first sample, last sample) of each
+            waypoint pattern, from its fix.
+        v_sprint: As for `MissionTrajectory`.
+        R_turn: As for `MissionTrajectory`.
+    """
+
+    pos: np.ndarray
+    vel: np.ndarray
+    origin: tuple[float, float, float]
+    phase_first: list[int]
+    patterns: list[tuple[int, int, int]]
+    v_sprint: float | None
+    R_turn: float | None
+
+
+def _fly_phases(cfg, tau_i):
+    """Flies a mission's phases: the part the truth and the track preview share.
+
+    Args:
+        cfg: The checked mission, as for `build_trajectory_from_config`.
+        tau_i: Sample interval of the phases [s].
+
+    Returns:
+        _Flown: The motion, and where its phases and patterns start.
+    """
     FT = 0.3048
     KT = 0.514444
     NM = 1852.0
     g0 = 9.80665
 
-    sim    = cfg["simulation_time"]
     phases = cfg["phases"]
 
     # read_mission has checked the file: an on-ground start is followed by
@@ -1824,11 +1880,6 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
     alt0_msl     = float(dep["alt_ft" if airborne else "elevation_ft"]) * FT
     hdg0_deg     = float(dep["heading_deg"])
     nav_bank_deg = float(cfg["defaults"]["bank_angle_deg"])
-
-    if tau_i is None:
-        tau_i = float(sim["dt_s"])
-    tau_imu = tau_i
-    tau_i = tau_i / (oversample or 1)       # the phases are built at this step
 
     def _isa_speed(mach, alt_m_msl):
         T_isa = 288.15 - 0.0065 * alt_m_msl
@@ -1854,6 +1905,8 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
     geo = (np.radians(lat0_deg), np.radians(lon0_deg), alt0_msl)
 
     segments = []
+    at = 0                                  # the last sample built so far
+    phase_first, patterns = [], []
     _att_sigma = max(1, int(2.0 / tau_i))   # velocity smoothing, below [samples]
 
     if airborne:
@@ -1868,6 +1921,7 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
         segments.append((pos, vel))
         state["pos_last"] = pos[-1]
         geo = _advance_geodetic(geo, vel, tau_i)
+        at = len(pos) - 1
 
     # Each landing's flare and what it does on the runway are left as they
     # are built, not smoothed: (first sample, sample the smoothing resumes at).
@@ -1878,6 +1932,7 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
     settle_steps = 4 * _att_sigma + 1
     for i, phase in enumerate(phases):
         ptype = phase["type"]
+        phase_first.append(at)
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
@@ -1984,6 +2039,8 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
                                                     nav_bank_deg)
                 state["speed"] = v_exit
                 ALT_CRUISE     = alt_exit_m
+                fix_at = at + len(sub_pos) - 1
+                patterns.append((i, fix_at, fix_at + len(pos_p) - 1))
                 sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_p, vel_p)])
 
             pos = sub_pos
@@ -2017,9 +2074,7 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
                 glide_end_m=plan["start_m"])
             pos_t, vel_t = _flare(pos_a[-1], _advance_geodetic(geo, vel_a, tau_i),
                                   phase["site"], touchdown, plan, alt0_msl, tau_i)
-            # The phases so far share their last sample with this one.
-            first = len(_join(segments)[0]) - 1
-            flare_at = first + len(pos_a) - 1
+            flare_at = at + len(pos_a) - 1
             touchdown_at = flare_at + len(pos_t) - 1
             runway_deg = float(np.degrees(np.arctan2(vel_t[-1, 1], vel_t[-1, 0])))
             v_td = float(np.hypot(vel_t[-1, 0], vel_t[-1, 1]))
@@ -2052,6 +2107,7 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             raise ValueError(f"Unknown phase type: {ptype!r}")
 
         segments.append((pos, vel))
+        at += len(pos) - 1                  # phases share the sample they meet on
         state["pos_last"] = pos[-1]
         # The altitude reached, not the one aimed for: a climb of under half
         # a step, or a level leg within 1 m, leaves the two apart.
@@ -2078,15 +2134,5 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
         start = resume
     # --8<-- [end:velocity_smoothing]
 
-    g_ref = normal_gravity(np.deg2rad(lat0_deg), alt0_msl)
-    # An oversampled truth is integrated sample by sample, so first-order
-    # differences at the ends would show up as a jump in roll there.
-    euler = _euler_from_velocity(all_vel, tau_i, g_ref,
-                                 edge_order=1 if oversample is None else 2)
-
-    # The departure elevation is given above mean sea level; with no geoid
-    # model it is used directly as the geodetic height h_b.
-    truth = TruthTrajectory(all_pos, all_vel, euler, tau_imu,
-                            L_b0_deg=lat0_deg, lambda_b0_deg=lon0_deg,
-                            h_b0=alt0_msl, oversample=oversample)
-    return MissionTrajectory(truth, v_sprint, R_turn_global)
+    return _Flown(all_pos, all_vel, (lat0_deg, lon0_deg, alt0_msl), phase_first, patterns,
+                  v_sprint, R_turn_global)

@@ -1,0 +1,153 @@
+"""A fast preview of a mission's flown track, for drawing it on a map.
+
+`preview_track` flies a mission's phases with the same code as
+`ins_sim.config.mission.build`, at the same time step, but leaves out the
+attitude and the IMU outputs, which take most of a build's time. Its points
+are the truth's own positions, thinned to the spacing asked for.
+
+The phases are not flown at that coarser spacing, because the step changes
+the path itself: phases last whole steps, the position is stepped forward
+from each sample's velocity, and a raster's turns leave a margin of two
+steps' flight.
+"""
+
+from typing import NamedTuple
+
+import numpy as np
+
+from ins_sim.config.checks import read_mission_text
+from ins_sim.config.mission import Mission, dump_mission
+from ins_sim.core.earth_model import wgs84_radii
+from ins_sim.trajectory.kinematics import _fly_phases
+
+__all__ = ["TrackPreview", "PatternOutline", "preview_track"]
+
+
+class PatternOutline(NamedTuple):
+    """The track of one waypoint pattern, from its fix to its end.
+
+    It includes the turns that join the pattern, when the aircraft
+    reaches the fix on another course.
+
+    Attributes:
+        phase: Index in the mission's `phases` of the waypoint that flies it.
+        type: The pattern's type: "orbit", "racetrack", "figure_eight" or
+            "raster".
+        L_b: Geodetic latitude, shape (K,) [rad].
+        lambda_b: Longitude, shape (K,) [rad].
+    """
+
+    phase: int
+    type: str
+    L_b: np.ndarray
+    lambda_b: np.ndarray
+
+
+class TrackPreview(NamedTuple):
+    """The flown track of a mission, without attitude or IMU outputs.
+
+    Attributes:
+        t: Time of each point, shape (N,) [s].
+        L_b: Geodetic latitude, shape (N,) [rad].
+        lambda_b: Longitude, shape (N,) [rad].
+        h_b: Geodetic height, shape (N,) [m].
+        phase_start: Index of the point each phase starts at, one per
+            phase, shape (P,). A phase ends where the next one starts, and
+            the last at the last point. The first is above 0 after an
+            airborne start, which flies level for about 8 s before it.
+        patterns: The outline of each waypoint pattern, in the order flown.
+    """
+
+    t: np.ndarray
+    L_b: np.ndarray
+    lambda_b: np.ndarray
+    h_b: np.ndarray
+    phase_start: np.ndarray
+    patterns: list[PatternOutline]
+
+
+def _positions(origin, vel, tau_i):
+    """Integrates a NED velocity to (L_b, lambda_b, h_b), as `TruthTrajectory` does.
+
+    The truth steps the latitude one sample at a time, because the radii
+    depend on it. Here the same sums are taken over whole arrays, and the
+    latitude is refined until it agrees with its own radii: they change so
+    little with latitude that this takes a few passes.
+    """
+    def stepped(start, rate):
+        return start + tau_i * np.concatenate([[0.0], np.cumsum(rate[:-1])])
+
+    lat0_deg, lon0_deg, h_b0 = origin
+    L_b0 = np.radians(lat0_deg)
+    h_b = stepped(h_b0, -vel[:, 2])
+    L_b = np.full(len(vel), L_b0)
+    for _ in range(20):
+        last = L_b
+        L_b = stepped(L_b0, vel[:, 0] / (wgs84_radii(last)[0] + h_b))
+        if np.max(np.abs(L_b - last)) < 1e-13:
+            break
+    R_E = wgs84_radii(L_b)[1]
+    lambda_b = stepped(np.radians(lon0_deg), vel[:, 1] / ((R_E + h_b) * np.cos(L_b)))
+    return L_b, lambda_b, h_b
+
+
+def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None) -> TrackPreview:
+    """Flies a mission for its track only, about three to four times faster than `build`.
+
+    The mission is checked as `ins_sim.config.mission.validate` checks it.
+    The points are positions of the truth that
+    `ins_sim.config.mission.build` gives at the same `tau_i`, at the same
+    times. A smaller `tau_i` takes longer; `dt` hardly matters.
+
+    Args:
+        mission: The mission.
+        dt: Time between points [s], rounded to whole steps of `tau_i`, and
+            at least one. The points where a phase or a pattern starts, and
+            the last one, are always kept, so some are closer together.
+        tau_i: Time step the phases are flown at [s]. When None, the
+            mission's `dt_s`.
+
+    Returns:
+        TrackPreview: The points, where each phase starts, and the
+            patterns' outlines.
+
+    Raises:
+        ConfigError: If the mission breaks a rule of the mission reference,
+            or `tau_i` is None and the mission has no `dt_s`.
+        ValueError: If `dt` is not a finite number above 0.
+
+    Examples:
+        The packaged mission, whose fourth phase flies an orbit:
+
+        >>> from ins_sim.config import default_trajectory_path
+        >>> from ins_sim.config.checks import read_mission
+        >>> from ins_sim.config.mission import mission_from_dict
+        >>> from ins_sim.trajectory.preview import preview_track
+        >>> mission = mission_from_dict(read_mission(default_trajectory_path()))
+        >>> track = preview_track(mission)
+        >>> len(track.phase_start) == len(mission.phases)
+        True
+        >>> [(outline.phase, outline.type) for outline in track.patterns]
+        [(3, 'orbit'), (5, 'orbit')]
+    """
+    if not (np.isfinite(dt) and dt > 0):
+        raise ValueError(f"dt must be a finite number above 0, not {dt!r}")
+    cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None)
+    if tau_i is None:
+        tau_i = float(cfg["simulation_time"]["dt_s"])
+    flown = _fly_phases(cfg, tau_i)
+    L_b, lambda_b, h_b = _positions(flown.origin, flown.vel, tau_i)
+
+    last = len(L_b) - 1
+    every = max(1, round(min(dt / tau_i, last + 1)))
+    ends = [k for _, first, end in flown.patterns for k in (first, end)]
+    kept = np.unique(np.concatenate([np.arange(0, last + 1, every),
+                                     np.array(flown.phase_first + ends + [last], dtype=int)]))
+    t, L_b, lambda_b, h_b = kept * tau_i, L_b[kept], lambda_b[kept], h_b[kept]
+
+    patterns = []
+    for phase, first, end in flown.patterns:
+        span = slice(np.searchsorted(kept, first), np.searchsorted(kept, end) + 1)
+        patterns.append(PatternOutline(phase, cfg["phases"][phase]["pattern"]["type"],
+                                       L_b[span], lambda_b[span]))
+    return TrackPreview(t, L_b, lambda_b, h_b, np.searchsorted(kept, flown.phase_first), patterns)
