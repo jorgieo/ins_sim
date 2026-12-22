@@ -379,11 +379,12 @@ class Touchdown:
     """Where and how fast a landing touches down: the file's `touchdown`.
 
     Attributes:
-        distance_m: The aim point, past the threshold along the runway [m].
+        distance_m: Where it touches down, past the threshold along the
+            runway [m]: the aim point.
         speed_kt: Speed at touchdown [kt].
     """
 
-    distance_m: float = 300.0
+    distance_m: float = 400.0
     speed_kt: float
 
 

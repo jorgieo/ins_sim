@@ -122,7 +122,8 @@ The truth is built on the same time grid as the navigator, one sample per
 IMU interval \(\tau_i\), and its outputs are written as the exact inverse of
 the navigator's discrete update rather than of the continuous equations.
 
-**1. Smoothing.** The phases' velocity profile is low-pass filtered:
+**1. Smoothing.** The phases' velocity profile is low-pass filtered, up
+to a landing's [flare](#flare), which is left as it is built:
 
 === "Equation"
 
@@ -589,7 +590,7 @@ over the path's length is steeper than the `defaults` limit, \(\ell\)
 grows until it fits; the path only lengthens as \(\ell\) grows, and once
 the join is behind the aircraft the path gains a circle. From the FAF
 the aircraft descends at \(\gamma_{GP}\), at the approach speed, on the
-rhumb line to the threshold.
+rhumb line over the threshold to where the [flare](#flare) starts.
 
 The join is aimed in the flat frame of the phases and the truth does
 not end exactly there, so the join is moved across the centreline by
@@ -605,6 +606,68 @@ glide path within 0.05°, and crosses the threshold within 1 m.
 
     ```python
     --8<-- "ins_sim/trajectory/kinematics.py:approach"
+    ```
+
+### Flare { #flare }
+
+The glide path meets the runway \(x_{GP} = h_{TCH}/\tan\gamma_{GP}\) past
+the threshold. The flare leaves it at \(x_f\), a height \(h_f\) above the
+runway, on a curve whose slope changes steadily with the distance
+\(s\) flown, from \(-\tan\gamma_{GP}\) to \(-\tan\gamma_{td}\), the slope of
+sinking at 2 ft/s at the touchdown speed. Over its length \(\ell_f\) the
+height above the runway is
+
+=== "Equation"
+
+    $$
+    h(s) = h_f - s\tan\gamma_{GP}
+           + \frac{s^2}{2\ell_f}\left(\tan\gamma_{GP} - \tan\gamma_{td}\right),
+    \qquad 0 \le s \le \ell_f
+    $$
+
+so it drops \(h_f = \tfrac{1}{2}\ell_f(\tan\gamma_{GP} + \tan\gamma_{td})\)
+and touches down at \(x_{td} = x_f + \ell_f\), `distance_m` past the
+threshold. Starting on the glide path, \(h_f = (x_{GP} - x_f)\tan\gamma_{GP}\),
+which gives
+
+=== "Equation"
+
+    $$
+    \ell_f = \frac{2\tan\gamma_{GP}}{\tan\gamma_{GP} - \tan\gamma_{td}}
+             \left(x_{td} - x_{GP}
+ight)
+    $$
+
+A flare out of the glide path therefore always lands beyond \(x_{GP}\),
+and the closer, the shorter and harder it is: at the approach speed
+\(v\) it pulls up by about
+\(v^2(\tan\gamma_{GP} - \tan\gamma_{td})/\ell_f\). With the defaults, 3°
+and 50 ft, \(x_{GP}\) is 291 m; a touchdown at 400 m flares from 8 m
+(27 ft), 133 m past the threshold, at 0.085 g. Checking the mission
+keeps it under 0.15 g and starting past the threshold.
+
+The speed falls steadily, step by step, from the approach speed to the
+touchdown speed, over the whole number of steps nearest \(\ell_f\). The
+flare is the length those steps fly, so it starts where that length
+before the touchdown point is, on the glide path, and its slope at
+touchdown is the one that brings it down to the runway there: a sink of
+2 ft/s at 0.1 s, about 2.3 ft/s at 1 s. The approach's glide path runs on
+past the threshold to the flare, in one straight from the FAF.
+
+The truth's velocity smoothing stops where the flare starts. Smoothing
+a curve lifts it, by about \(a\sigma^2/2\) for a vertical acceleration
+\(a\): more than a metre here. It would also blur the touchdown over
+several seconds. Before the flare the velocity is steady on the glide
+path, so the smoothed part meets the flare without a step. Pitch then
+follows the flight path smoothly from −3° to about −0.5° at touchdown,
+at under 1°/s. As everywhere in the truth, the nose points along the
+velocity, with no angle of attack, so it pitches up only as far as the
+path does.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:flare"
     ```
 
 ### Integrating IMU { #integrating-imu }

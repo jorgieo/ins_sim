@@ -130,9 +130,18 @@ version may change the API.
   descends on the glide path to cross the threshold at its crossing
   height. A climb or descent to the fix steeper than the `defaults`
   limits is flown farther out. The truth holds the centreline within
-  10 m and the glide path within 0.05°. The mission ends at the
-  threshold for now: the flare, touchdown and rollout come next.
-  ([#163])
+  10 m and the glide path within 0.05°. ([#163])
+- **Landings flare and touch down at the aim point.** Past the
+  threshold, a landing flares out of the glide path to a sink of about
+  2 ft/s, slowing to the touchdown speed, and touches down at
+  `touchdown.distance_m`, at the site elevation. The default touchdown
+  distance is now 400 m, not 300 m: a flare out of the glide path lands
+  beyond where the glide path meets the runway, 291 m past the threshold
+  with the defaults. A mission is rejected when its touchdown distance
+  needs a flare of more than 0.15 g, or one that starts before the
+  threshold, and the error names the distances that fit. The truth's
+  velocity smoothing stops where the flare starts. The mission ends at
+  touchdown for now: the rollout and touch and go come next. ([#164])
 
 ### Fixed
 
@@ -342,6 +351,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#160]: https://github.com/jorgieo/ins_sim/issues/160
 [#162]: https://github.com/jorgieo/ins_sim/issues/162
 [#163]: https://github.com/jorgieo/ins_sim/issues/163
+[#164]: https://github.com/jorgieo/ins_sim/issues/164
 
 ## [0.4.0] - 2026-11-23
 

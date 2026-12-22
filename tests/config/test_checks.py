@@ -879,7 +879,7 @@ phases:
       speed_kt: 140
       threshold_crossing_height_ft: 55
     touchdown:
-      distance_m: 350
+      distance_m: 450
       speed_kt: 125
     rollout_decel_mps2: 1.5
     assess:
@@ -913,7 +913,8 @@ def test_a_sortie_with_landings_is_read(tmp_path):
 @pytest.mark.parametrize("edit", [
     lambda t: t.replace("    after_touchdown: end\n", ""),           # stop, the default, last
     lambda t: t.replace("      decision_height_ft: 250\n", ""),      # an empty `assess`
-    lambda t: t.replace("threshold_crossing_height_ft: 55", "threshold_crossing_height_ft: 0"),
+    lambda t: t.replace("distance_m: 450", "distance_m: 370"),       # just hard enough
+    lambda t: t.replace("distance_m: 450", "distance_m: 510"),       # starts on the threshold
 ])
 def test_landing_variants_that_pass(tmp_path, edit):
     read_mission(_write(tmp_path, edit(LANDINGS)))
@@ -957,8 +958,25 @@ def test_landing_variants_that_pass(tmp_path, edit):
     (lambda t: t.replace("      speed_kt: 125\n", "      speed_kt: 150\n"), r"speed_kt: 150",
      'phase 4 (landing "Full stop"), `touchdown`: a `speed_kt` of 150 is faster than the '
      "approach's 140; the flare slows down"),
-    (lambda t: t.replace("distance_m: 350", "distance_m: -1"), r"distance_m: -1",
+    (lambda t: t.replace("distance_m: 450", "distance_m: -1"), r"distance_m: -1",
      'phase 4 (landing "Full stop"), `touchdown`: `distance_m` must be 0 or more'),
+    (lambda t: t.replace("distance_m: 450", "distance_m: 350"), r"distance_m: 350",
+     'phase 4 (landing "Full stop"), `touchdown`: at a `distance_m` of 350 the flare would '
+     "pull 0.20 g, more than 0.15 g; touch down 368 to 513 m past the threshold"),
+    (lambda t: t.replace("distance_m: 450", "distance_m: 280"), r"distance_m: 280",
+     'phase 4 (landing "Full stop"), `touchdown`: at a `distance_m` of 280 the flare can\'t '
+     "reach it from the glide path, which meets the runway 300 m past the threshold; touch "
+     "down 368 to 513 m past the threshold"),
+    (lambda t: t.replace("distance_m: 450", "distance_m: 600"), r"distance_m: 600",
+     'phase 4 (landing "Full stop"), `touchdown`: at a `distance_m` of 600 the flare would '
+     "start 123 m before the threshold; touch down 368 to 513 m past the threshold"),
+    (lambda t: t.replace("threshold_crossing_height_ft: 55", "threshold_crossing_height_ft: 0"),
+     r"distance_m: 450", 'phase 4 (landing "Full stop"), `touchdown`: no flare fits this '
+     "approach: from the glide path it would have to start before the threshold or pull more "
+     "than 0.15 g; raise the `threshold_crossing_height_ft`, or slow the approach"),
+    (lambda t: t.replace("      speed_kt: 125\n", "      speed_kt: 20\n"), r"speed_kt: 20\n",
+     'phase 4 (landing "Full stop"), `touchdown`: at a `speed_kt` of 20, a touchdown sinking '
+     "at 2 ft/s is as steep as the glide path, so there is no flare to fly"),
     (lambda t: t.replace("    touchdown: {speed_kt: 120}\n", "    touchdown: {}\n"),
      r"touchdown: \{\}", 'phase 7 (landing "Field"), `touchdown` has no `speed_kt`'),
     # The assessment

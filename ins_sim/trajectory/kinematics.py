@@ -22,7 +22,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import LANDING_SECTIONS, read_mission
+from ins_sim.config.checks import LANDING_SECTIONS, flare_shape, read_mission
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -600,6 +600,36 @@ def _orbit(entry, hdg_deg, speed, alt_ned, n_revs, R_turn, direction='right', dt
     return pos, vel
 
 
+def _speeds_over(v_a, v_b, length, steps, dt):
+    """Speeds at the samples of a segment that changes speed steadily over a length.
+
+    The truth steps each sample's velocity forward (forward Euler), so the
+    length is the sum of v dt over the first `steps` samples. A bump
+    c k (steps - k) in speed, zero at both ends, makes that sum the
+    length, so the segment ends on it, and on both speeds, exactly.
+
+    Args:
+        v_a: Speed at the start [m/s].
+        v_b: Speed at the end [m/s].
+        length: Length to fly [m].
+        steps: Number of steps, 1 or more.
+        dt: Sample interval [s].
+
+    Returns:
+        numpy.ndarray: The speeds, shape (steps + 1,) [m/s].
+    """
+    n = np.arange(steps + 1, dtype=float)   # an int sum of k (steps - k) can overflow
+    ramp = v_a + (v_b - v_a) * n / steps
+    bump = n * (steps - n)
+    short = length / dt - ramp[:-1].sum()
+    v = ramp + short / bump[:-1].sum() * bump if bump[:-1].sum() > 0 else ramp
+    if steps == 1 or (v[:-1] <= 0.0).any():
+        # One step, or a bump that would stop or reverse the aircraft: scale
+        # the steps flown instead, still ending on v_b.
+        v = np.append(ramp[:-1] * (length / (dt * ramp[:-1].sum())), v_b)
+    return v
+
+
 def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
               delta_deg=None, dist_m=None, min_steps=0):
     """Generates a turn or a straight that changes speed and altitude steadily.
@@ -653,22 +683,9 @@ def _changing(entry, hdg_deg, speed_start, speed_end, alt_ned_end, R_turn, dt,
         return (np.array([entry], dtype=float),
                 np.array([[speed_start * np.cos(psi0), speed_start * np.sin(psi0), 0.0]]),
                 float(hdg_deg))
-    n = np.arange(steps + 1, dtype=float)   # an int sum of k (steps - k) can overflow
-    v_a, v_b = speed_start * cos_gamma, speed_end * cos_gamma
-    # The truth steps each sample's velocity forward (forward Euler), so the
-    # length is the sum of v_h dt over the first `steps` samples. A bump
-    # c k (steps - k) in speed, zero at both ends, makes that sum the
-    # length, so the segment ends on it, and on both speeds, exactly.
-    ramp = v_a + (v_b - v_a) * n / steps
-    bump = n * (steps - n)
-    short = length / dt - ramp[:-1].sum()
-    v_h = ramp + short / bump[:-1].sum() * bump if bump[:-1].sum() > 0 else ramp
-    if steps == 1 or (v_h[:-1] <= 0.0).any():
-        # One step, or a bump that would stop or reverse the aircraft: scale
-        # the steps flown instead, still ending on speed_end.
-        v_h = np.append(ramp[:-1] * (length / (dt * ramp[:-1].sum())), v_b)
+    v_h = _speeds_over(speed_start * cos_gamma, speed_end * cos_gamma, length, steps, dt)
     s = np.concatenate([[0.0], np.cumsum(v_h[:-1] * dt)])
-    t_ = n * dt
+    t_ = np.arange(steps + 1) * dt
     if delta_deg is not None:
         psi = psi0 + sign * s / R_turn
         north = entry[0] + sign * R_turn * (np.sin(psi) - np.sin(psi0))
@@ -1191,8 +1208,8 @@ def _dubins_length(start, hdg_start_deg, end, hdg_end_deg, R_turn):
 
 
 def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
-              max_climb_deg, max_descent_deg, alt0_msl, dt):
-    """Flies a landing's approach, from where the aircraft is to the threshold.
+              max_climb_deg, max_descent_deg, alt0_msl, dt, glide_end_m=0.0):
+    """Flies a landing's approach, from where the aircraft is to its glide path's end.
 
     The extended centreline is the rhumb line through the threshold on
     the runway heading, the line the truth flies at that heading. The
@@ -1204,8 +1221,9 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     the approach speed and the glide path's altitude at the FAF. If that
     climb or descent is steeper than the `defaults` limits, the join is
     moved out along the centreline until it fits. From the FAF it
-    descends at the glide path angle, at the approach speed, to cross
-    the threshold at `threshold_crossing_height_ft`.
+    descends at the glide path angle, at the approach speed, crossing the
+    threshold at `threshold_crossing_height_ft`, to glide_end_m past it,
+    where the flare starts.
 
     The join is aimed in the flat frame of the phases, then moved across
     by where the truth ends up from it, so the truth reaches the
@@ -1227,6 +1245,8 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
         max_descent_deg: Steepest descent to the FAF [deg].
         alt0_msl: Altitude of the NED origin, above mean sea level [m].
         dt: Sample interval [s].
+        glide_end_m: Where the glide path ends, past the threshold along
+            the runway [m]. Defaults to 0.0, the threshold.
 
     Returns:
         tuple: (pos, vel, R_turn): the NED position and velocity arrays,
@@ -1241,7 +1261,7 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     h_threshold = (float(site["elevation_ft"])
                    + float(approach["threshold_crossing_height_ft"])) * _FT
     h_faf = h_threshold + final_m * tan_gamma
-    D_faf, D_threshold = -(h_faf - alt0_msl), -(h_threshold - alt0_msl)
+    D_faf = -(h_faf - alt0_msl)
     R_turn = max(speed, speed_app) ** 2 / (_G0 * np.tan(np.radians(bank_deg)))
 
     # The centreline in the flat frame, from the threshold outward.
@@ -1309,17 +1329,112 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     flight = best[1]
 
     # Along the centreline to the FAF, on the approach speed and the glide
-    # path's altitude there, then down the glide path to the threshold.
+    # path's altitude there, then down the glide path, over the threshold,
+    # to its end.
     bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
                                 threshold[0], threshold[1], 0.5 * (flight.geo[2] + h_faf))
     flight.straight(bearing, max(dist - final_m, 0.0), last=True)
-    flight.law = lambda flown_m, segment_m, last: (speed_app, speed_app, D_threshold)
+    h_end = h_threshold - glide_end_m * tan_gamma
+    flight.law = lambda flown_m, segment_m, last: (speed_app, speed_app, -(h_end - alt0_msl))
+    end = _along_runway(site, glide_end_m, h_end)
     bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
-                                threshold[0], threshold[1], 0.5 * (h_faf + h_threshold))
+                                end[0], end[1], 0.5 * (h_faf + h_end))
     flight.straight(bearing, dist)
     # --8<-- [end:approach]
     pos, vel = flight.joined()
     return pos, vel, R_turn
+
+
+def _along_runway(site, distance_m, h_m):
+    """(lat_deg, lon_deg) of the point distance_m past a site's threshold on its heading.
+
+    The truth flies a constant heading on the rhumb line; over a runway's
+    length, stepping out through the local radii gives the same point.
+    """
+    lat = np.radians(float(site["lat_deg"]))
+    runway = np.radians(float(site["heading_deg"]))
+    R_N, R_E = _radii(lat)
+    return (float(site["lat_deg"]) + np.degrees(distance_m * np.cos(runway) / (R_N + h_m)),
+            float(site["lon_deg"]) + np.degrees(distance_m * np.sin(runway)
+                                                / ((R_E + h_m) * np.cos(lat))))
+
+
+def _flare_plan(approach, touchdown, dt):
+    """The flare a landing flies at a sample interval: `flare_shape`, on whole steps.
+
+    The speed falls steadily, step by step, from the approach speed to the
+    touchdown speed, over the whole number of steps nearest the flare's
+    length, so the flare is the length those steps fly. It still leaves
+    the glide path and touches down `distance_m` past the threshold: it
+    starts where that length before the touchdown is, and its slope at
+    touchdown is the one that drops it from the glide path there to the
+    runway, a sink near `TOUCHDOWN_SINK_FPS`.
+
+    Args:
+        approach: The landing's `approach`, every key filled in.
+        touchdown: Its `touchdown`, every key filled in.
+        dt: Sample interval [s].
+
+    Returns:
+        dict: `start_m` (where it starts, past the threshold), `length_m`,
+        `height_m` (above the runway at its start), `slope` and
+        `slope_end` (tan of the path angle at its ends), and `v_h`, the
+        horizontal speed at each of its samples [m/s].
+    """
+    shape = flare_shape(approach, touchdown)
+    slope = np.tan(np.radians(float(approach["glide_path_deg"])))
+    v_a = float(approach["speed_kt"]) * _KT / np.hypot(1.0, slope)
+    v_b = float(touchdown["speed_kt"]) * _KT / np.hypot(1.0, shape["slope_end"])
+    steps = max(round(shape["length_m"] / (0.5 * (v_a + v_b) * dt)), 1)
+    v_h = v_a + (v_b - v_a) * np.arange(steps + 1) / steps
+    length_m = float(v_h[:-1].sum() * dt)       # the truth steps each speed forward
+    float_m = float(touchdown["distance_m"]) - shape["meets_m"]
+    height_m = slope * (length_m - float_m)     # the glide path's height where it starts
+    return {"start_m": float(touchdown["distance_m"]) - length_m, "length_m": length_m,
+            "height_m": height_m, "slope": slope,
+            "slope_end": 2.0 * height_m / length_m - slope, "v_h": v_h}
+
+
+def _flare(entry, geo, site, touchdown, plan, alt0_msl, dt):
+    """Flies a landing's flare, from the end of its glide path to touching down.
+
+    The slope of the height changes steadily with the distance flown, from
+    the glide path's to the plan's `slope_end`, so the flare drops its
+    length times the mean of the two, while the speed falls step by step
+    as `_flare_plan` sets it. It touches down `distance_m` past the
+    threshold, at the site elevation, flown on the rhumb line from where
+    the truth is to there.
+
+    Args:
+        entry: NED position where the flare starts, shape (3,) [m].
+        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        site: The landing's `site`, as for `_approach`.
+        touchdown: Its `touchdown`, every key filled in.
+        plan: `_flare_plan` for the landing.
+        alt0_msl: Altitude of the NED origin, above mean sea level [m].
+        dt: Sample interval [s].
+
+    Returns:
+        tuple: (pos, vel): the NED position and velocity arrays, each
+            shape (N, 3).
+    """
+    # --8<-- [start:flare]
+    h_td = float(site["elevation_ft"]) * _FT
+    aim = _along_runway(site, float(touchdown["distance_m"]), h_td)
+    bearing, _ = _rhumb_line(np.degrees(geo[0]), np.degrees(geo[1]), aim[0], aim[1],
+                             0.5 * (geo[2] + h_td))
+    psi = np.radians(bearing)
+    v_h, slope, slope_end = plan["v_h"], plan["slope"], plan["slope_end"]
+    s = np.concatenate([[0.0], np.cumsum(v_h[:-1] * dt)])     # distance flown [m]
+    D_start = -(h_td + plan["height_m"] - alt0_msl)
+    down = D_start + slope * s - (slope - slope_end) * s * s / (2.0 * plan["length_m"])
+    # The truth steps each sample's velocity forward, so each Down
+    # velocity is the step to the next sample's height.
+    v_d = np.append(np.diff(down) / dt, slope_end * v_h[-1])
+    pos = np.column_stack([entry[0] + s * np.cos(psi), entry[1] + s * np.sin(psi), down])
+    vel = np.column_stack([v_h * np.cos(psi), v_h * np.sin(psi), v_d])
+    # --8<-- [end:flare]
+    return pos, vel
 
 
 def _pitch_transition(entry, hdg_deg, speed, pitch_start_deg, pitch_end_deg,
@@ -1711,11 +1826,12 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
         geo = _advance_geodetic(geo, vel, tau_i)
 
     landed = False
+    flare_at = None                         # the first sample of a flare, if one is flown
     for phase in phases:
         ptype = phase["type"]
         if landed:
-            raise NotImplementedError("a landing is flown down to crossing its threshold; "
-                                      "the flight after it is not flown yet")
+            raise NotImplementedError("a landing is flown down to touching down; the "
+                                      "flight after it is not flown yet")
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
@@ -1839,18 +1955,26 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             state["speed"] = v_end_val
 
         elif ptype == "landing":
-            # The approach, down to crossing the threshold; the flare,
-            # touchdown and rollout come with the next steps of the landing.
+            # The approach, down to crossing the threshold, then the flare to
+            # touching down; the rollout comes with the next step of the landing.
             approach = {**LANDING_SECTIONS["approach"], **(phase.get("approach") or {})}
-            pos, vel, R_app = _approach(
+            touchdown = {**LANDING_SECTIONS["touchdown"], **(phase.get("touchdown") or {})}
+            plan = _flare_plan(approach, touchdown, tau_i)
+            pos_a, vel_a, R_app = _approach(
                 state["pos_last"], geo, state["hdg_deg"], state["speed"], state["alt_ned"],
                 phase["site"], approach, nav_bank_deg,
                 float(cfg["defaults"]["max_climb_angle_deg"]),
-                float(cfg["defaults"]["max_descent_angle_deg"]), alt0_msl, tau_i)
+                float(cfg["defaults"]["max_descent_angle_deg"]), alt0_msl, tau_i,
+                glide_end_m=plan["start_m"])
+            pos_t, vel_t = _flare(pos_a[-1], _advance_geodetic(geo, vel_a, tau_i),
+                                  phase["site"], touchdown, plan, alt0_msl, tau_i)
+            # The phases so far share their last sample with this one.
+            flare_at = len(_join(segments)[0]) - 1 + len(pos_a) - 1
+            pos, vel = _join([(pos_a, vel_a), (pos_t, vel_t)])
             if R_turn_global is None:
                 R_turn_global = R_app
             state["hdg_deg"] = float(phase["site"]["heading_deg"])
-            state["speed"] = float(approach["speed_kt"]) * KT
+            state["speed"] = float(touchdown["speed_kt"]) * KT
             ALT_CRUISE = alt0_msl - float(pos[-1, 2])
             landed = True
         else:
@@ -1867,9 +1991,13 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
 
     # Smooth velocity to eliminate C1 kinks at phase boundaries.
     # Sigma ~2 s → roll/pitch transitions over 4–6 s, matching transport-category dynamics.
+    # A flare is left as it is built: smoothed, its curve would lift the
+    # path by up to a metre and more and blur the touchdown. The smoothing
+    # stops on the glide path before it, where the velocity is steady.
     # --8<-- [start:velocity_smoothing]
     # _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples
-    all_vel = gaussian_filter1d(all_vel, sigma=_att_sigma, axis=0)
+    smooth = slice(0, len(all_vel) if flare_at is None else flare_at)
+    all_vel[smooth] = gaussian_filter1d(all_vel[smooth], sigma=_att_sigma, axis=0)
     # --8<-- [end:velocity_smoothing]
 
     g_ref = normal_gravity(np.deg2rad(lat0_deg), alt0_msl)

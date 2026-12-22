@@ -71,7 +71,7 @@ _HEADING_FROM_START = ("ground_roll", "takeoff")
 LANDING_SECTIONS = {
     "approach": {"final_length_nm": 5.0, "glide_path_deg": 3.0, "speed_kt": None,
                  "threshold_crossing_height_ft": 50.0},
-    "touchdown": {"distance_m": 300.0, "speed_kt": None},
+    "touchdown": {"distance_m": 400.0, "speed_kt": None},
     "assess": {"decision_height_ft": 200.0, "azimuth_limit_deg": 2.5,
                "elevation_limit_deg": 0.7},
 }
@@ -79,6 +79,10 @@ LANDING_SECTIONS = {
 AFTER_TOUCHDOWN = ("stop", "touch_and_go", "end")
 #: A stopping landing's deceleration on the rollout when the file gives none [m/s²].
 ROLLOUT_DECEL_MPS2 = 2.0
+#: The sink rate a landing's flare ends on, at touchdown [ft/s].
+TOUCHDOWN_SINK_FPS = 2.0
+#: The hardest flare a landing may need: its pull-up, as a load factor above 1 g.
+FLARE_MAX_G = 0.15
 #: The site keys of a landing given by position rather than by runway.
 SITE_KEYS = START_KEYS["on_ground"]
 
@@ -684,6 +688,8 @@ def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
                    f"is {gate_nm:.2f} NM from the threshold, beyond the final of "
                    f"{final_nm:g} NM")
 
+    _check_flare(check, phase, where, approach, touchdown)
+
     after = phase.get("after_touchdown", AFTER_TOUCHDOWN[0])
     after_line = phase.key_lines.get("after_touchdown", phase.key_lines["type"])
     if after not in AFTER_TOUCHDOWN:
@@ -708,6 +714,88 @@ def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
     if after == "stop" and known_next and nxt != "ground_roll":
         check.fail(after_line, f"{where}: after a landing that stops, only a "
                                f"'ground_roll' can follow, not a {nxt!r}")
+
+
+def _check_flare(check: _Checker, phase: _Map, where: str, approach: dict,
+                 touchdown: dict) -> None:
+    """Checks that a landing's flare fits: not too hard, and starting past the threshold."""
+    shape = flare_shape(approach, touchdown)
+    distance_m = float(touchdown["distance_m"])
+    line = _line(phase, "touchdown", "distance_m")
+    fits = shape["fits_m"]
+    hint = ("" if fits is None else
+            f"; touch down {fits[0]:.0f} to {fits[1]:.0f} m past the threshold")
+    if shape["slope_end"] >= math.tan(math.radians(float(approach["glide_path_deg"]))):
+        check.fail(_line(phase, "touchdown", "speed_kt"),
+                   f"{where}, `touchdown`: at a `speed_kt` of {touchdown['speed_kt']:g}, a "
+                   f"touchdown sinking at {TOUCHDOWN_SINK_FPS:g} ft/s is as steep as the glide "
+                   "path, so there is no flare to fly")
+    if fits is None:
+        check.fail(line, f"{where}, `touchdown`: no flare fits this approach: from the glide "
+                         "path it would have to start before the threshold or pull more than "
+                         f"{FLARE_MAX_G:g} g; raise the `threshold_crossing_height_ft`, or "
+                         "slow the approach")
+    elif shape["pull_g"] > FLARE_MAX_G:
+        pull = (f"the flare can't reach it from the glide path, which meets the runway "
+                f"{shape['meets_m']:.0f} m past the threshold" if math.isinf(shape["pull_g"])
+                else f"the flare would pull {shape['pull_g']:.2f} g, more than "
+                     f"{FLARE_MAX_G:g} g")
+        check.fail(line, f"{where}, `touchdown`: at a `distance_m` of {distance_m:g} "
+                         f"{pull}{hint}")
+    elif shape["start_m"] < 0.0:
+        check.fail(line, f"{where}, `touchdown`: at a `distance_m` of {distance_m:g} the "
+                         f"flare would start {-shape['start_m']:.0f} m before the "
+                         f"threshold{hint}")
+
+
+def flare_shape(approach: dict, touchdown: dict) -> dict:
+    """The flare a landing flies, from its `approach` and `touchdown`.
+
+    The glide path meets the runway `threshold_crossing_height_ft` ÷
+    tan(`glide_path_deg`) past the threshold. The flare leaves it on a
+    curve whose slope changes steadily with the distance flown, from the
+    glide path's to that of sinking at `TOUCHDOWN_SINK_FPS` at the
+    touchdown speed, and touches down `distance_m` past the threshold. A
+    flare that blends out of the glide path always lands beyond where the
+    glide path meets the runway, and the closer to it, the harder it
+    pulls.
+
+    Args:
+        approach: The landing's `approach`, every key filled in.
+        touchdown: Its `touchdown`, every key filled in.
+
+    Returns:
+        dict: `meets_m` (where the glide path meets the runway, past the
+        threshold), `start_m` (where the flare starts, past it),
+        `length_m` (its length along the runway), `height_m` (its height
+        at the start, above the runway), `slope_end` (tan of the path
+        angle at touchdown), `pull_g` (its pull-up at the approach speed,
+        as a load factor above 1 g; inf when it can't land there), and
+        the touchdown distances that fit the limits, `fits_m` (lowest,
+        highest), or None when none fit.
+    """
+    ft, kt = 0.3048, 0.514444
+    slope = math.tan(math.radians(float(approach["glide_path_deg"])))
+    sink = TOUCHDOWN_SINK_FPS * ft
+    v_td = float(touchdown["speed_kt"]) * kt
+    slope_end = sink / math.sqrt(max(v_td * v_td - sink * sink, 1e-12))
+    meets_m = float(approach["threshold_crossing_height_ft"]) * ft / slope
+    v_app = float(approach["speed_kt"]) * kt
+    distance_m = float(touchdown["distance_m"])
+    shape = {"slope_end": slope_end, "meets_m": meets_m, "fits_m": None}
+    if slope_end >= slope:              # it sinks as fast as the glide path at touchdown
+        return {**shape, "start_m": distance_m, "length_m": 0.0, "height_m": 0.0,
+                "pull_g": math.inf}
+    # The flare's drop is its length times the mean of its end slopes.
+    k = 2.0 * slope / (slope - slope_end)
+    length_m = max(k * (distance_m - meets_m), 0.0)
+    pull_g = ((slope - slope_end) * v_app * v_app / (9.80665 * length_m)
+              if length_m > 0.0 else math.inf)
+    lowest = meets_m + (slope - slope_end) * v_app * v_app / (9.80665 * FLARE_MAX_G) / k
+    highest = k * meets_m / (k - 1.0)   # where it would start on the threshold
+    return {**shape, "start_m": distance_m - length_m, "length_m": length_m,
+            "height_m": 0.5 * (slope + slope_end) * length_m, "pull_g": pull_g,
+            "fits_m": (lowest, highest) if lowest <= highest else None}
 
 
 def _line(phase: _Map, section: str, key: str) -> int:

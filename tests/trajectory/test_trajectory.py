@@ -1095,15 +1095,25 @@ def test_an_approach_joins_the_centreline_and_flies_the_glide_path(start, tau_i)
     slope = np.polyfit(along[glide], truth.h_b[glide], 1)[0]
     assert np.degrees(np.arctan(slope)) == pytest.approx(3.0, abs=0.05)
     # Crossing the threshold at the threshold crossing height, at the approach speed
-    assert np.hypot(along[-1], across[-1]) < 1.0
-    assert truth.h_b[-1] == pytest.approx(h_threshold, abs=1.0)
-    assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(140.0 * KT, rel=1e-3)
+    k_th = k_faf + np.argmax(along[k_faf:] <= 0.0)              # the first sample past it
+    f = along[k_th - 1] / (along[k_th - 1] - along[k_th])
+    assert abs(across[k_th]) < 1.0
+    assert truth.h_b[k_th - 1] + f * (truth.h_b[k_th] - truth.h_b[k_th - 1]) == \
+        pytest.approx(h_threshold, abs=0.5)
+    assert np.linalg.norm(truth.v_eb_n[k_th - 1]) == pytest.approx(140.0 * KT, rel=1e-3)
+    # Touching down at the aim point, at the site elevation and the
+    # touchdown speed, sinking gently
+    assert np.hypot(along[-1] + 400.0, across[-1]) < 1.0
+    assert truth.h_b[-1] == pytest.approx(SITE["elevation_ft"] * FT, abs=0.1)
+    assert truth.h_b.min() > SITE["elevation_ft"] * FT - 0.1
+    assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(125.0 * KT, rel=1e-3)
+    assert 1.5 * FT < truth.v_eb_n[-1, 2] < 2.5 * FT
     # No steeper than defaults.max_descent_angle_deg on the way to the FAF
     v_h = np.hypot(truth.v_eb_n[:, 0], truth.v_eb_n[:, 1])
     assert np.degrees(np.arctan2(truth.v_eb_n[:k_faf, 2], v_h[:k_faf])).max() < 6.0 + 1e-6
     # nor than max_climb_angle_deg, and never slowing below the approach speed
     assert np.degrees(np.arctan2(-truth.v_eb_n[:k_faf, 2], v_h[:k_faf])).max() < 15.0 + 1e-6
-    assert np.linalg.norm(truth.v_eb_n, axis=1).min() > 0.98 * 140.0 * KT
+    assert np.linalg.norm(truth.v_eb_n[:k_th], axis=1).min() > 0.98 * 140.0 * KT
 
 
 @pytest.mark.parametrize("tau_i", [0.1, 1.0])
@@ -1133,7 +1143,7 @@ def test_an_approach_slightly_off_the_centreline_just_before_the_faf_flies_strai
         tau_i=tau_i).truth
     heading = np.degrees(np.arctan2(truth.v_eb_n[:, 1], truth.v_eb_n[:, 0]))
     assert np.abs(heading - SITE["heading_deg"]).max() < 0.1
-    assert truth.t[-1] < (5.0 * 1852.0 + 300.0 + lead_in_m) / (140.0 * KT)
+    assert truth.t[-1] < (5.0 * 1852.0 + 300.0 + 400.0 + lead_in_m) / (140.0 * KT)
 
 
 def test_a_turn_of_under_half_a_step_can_take_one():

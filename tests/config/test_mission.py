@@ -466,7 +466,7 @@ phases:
     site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}
     approach: {final_length_nm: 6, glide_path_deg: 3.2, speed_kt: 140,
                threshold_crossing_height_ft: 55}
-    touchdown: {distance_m: 350, speed_kt: 120}
+    touchdown: {distance_m: 450, speed_kt: 120}
     rollout_decel_mps2: 1.5
     assess: {decision_height_ft: 250}
 """
@@ -481,12 +481,12 @@ def test_landings_and_their_defaults(tmp_path):
                             after_touchdown="touch_and_go")
     assert first.approach == Approach(final_length_nm=5.0, glide_path_deg=3.0, speed_kt=140.0,
                                       threshold_crossing_height_ft=50.0)
-    assert first.touchdown.distance_m == 300.0 and first.assess is None
+    assert first.touchdown.distance_m == 400.0 and first.assess is None
     assert field == Landing(
         site=Site(lat_deg=18.49, lon_deg=-67.13, elevation_ft=237.0, heading_deg=80.0),
         approach=Approach(final_length_nm=6.0, glide_path_deg=3.2, speed_kt=140.0,
                           threshold_crossing_height_ft=55.0),
-        touchdown=Touchdown(distance_m=350.0, speed_kt=120.0), rollout_decel_mps2=1.5,
+        touchdown=Touchdown(distance_m=450.0, speed_kt=120.0), rollout_decel_mps2=1.5,
         assess=LandingAssessment(decision_height_ft=250.0), label="Field")
     assert field.after_touchdown == "stop"
     assert LandingAssessment() == LandingAssessment(decision_height_ft=200.0,
@@ -509,21 +509,24 @@ def test_landings_round_trip(tmp_path):
     assert ("  - type: landing\n    runway:\n      airport: TJBQ\n      runway: \"08\"\n"
             "    approach:\n      final_length_nm: 5.0\n      glide_path_deg: 3.0\n"
             "      speed_kt: 140.0\n      threshold_crossing_height_ft: 50.0\n"
-            "    touchdown:\n      distance_m: 300.0\n      speed_kt: 125.0\n"
+            "    touchdown:\n      distance_m: 400.0\n      speed_kt: 125.0\n"
             "    after_touchdown: touch_and_go\n") in text
     assert _reread(tmp_path, mission) == mission
     validate(mission)
 
 
-def test_a_landing_is_flown_to_its_threshold(tmp_path):
-    # The approach is flown, down to crossing the threshold; the flare,
-    # touchdown and rollout come next.
+def test_a_landing_is_flown_to_touchdown(tmp_path):
+    # The approach and the flare are flown, down to touching down at the
+    # aim point; the rollout comes next.
+    from ins_sim.trajectory.kinematics import _rhumb_line
     only_the_first = LANDINGS.split("  - {type: takeoff")[0].replace("touch_and_go", "end")
     truth = build(_model(tmp_path, only_the_first), tau_i=1.0).truth
     threshold = find_runway("TJBQ", "08")
-    assert np.degrees(truth.L_b[-1]) == pytest.approx(threshold.lat_deg, abs=1e-6)
-    assert np.degrees(truth.lambda_b[-1]) == pytest.approx(threshold.lon_deg, abs=1e-6)
-    assert truth.h_b[-1] == pytest.approx((threshold.elevation_ft + 50.0) * 0.3048, abs=1.0)
+    bearing, dist = _rhumb_line(threshold.lat_deg, threshold.lon_deg,
+                                np.degrees(truth.L_b[-1]), np.degrees(truth.lambda_b[-1]))
+    assert dist == pytest.approx(400.0, abs=1.0)
+    assert bearing == pytest.approx(threshold.heading_deg, abs=0.1)
+    assert truth.h_b[-1] == pytest.approx(threshold.elevation_ft * 0.3048, abs=0.1)
 
 
 def test_the_flight_after_a_landing_is_not_flown_yet(tmp_path):

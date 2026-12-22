@@ -355,18 +355,28 @@ out, flying a circle first if it must. From the FAF it descends on the
 glide path at the approach speed. See
 [Landing approach](../theory/truth-kinematics.md#landing-approach).
 
+Past the threshold it flares, out of the glide path to a sink of 2 ft/s,
+slowing to the touchdown speed, and touches down `distance_m` past the
+threshold. A flare out of the glide path always lands beyond where the
+glide path meets the runway, `threshold_crossing_height_ft` ÷
+tan(`glide_path_deg`) past the threshold, about 291 m with the defaults.
+The closer to that point it lands, the harder it pulls up. So
+`distance_m` must give a flare of no more than 0.15 g that starts past
+the threshold; the error names the distances that fit, about 353 to
+493 m with the defaults. See [Flare](../theory/truth-kinematics.md#flare).
+
 !!! note
-    So far ins_sim flies a landing down to crossing the threshold, where
-    the mission ends: the flare, touchdown and rollout are not flown
-    yet, and building the truth of a mission with a phase after a
-    landing stops with an error that says so.
+    So far ins_sim flies a landing down to touching down, where the
+    mission ends: the rollout and a touch and go are not flown yet, and
+    building the truth of a mission with a phase after a landing stops
+    with an error that says so.
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `runway` | one of the two | – | A runway end from the runway table, given as in [`start`](#start): `{airport: TJBQ, runway: "08"}`. Its threshold, elevation and true heading are looked up. |
 | `site` | one of the two | – | Where to land without a runway: `lat_deg` and `lon_deg` of the threshold, `elevation_ft`, and the landing `heading_deg`, all required |
 | `approach` | yes | – | The final, below |
-| `touchdown` | yes | – | The aim point and the touchdown speed, below |
+| `touchdown` | yes | – | Where it touches down, the aim point, and its speed, below |
 | `after_touchdown` | no, default `stop` | – | `stop`: roll out to a stop. `touch_and_go`: take off again, so the next phase must be a `takeoff`. `end`: end the mission at touchdown, so the landing must be the last phase. |
 | `rollout_decel_mps2` | no, default 2 | m/s² | Deceleration on the rollout, above 0. Only with `after_touchdown: stop`. |
 | `assess` | no | – | The gate and limits of the landing-success estimate, below |
@@ -385,7 +395,7 @@ glide path at the approach speed. See
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `speed_kt` | yes | kt | Speed at touchdown, above 0 and no faster than the approach speed |
-| `distance_m` | no, default 300 | m | The aim point, past the threshold along the runway, 0 or more |
+| `distance_m` | no, default 400 | m | Where it touches down, the aim point, past the threshold along the runway. It must give a flare of no more than 0.15 g that starts past the threshold, above. |
 
 `assess`, all optional:
 
@@ -409,7 +419,7 @@ standard.
       speed_kt: 140.0
       threshold_crossing_height_ft: 50.0
     touchdown:
-      distance_m: 300.0
+      distance_m: 400.0
       speed_kt: 125.0
     after_touchdown: stop
     rollout_decel_mps2: 2.0
@@ -428,7 +438,7 @@ above 0, a raster `line_length_nm` and `line_spacing_m` above 0, a
 most one of `leg_time_min` and
 `leg_length_nm`, racetrack legs and raster lines of at least 10 s, a
 pattern `exit` no steeper than the `defaults` limits, and a landing's
-keys and the phases that may follow it. A mistake
+keys, its flare and the phases that may follow it. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 [Writing a mission](../guide/missions.md#when-a-mission-fails-to-load)
