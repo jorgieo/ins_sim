@@ -1368,7 +1368,10 @@ def _flare_plan(approach, touchdown, dt):
     the glide path and touches down `distance_m` past the threshold: it
     starts where that length before the touchdown is, and its slope at
     touchdown is the one that drops it from the glide path there to the
-    runway, a sink near `TOUCHDOWN_SINK_FPS`.
+    runway, a sink near `TOUCHDOWN_SINK_FPS`. When so coarse a step would
+    start it before the threshold or end it rising, it flies its own
+    length on those steps instead, with the speeds trimmed to it
+    (`_speeds_over`).
 
     Args:
         approach: The landing's `approach`, every key filled in.
@@ -1385,12 +1388,21 @@ def _flare_plan(approach, touchdown, dt):
     slope = np.tan(np.radians(float(approach["glide_path_deg"])))
     v_a = float(approach["speed_kt"]) * _KT / np.hypot(1.0, slope)
     v_b = float(touchdown["speed_kt"]) * _KT / np.hypot(1.0, shape["slope_end"])
-    steps = max(round(shape["length_m"] / (0.5 * (v_a + v_b) * dt)), 1)
+    distance_m = float(touchdown["distance_m"])
+    float_m = distance_m - shape["meets_m"]
+    # The truth steps each speed forward, so n steps of a steady ramp fly
+    # (n (v_a + v_b) / 2 + (v_a - v_b) / 2) dt.
+    steps = max(round((shape["length_m"] / dt - 0.5 * (v_a - v_b)) / (0.5 * (v_a + v_b))), 1)
     v_h = v_a + (v_b - v_a) * np.arange(steps + 1) / steps
-    length_m = float(v_h[:-1].sum() * dt)       # the truth steps each speed forward
-    float_m = float(touchdown["distance_m"]) - shape["meets_m"]
+    length_m = float(v_h[:-1].sum() * dt)
+    if not 2.0 * float_m < length_m <= distance_m:
+        # So coarse a step would start the flare before the threshold, or
+        # end it rising: fly its own length on these steps instead, the
+        # speeds trimmed to it, as `_changing` does.
+        length_m = shape["length_m"]
+        v_h = _speeds_over(v_a, v_b, length_m, steps, dt)
     height_m = slope * (length_m - float_m)     # the glide path's height where it starts
-    return {"start_m": float(touchdown["distance_m"]) - length_m, "length_m": length_m,
+    return {"start_m": distance_m - length_m, "length_m": length_m,
             "height_m": height_m, "slope": slope,
             "slope_end": 2.0 * height_m / length_m - slope, "v_h": v_h}
 

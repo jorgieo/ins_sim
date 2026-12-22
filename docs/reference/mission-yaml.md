@@ -363,7 +363,7 @@ tan(`glide_path_deg`) past the threshold, about 291 m with the defaults.
 The closer to that point it lands, the harder it pulls up. So
 `distance_m` must give a flare of no more than 0.15 g that starts past
 the threshold; the error names the distances that fit, about 353 to
-493 m with the defaults. See [Flare](../theory/truth-kinematics.md#flare).
+492 m with the defaults. See [Flare](../theory/truth-kinematics.md#flare).
 
 !!! note
     So far ins_sim flies a landing down to touching down, where the
@@ -388,7 +388,7 @@ the threshold; the error names the distances that fit, about 353 to
 | `speed_kt` | yes | kt | Speed on the final, above 0 |
 | `final_length_nm` | no, default 5 | NM | Length of the straight final, from the final approach fix to the threshold, above 0 |
 | `glide_path_deg` | no, default 3 | ° | Angle of the glide path, above 0 and no steeper than `defaults.max_descent_angle_deg` |
-| `threshold_crossing_height_ft` | no, default 50 | ft | Height of the glide path over the threshold, 0 or more |
+| `threshold_crossing_height_ft` | no, default 50 | ft | Height of the glide path over the threshold. It must leave room for a [flare](#landing) past the threshold, so 0 is rejected. |
 
 `touchdown`:
 

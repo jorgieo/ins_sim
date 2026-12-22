@@ -634,8 +634,7 @@ which gives
 
     $$
     \ell_f = \frac{2\tan\gamma_{GP}}{\tan\gamma_{GP} - \tan\gamma_{td}}
-             \left(x_{td} - x_{GP}
-ight)
+             \left(x_{td} - x_{GP}\right)
     $$
 
 A flare out of the glide path therefore always lands beyond \(x_{GP}\),
@@ -651,7 +650,9 @@ touchdown speed, over the whole number of steps nearest \(\ell_f\). The
 flare is the length those steps fly, so it starts where that length
 before the touchdown point is, on the glide path, and its slope at
 touchdown is the one that brings it down to the runway there: a sink of
-2 ft/s at 0.1 s, about 2.3 ft/s at 1 s. The approach's glide path runs on
+2 ft/s at 0.1 s, about 2.3 ft/s at 1 s. When a step is so coarse that this would start
+the flare before the threshold, or end it rising, the flare keeps its own
+length instead, and its speeds are trimmed to fly it on those steps. The approach's glide path runs on
 past the threshold to the flare, in one straight from the FAF.
 
 The truth's velocity smoothing stops where the flare starts. Smoothing

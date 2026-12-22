@@ -1163,3 +1163,68 @@ def test_a_turn_of_under_half_a_step_can_take_one():
     assert np.linalg.norm(vel[0]) == pytest.approx(95.0, rel=1e-3)   # the step's mean speed
     assert np.linalg.norm(vel[-1]) == pytest.approx(90.0, rel=1e-3)
     assert pos[-1, 2] == pytest.approx(-0.1)
+
+
+def _flare_mission(glide_deg, tch_ft, speed_app_kt, speed_td_kt, distance_m):
+    """An airborne start straight in to SITE, on the centreline 9 NM out, with a given flare."""
+    lat, lon = _on_the_centreline(9.0 * 1852.0)
+    site = ", ".join(f"{k}: {v}" for k, v in SITE.items())
+    return f"""format: 2
+start:
+  airborne: {{lat_deg: {lat}, lon_deg: {lon}, alt_ft: 2500,
+              heading_deg: {SITE["heading_deg"]}, speed_kt: {speed_app_kt}}}
+simulation_time: {{dt_s: 1.0}}
+phases:
+  - type: landing
+    site: {{{site}}}
+    approach: {{glide_path_deg: {glide_deg}, speed_kt: {speed_app_kt},
+               threshold_crossing_height_ft: {tch_ft}}}
+    touchdown: {{distance_m: {distance_m}, speed_kt: {speed_td_kt}}}
+    after_touchdown: end
+"""
+
+
+FLARES = {
+    # At 1 s, too few whole steps of a steady ramp: it would end rising, or
+    # start before the threshold.
+    "at a constant speed": (3.0, 50.0, 140.0, 140.0, 365.0),
+    "short and slow": (3.0, 50.0, 100.0, 90.0, 318.0),
+    "long, at the far end": (3.2, 55.0, 140.0, 125.0, 512.0),
+    # The ends of the distances that fit
+    "the nearest that fits": (3.0, 50.0, 140.0, 125.0, 353.0),
+    "the farthest that fits": (3.0, 50.0, 140.0, 125.0, 492.0),
+}
+
+
+@pytest.mark.parametrize("flare", FLARES)
+def test_a_flare_at_a_coarse_step_starts_past_the_threshold_and_sinks_to_touchdown(flare):
+    glide_deg, tch_ft, _, speed_td_kt, distance_m = FLARES[flare]
+    truth = build_trajectory_from_config(
+        read_mission_text(_flare_mission(*FLARES[flare])), tau_i=1.0).truth
+    along, across = _centreline(truth)
+    h_runway = SITE["elevation_ft"] * FT
+    assert np.hypot(along[-1] + distance_m, across[-1]) < 1.0
+    assert truth.h_b[-1] == pytest.approx(h_runway, abs=0.1)
+    assert truth.h_b.min() > h_runway - 0.1
+    assert truth.v_eb_n[-1, 2] > 0.0                            # still sinking
+    assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(speed_td_kt * KT, rel=1e-3)
+    # Down the glide path up to the threshold: no flare starts before it
+    before = (along > 0.0) & (along < 2000.0)
+    v_h = np.hypot(truth.v_eb_n[before, 0], truth.v_eb_n[before, 1])
+    assert np.abs(truth.v_eb_n[before, 2] / v_h
+                  - np.tan(np.radians(glide_deg))).max() < 1e-4
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_pitch_flows_into_the_flare_where_the_smoothing_stops(tau_i):
+    truth = build_trajectory_from_config(
+        read_mission_text(_landing_mission(*APPROACH_STARTS["from the north, heading south"])),
+        tau_i=tau_i).truth
+    last = slice(-round(60.0 / tau_i), None)
+    pitch = np.degrees(truth.euler_nb[last, 1])
+    q = np.degrees(truth.omega_ib_b[last, 1])
+    assert np.abs(np.degrees(truth.euler_nb[last, 0])).max() < 0.01  # no roll
+    assert np.abs(np.diff(pitch)).max() < 0.7 * tau_i + 0.01         # under 0.7°/s
+    assert np.abs(q).max() < 0.7
+    assert np.abs(np.diff(q)).max() < 0.35                          # no jump in its rate
+    assert truth.f_ib_b[last, 0].min() > -3.0                        # no spike in the slowing

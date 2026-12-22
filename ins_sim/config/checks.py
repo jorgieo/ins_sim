@@ -723,8 +723,12 @@ def _check_flare(check: _Checker, phase: _Map, where: str, approach: dict,
     distance_m = float(touchdown["distance_m"])
     line = _line(phase, "touchdown", "distance_m")
     fits = shape["fits_m"]
-    hint = ("" if fits is None else
-            f"; touch down {fits[0]:.0f} to {fits[1]:.0f} m past the threshold")
+    if fits is not None:                # rounded inward, so both ends pass
+        low, high = math.ceil(fits[0]), math.floor(fits[1])
+        hint = (f"; touch down {low} to {high} m past the threshold" if low <= high else
+                f"; touch down {fits[0]:.1f} to {fits[1]:.1f} m past the threshold")
+    else:
+        hint = ""
     if shape["slope_end"] >= math.tan(math.radians(float(approach["glide_path_deg"]))):
         check.fail(_line(phase, "touchdown", "speed_kt"),
                    f"{where}, `touchdown`: at a `speed_kt` of {touchdown['speed_kt']:g}, a "

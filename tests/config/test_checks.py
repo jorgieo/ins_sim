@@ -962,14 +962,14 @@ def test_landing_variants_that_pass(tmp_path, edit):
      'phase 4 (landing "Full stop"), `touchdown`: `distance_m` must be 0 or more'),
     (lambda t: t.replace("distance_m: 450", "distance_m: 350"), r"distance_m: 350",
      'phase 4 (landing "Full stop"), `touchdown`: at a `distance_m` of 350 the flare would '
-     "pull 0.20 g, more than 0.15 g; touch down 368 to 513 m past the threshold"),
+     "pull 0.20 g, more than 0.15 g; touch down 368 to 512 m past the threshold"),
     (lambda t: t.replace("distance_m: 450", "distance_m: 280"), r"distance_m: 280",
      'phase 4 (landing "Full stop"), `touchdown`: at a `distance_m` of 280 the flare can\'t '
      "reach it from the glide path, which meets the runway 300 m past the threshold; touch "
-     "down 368 to 513 m past the threshold"),
+     "down 368 to 512 m past the threshold"),
     (lambda t: t.replace("distance_m: 450", "distance_m: 600"), r"distance_m: 600",
      'phase 4 (landing "Full stop"), `touchdown`: at a `distance_m` of 600 the flare would '
-     "start 123 m before the threshold; touch down 368 to 513 m past the threshold"),
+     "start 123 m before the threshold; touch down 368 to 512 m past the threshold"),
     (lambda t: t.replace("threshold_crossing_height_ft: 55", "threshold_crossing_height_ft: 0"),
      r"distance_m: 450", 'phase 4 (landing "Full stop"), `touchdown`: no flare fits this '
      "approach: from the glide path it would have to start before the threshold or pull more "
