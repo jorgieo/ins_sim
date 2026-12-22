@@ -117,10 +117,11 @@ def test_a_spacing_only_thins_the_track(dt):
     assert np.diff(track.t).max() <= max(dt, 0.1) + 0.05 + 1e-9
 
 
-@pytest.mark.parametrize("dt", [0.0, -1.0, float("nan"), float("inf")])
-def test_a_spacing_must_be_above_zero(dt):
-    with pytest.raises(ValueError, match="dt must be"):
-        preview_track(mission_from_dict(read_mission_text(AIRBORNE)), dt=dt)
+@pytest.mark.parametrize("name", ["dt", "tau_i"])
+@pytest.mark.parametrize("step", [0, 0.0, -1.0, float("nan"), float("inf"), True, False])
+def test_a_time_step_must_be_a_finite_number_above_zero(name, step):
+    with pytest.raises(ValueError, match=f"^{name} must be a finite number above 0"):
+        preview_track(mission_from_dict(read_mission_text(AIRBORNE)), **{name: step})
 
 
 def test_a_mission_without_a_time_step_needs_one():

@@ -114,7 +114,7 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
     Raises:
         ConfigError: If the mission breaks a rule of the mission reference,
             or `tau_i` is None and the mission has no `dt_s`.
-        ValueError: If `dt` is not a finite number above 0.
+        ValueError: If `dt` or a given `tau_i` is not a finite number above 0.
 
     Examples:
         The packaged mission, whose fourth phase flies an orbit:
@@ -130,8 +130,11 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
         >>> [(outline.phase, outline.type) for outline in track.patterns]
         [(3, 'orbit'), (5, 'orbit')]
     """
-    if not (np.isfinite(dt) and dt > 0):
-        raise ValueError(f"dt must be a finite number above 0, not {dt!r}")
+    for name, step in (("dt", dt), ("tau_i", tau_i)):
+        if name == "tau_i" and step is None:
+            continue                    # the mission's dt_s, checked as it is read
+        if isinstance(step, bool) or not (np.isfinite(step) and step > 0):
+            raise ValueError(f"{name} must be a finite number above 0, not {step!r}")
     cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None)
     if tau_i is None:
         tau_i = float(cfg["simulation_time"]["dt_s"])
