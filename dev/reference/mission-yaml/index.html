@@ -3022,11 +3022,20 @@ Give the final speed either in knots or as a Mach number.</p>
 <p>Flies a straight-in approach to a runway or a site, flares and touches
 down at the aim point, then stops, takes off again or ends the mission.
 Fixed-wing only; published approach procedures are not modelled.</p>
+<p>The aircraft joins the extended centreline at least two turn radii
+before the final approach fix (FAF), at <code>final_length_nm</code> from the
+threshold, and reaches the approach speed and the glide path's altitude
+at the FAF, changing both steadily on the way there. If that climb or
+descent would be steeper than the <code>defaults</code> limits, it joins farther
+out, flying a circle first if it must. From the FAF it descends on the
+glide path at the approach speed. See
+<a href="../../theory/truth-kinematics/#landing-approach">Landing approach</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>ins_sim reads and checks a landing, but doesn't fly it yet: building
-the truth of a mission with a landing stops with an error that says
-so.</p>
+<p>So far ins_sim flies a landing down to crossing the threshold, where
+the mission ends: the flare, touchdown and rollout are not flown
+yet, and building the truth of a mission with a phase after a
+landing stops with an error that says so.</p>
 </div>
 <table>
 <thead>

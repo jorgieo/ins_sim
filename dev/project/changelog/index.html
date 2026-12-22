@@ -2522,8 +2522,16 @@ version may change the API.</p>
   <code>end</code>), <code>rollout_decel_mps2</code> and <code>assess</code> limits. A <code>ground_roll</code> may
   follow a landing that stops, and a <code>takeoff</code> one that touches and
   goes. Each rule is checked with its line; the mission model gains
-  <code>Landing</code>, <code>Approach</code>, <code>Touchdown</code> and <code>LandingAssessment</code>. Landings
-  aren't flown yet. (<a href="https://github.com/jorgieo/ins_sim/issues/162">#162</a>)</li>
+  <code>Landing</code>, <code>Approach</code>, <code>Touchdown</code> and <code>LandingAssessment</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/162">#162</a>)</li>
+<li><strong>Landing approaches are flown.</strong> A landing joins the extended
+  centreline at least two turn radii before the final approach fix,
+  reaching the approach speed and the glide path's altitude there, and
+  descends on the glide path to cross the threshold at its crossing
+  height. A climb or descent to the fix steeper than the <code>defaults</code>
+  limits is flown farther out. The truth holds the centreline within
+  10 m and the glide path within 0.05°. The mission ends at the
+  threshold for now: the flare, touchdown and rollout come next.
+  (<a href="https://github.com/jorgieo/ins_sim/issues/163">#163</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

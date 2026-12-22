@@ -1155,6 +1155,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#landing-approach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Landing approach
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#integrating-imu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2119,6 +2130,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#landing-approach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Landing approach
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#integrating-imu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2843,6 +2865,136 @@ that change speed end up to about 10 m from the fix at 1 s, and a
 raster's lines are measured from the truth as before. An orbit is not aimed: one that
 changes speed ends within about 15 m of its fix at <span class="arithmatex">\(\tau_i\)</span> = 1 s,
 and the next leg is aimed from wherever it ends.</p>
+<h3 id="landing-approach">Landing approach<a class="headerlink" href="#landing-approach" title="Permanent link">&para;</a></h3>
+<p>A landing flies a straight-in approach. The extended centreline is the
+rhumb line through the threshold on the runway's true heading <span class="arithmatex">\(\psi_r\)</span>,
+the line the truth flies at that heading. The final approach fix (FAF)
+is on it, a distance <span class="arithmatex">\(L\)</span> (<code>final_length_nm</code>) out. The glide path
+crosses the threshold at the threshold crossing height <span class="arithmatex">\(h_{TCH}\)</span> and
+rises at the glide path angle <span class="arithmatex">\(\gamma_{GP}\)</span>, so at a distance <span class="arithmatex">\(x\)</span>
+out its height above mean sea level is</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:1"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Equation</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="arithmatex">\[
+h_{GP}(x) = h_{thr} + h_{TCH} + x\tan\gamma_{GP}
+\]</div>
+</div>
+</div>
+</div>
+<p>where <span class="arithmatex">\(h_{thr}\)</span> is the threshold's elevation.</p>
+<p>The aircraft joins the centreline by the shortest path of turns and a
+straight, as a racetrack's join is, at a distance <span class="arithmatex">\(\ell\)</span> beyond the
+FAF, and flies the centreline to the FAF. <span class="arithmatex">\(\ell\)</span> is two turn radii,
+so it rolls out well before the fix, or none when it is already on the
+centreline, on its heading, before the FAF. The speed and altitude
+change steadily over the way to the FAF, as a pattern's <code>exit</code> does, to
+reach the approach speed and <span class="arithmatex">\(h_{GP}(L)\)</span> there. If that climb or descent
+over the path's length is steeper than the <code>defaults</code> limit, <span class="arithmatex">\(\ell\)</span>
+grows until it fits; the path only lengthens as <span class="arithmatex">\(\ell\)</span> grows, and once
+the join is behind the aircraft the path gains a circle. From the FAF
+the aircraft descends at <span class="arithmatex">\(\gamma_{GP}\)</span>, at the approach speed, on the
+rhumb line to the threshold.</p>
+<p>The join is aimed in the flat frame of the phases and the truth does
+not end exactly there, so the join is moved across the centreline by
+where the truth ended, and flown again. A turn onto the centreline of
+under half a step is flown in one step, at a gentler rate, rather than
+left out: a heading off by a few hundredths of a degree would carry the
+aircraft metres off the centreline by the threshold. On the approaches
+of the tests, from five starts at 0.1 s and 1 s, the truth holds
+the centreline within 10 m from 10 s after it rolls out, follows the
+glide path within 0.05°, and crosses the threshold within 1 m.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="16:1"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">threshold</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"lon_deg"</span><span class="p">]))</span>
+<span class="n">runway_deg</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"heading_deg"</span><span class="p">])</span>
+<span class="n">final_m</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">approach</span><span class="p">[</span><span class="s2">"final_length_nm"</span><span class="p">])</span> <span class="o">*</span> <span class="n">_NM</span>
+<span class="n">tan_gamma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">approach</span><span class="p">[</span><span class="s2">"glide_path_deg"</span><span class="p">])))</span>
+<span class="n">speed_app</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">approach</span><span class="p">[</span><span class="s2">"speed_kt"</span><span class="p">])</span> <span class="o">*</span> <span class="n">_KT</span>
+<span class="n">h_threshold</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"elevation_ft"</span><span class="p">])</span>
+               <span class="o">+</span> <span class="nb">float</span><span class="p">(</span><span class="n">approach</span><span class="p">[</span><span class="s2">"threshold_crossing_height_ft"</span><span class="p">]))</span> <span class="o">*</span> <span class="n">_FT</span>
+<span class="n">h_faf</span> <span class="o">=</span> <span class="n">h_threshold</span> <span class="o">+</span> <span class="n">final_m</span> <span class="o">*</span> <span class="n">tan_gamma</span>
+<span class="n">D_faf</span><span class="p">,</span> <span class="n">D_threshold</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">h_faf</span> <span class="o">-</span> <span class="n">alt0_msl</span><span class="p">),</span> <span class="o">-</span><span class="p">(</span><span class="n">h_threshold</span> <span class="o">-</span> <span class="n">alt0_msl</span><span class="p">)</span>
+<span class="n">R_turn</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">speed</span><span class="p">,</span> <span class="n">speed_app</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">_G0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">bank_deg</span><span class="p">)))</span>
+
+<span class="c1"># The centreline in the flat frame, from the threshold outward.</span>
+<span class="n">out_deg</span> <span class="o">=</span> <span class="n">runway_deg</span> <span class="o">+</span> <span class="mf">180.0</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">out_deg</span><span class="p">)</span>
+<span class="n">u_out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">out</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">out</span><span class="p">)])</span>
+<span class="n">u_right</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">out</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">out</span><span class="p">)])</span>      <span class="c1"># right of the outward way</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">along_and_across</span><span class="p">(</span><span class="n">geo_</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Distance out along the centreline from the threshold, and to its right [m]."""</span>
+    <span class="n">bearing</span><span class="p">,</span> <span class="n">dist</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">threshold</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">threshold</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo_</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+                                <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo_</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">geo_</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="n">off</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">bearing</span><span class="p">)</span> <span class="o">-</span> <span class="n">out</span>
+    <span class="k">return</span> <span class="n">dist</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">off</span><span class="p">),</span> <span class="n">dist</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">off</span><span class="p">)</span>
+
+<span class="n">along</span><span class="p">,</span> <span class="n">across</span> <span class="o">=</span> <span class="n">along_and_across</span><span class="p">(</span><span class="n">geo</span><span class="p">)</span>
+<span class="n">threshold_NE</span> <span class="o">=</span> <span class="n">entry</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">along</span> <span class="o">*</span> <span class="n">u_out</span> <span class="o">-</span> <span class="n">across</span> <span class="o">*</span> <span class="n">u_right</span>
+
+<span class="c1"># How far out the join is, beyond the FAF: two turn radii, or none when</span>
+<span class="c1"># already on the centreline at least two steps before the FAF, then as far as the climb or</span>
+<span class="c1"># descent to the FAF needs. The path's length only grows with it.</span>
+<span class="n">step_m</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">speed</span><span class="p">,</span> <span class="n">speed_app</span><span class="p">)</span> <span class="o">*</span> <span class="n">dt</span>
+<span class="n">on_it</span> <span class="o">=</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">across</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">10.0</span> <span class="ow">and</span> <span class="n">along</span> <span class="o">&gt;</span> <span class="n">final_m</span> <span class="o">+</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">step_m</span>
+         <span class="ow">and</span> <span class="nb">abs</span><span class="p">((</span><span class="n">hdg_deg</span> <span class="o">-</span> <span class="n">runway_deg</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">)</span> <span class="o">%</span> <span class="mf">360.0</span> <span class="o">-</span> <span class="mf">180.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.1</span><span class="p">)</span>
+<span class="n">lead_min</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">on_it</span> <span class="k">else</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">R_turn</span>
+<span class="n">climb</span> <span class="o">=</span> <span class="n">alt_ned</span> <span class="o">-</span> <span class="n">D_faf</span>
+<span class="n">limit</span> <span class="o">=</span> <span class="n">max_climb_deg</span> <span class="k">if</span> <span class="n">climb</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="n">max_descent_deg</span>
+<span class="n">need</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">climb</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">limit</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">path</span><span class="p">(</span><span class="n">lead</span><span class="p">):</span>
+    <span class="n">join</span> <span class="o">=</span> <span class="n">threshold_NE</span> <span class="o">+</span> <span class="p">(</span><span class="n">final_m</span> <span class="o">+</span> <span class="n">lead</span><span class="p">)</span> <span class="o">*</span> <span class="n">u_out</span>
+    <span class="k">return</span> <span class="n">_dubins_length</span><span class="p">(</span><span class="n">entry</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span> <span class="n">hdg_deg</span><span class="p">,</span> <span class="n">join</span><span class="p">,</span> <span class="n">runway_deg</span><span class="p">,</span> <span class="n">R_turn</span><span class="p">)</span> <span class="o">+</span> <span class="n">lead</span>
+
+<span class="n">lead</span> <span class="o">=</span> <span class="n">lead_min</span>
+<span class="k">if</span> <span class="n">path</span><span class="p">(</span><span class="n">lead</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">need</span><span class="p">:</span>
+    <span class="n">lo</span><span class="p">,</span> <span class="n">lead</span> <span class="o">=</span> <span class="n">lead_min</span><span class="p">,</span> <span class="n">lead_min</span> <span class="o">+</span> <span class="n">need</span>            <span class="c1"># path(lead) &gt;= lead &gt;= need</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">):</span>
+        <span class="n">mid</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">lo</span> <span class="o">+</span> <span class="n">lead</span><span class="p">)</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">lead</span> <span class="o">=</span> <span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">mid</span><span class="p">)</span> <span class="k">if</span> <span class="n">path</span><span class="p">(</span><span class="n">mid</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">need</span> <span class="k">else</span> <span class="p">(</span><span class="n">mid</span><span class="p">,</span> <span class="n">lead</span><span class="p">)</span>
+    <span class="c1"># The length can jump there, where the join passes behind the</span>
+    <span class="c1"># aircraft and the path gains a loop: a radius on, the join moved</span>
+    <span class="c1"># across below can't fall back short of it.</span>
+    <span class="n">lead</span> <span class="o">+=</span> <span class="n">R_turn</span>
+
+<span class="c1"># A turn of under half a step is flown in one, gently, rather than left</span>
+<span class="c1"># out: a small turn onto the centreline matters at its far end.</span>
+<span class="n">join</span> <span class="o">=</span> <span class="n">threshold_NE</span> <span class="o">+</span> <span class="p">(</span><span class="n">final_m</span> <span class="o">+</span> <span class="n">lead</span><span class="p">)</span> <span class="o">*</span> <span class="n">u_out</span>
+<span class="n">best</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">if</span> <span class="n">on_it</span> <span class="ow">and</span> <span class="n">lead</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+    <span class="c1"># Already on it, with room: straight on to the FAF, without a join.</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">_Flight</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">geo</span><span class="p">,</span> <span class="n">hdg_deg</span><span class="p">,</span> <span class="n">speed</span><span class="p">,</span> <span class="n">R_turn</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span>
+                        <span class="n">_exit_law</span><span class="p">(</span><span class="n">speed</span><span class="p">,</span> <span class="n">speed_app</span><span class="p">,</span> <span class="n">alt_ned</span><span class="p">,</span> <span class="n">D_faf</span><span class="p">,</span> <span class="n">along</span> <span class="o">-</span> <span class="n">final_m</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">10</span><span class="p">):</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">_dubins_length</span><span class="p">(</span><span class="n">entry</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span> <span class="n">hdg_deg</span><span class="p">,</span> <span class="n">join</span><span class="p">,</span> <span class="n">runway_deg</span><span class="p">,</span> <span class="n">R_turn</span><span class="p">)</span> <span class="o">+</span> <span class="n">lead</span>
+    <span class="n">trial</span> <span class="o">=</span> <span class="n">_Flight</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">geo</span><span class="p">,</span> <span class="n">hdg_deg</span><span class="p">,</span> <span class="n">speed</span><span class="p">,</span> <span class="n">R_turn</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span>
+                    <span class="n">_exit_law</span><span class="p">(</span><span class="n">speed</span><span class="p">,</span> <span class="n">speed_app</span><span class="p">,</span> <span class="n">alt_ned</span><span class="p">,</span> <span class="n">D_faf</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="mf">1e-9</span><span class="p">)))</span>
+    <span class="n">trial</span><span class="o">.</span><span class="n">min_steps</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">trial</span><span class="o">.</span><span class="n">dubins</span><span class="p">(</span><span class="n">join</span><span class="p">,</span> <span class="n">runway_deg</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">across</span> <span class="o">=</span> <span class="n">along_and_across</span><span class="p">(</span><span class="n">trial</span><span class="o">.</span><span class="n">geo</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">across</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="n">best</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">across</span><span class="p">),</span> <span class="n">trial</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">across</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span><span class="p">:</span>
+        <span class="k">break</span>
+    <span class="n">join</span> <span class="o">=</span> <span class="n">join</span> <span class="o">-</span> <span class="n">across</span> <span class="o">*</span> <span class="n">u_right</span>
+<span class="n">flight</span> <span class="o">=</span> <span class="n">best</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="c1"># Along the centreline to the FAF, on the approach speed and the glide</span>
+<span class="c1"># path's altitude there, then down the glide path to the threshold.</span>
+<span class="n">bearing</span><span class="p">,</span> <span class="n">dist</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                            <span class="n">threshold</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">threshold</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">h_faf</span><span class="p">))</span>
+<span class="n">flight</span><span class="o">.</span><span class="n">straight</span><span class="p">(</span><span class="n">bearing</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">dist</span> <span class="o">-</span> <span class="n">final_m</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">last</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">flight</span><span class="o">.</span><span class="n">law</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">flown_m</span><span class="p">,</span> <span class="n">segment_m</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="p">(</span><span class="n">speed_app</span><span class="p">,</span> <span class="n">speed_app</span><span class="p">,</span> <span class="n">D_threshold</span><span class="p">)</span>
+<span class="n">bearing</span><span class="p">,</span> <span class="n">dist</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                            <span class="n">threshold</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">threshold</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">h_faf</span> <span class="o">+</span> <span class="n">h_threshold</span><span class="p">))</span>
+<span class="n">flight</span><span class="o">.</span><span class="n">straight</span><span class="p">(</span><span class="n">bearing</span><span class="p">,</span> <span class="n">dist</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 <h3 id="integrating-imu">Integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr><a class="headerlink" href="#integrating-imu" title="Permanent link">&para;</a></h3>
 <p>The default outputs describe a vehicle that moves in jumps, one step at a
 time. To test how well the navigator integrates continuous motion, ins_sim
@@ -2858,7 +3010,7 @@ sample, and the outputs are the averages of <span class="arithmatex">\(\wvec{ib}
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> reports.</p>
 <p><strong>1. Position</strong>, by the trapezoidal rule, since the velocity changes
 linearly between fine samples:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Equation</label><label for="__tabbed_15_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Equation</label><label for="__tabbed_17_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2893,7 +3045,7 @@ the way through it. Averaging that over the step gives the matrix
 <span class="arithmatex">\(\boldsymbol{\Gamma}(-\boldsymbol{\phi}_j)\Cmat{n}{b}(j)\)</span>, with
 <span class="arithmatex">\(\boldsymbol{\Gamma}(\mathbf{x}) = \Ithree + \frac{1 - \cos x}{x^2}\skew{\mathbf{x}} +
 \frac{x - \sin x}{x^3}\skew{\mathbf{x}}^2\)</span> and <span class="arithmatex">\(x = |\mathbf{x}|\)</span>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Equation</label><label for="__tabbed_16_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Equation</label><label for="__tabbed_18_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3038,7 +3190,7 @@ that residual.</p>
 <p>This example builds the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 1 s, prints the
 ideal accelerometer output in level flight and in the most steeply banked
 turn, and runs the zero-noise round trip:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Script</label><label for="__tabbed_17_2">Output</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Script</label><label for="__tabbed_19_2">Output</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="sd">"""What a perfect IMU measures along the packaged mission, and the zero-noise round trip."""</span>
