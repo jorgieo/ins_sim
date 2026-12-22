@@ -1345,3 +1345,104 @@ def test_a_landing_that_ends_ends_at_touchdown(tau_i):
     assert _touchdown_sample(truth) == len(truth.t) - 1
     assert along[-1] == pytest.approx(-400.0, abs=1.0)
     assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(125.0 * KT, rel=1e-3)
+
+
+# A sortie with each kind of landing, both on a runway from the table and at
+# a site: a touch and go on TJBQ 08, a full stop there, a stop-and-go, and a
+# landing at a field that ends the mission. Each touchdown's aim point:
+# (lat_deg, lon_deg, heading_deg, elevation_ft) and the distance past it.
+SORTIE = """format: 2
+start:
+  airborne: {lat_deg: 18.6, lon_deg: -67.3, alt_ft: 3000, heading_deg: 90, speed_kt: 180}
+simulation_time: {dt_s: 0.1}
+phases:
+  - type: landing
+    runway: {airport: TJBQ, runway: "08"}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 125}
+    after_touchdown: touch_and_go
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - {type: climb, pitch_deg: 8, speed_kt: 180, to_altitude_ft: 3000}
+  - type: landing
+    runway: {airport: TJBQ, runway: "08"}
+    approach: {speed_kt: 140}
+    touchdown: {distance_m: 450, speed_kt: 125}
+    rollout_decel_mps2: 1.5
+  - {type: ground_roll, run_length_m: 1500, speed_final_kt: 150}
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - type: landing
+    site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 120}
+    after_touchdown: end
+"""
+
+
+def _sortie_aim_points():
+    from ins_sim.config.runways import find_runway
+    end = find_runway("TJBQ", "08")
+    tjbq = (end.lat_deg, end.lon_deg, end.heading_deg, end.elevation_ft)
+    return [(tjbq, 400.0), (tjbq, 450.0), ((18.49, -67.13, 80.0, 237.0), 400.0)]
+
+
+_SORTIES = {}
+
+
+def _sortie(tau_i):
+    """The SORTIE's truth at tau_i, built once."""
+    if tau_i not in _SORTIES:
+        _SORTIES[tau_i] = build_trajectory_from_config(read_mission_text(SORTIE),
+                                                       tau_i=tau_i).truth
+    return _SORTIES[tau_i]
+
+
+def _on_runways(truth):
+    """The samples on a runway (all three are at 237 ft), and each touchdown's first one."""
+    on = np.abs(truth.h_b - 237.0 * FT) < 1e-3
+    return on, np.flatnonzero(on[1:] & ~on[:-1]) + 1
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_every_landing_touches_down_on_its_aim_point(tau_i):
+    truth = _sortie(tau_i)
+    _, touchdowns = _on_runways(truth)
+    assert len(touchdowns) == 3
+    for k, ((lat, lon, hdg, elev_ft), distance_m) in zip(touchdowns, _sortie_aim_points()):
+        bearing, dist = _rhumb_line(lat, lon, np.degrees(truth.L_b[k]),
+                                    np.degrees(truth.lambda_b[k]))
+        off = np.radians(bearing - hdg)
+        assert dist * np.cos(off) == pytest.approx(distance_m, abs=0.05)
+        assert dist * np.sin(off) == pytest.approx(0.0, abs=0.01)
+        assert truth.h_b[k] == pytest.approx(elev_ft * FT, abs=1e-6)
+    # Never below the runways
+    assert truth.h_b.min() > 237.0 * FT - 1e-6
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_landings_give_finite_imu_outputs_and_no_rates_on_the_runway(tau_i):
+    truth = _sortie(tau_i)
+    assert np.isfinite(truth.f_ib_b).all() and np.isfinite(truth.omega_ib_b).all()
+    on, touchdowns = _on_runways(truth)
+    rate_dps = np.degrees(truth.omega_ib_b)
+    # Touching down pitches the nose down a step; it neither rolls nor yaws
+    assert np.abs(rate_dps[touchdowns][:, [0, 2]]).max() < 0.01
+    # On the runway, rolling, stopped or at rest, the gyros read only the
+    # Earth's rate and the transport rate: no heading or roll spikes
+    after = on.copy()
+    after[touchdowns] = False
+    assert np.abs(rate_dps[after]).max() < 0.01
+    assert np.abs(truth.euler_nb[on, 0]).max() < 1e-9
+    for k, ((_, _, hdg, _), _) in zip(touchdowns, _sortie_aim_points()):
+        runway = on[k:].argmin() if not on[k:].all() else len(on) - k
+        heading = np.degrees(truth.euler_nb[k:k + runway, 2]) % 360.0
+        assert np.abs(heading - hdg).max() < 0.01
+    assert (np.linalg.norm(truth.v_eb_n[on], axis=1) < 0.01).any()      # it stopped
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_a_sortie_with_landings_passes_the_zero_noise_round_trip(tau_i):
+    from tools.validation_scenarios import navigate
+    truth = _sortie(tau_i)
+    run = navigate(truth, baro=False)
+    assert np.linalg.norm(run.nav.r_lb_l - truth.r_lb_l, axis=1).max() < 1e-6
+    assert np.abs(run.delta_psi_nb_n).max() < 1e-9
