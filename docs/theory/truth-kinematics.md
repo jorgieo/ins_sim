@@ -405,12 +405,36 @@ climb too high.
     --8<-- "ins_sim/trajectory/kinematics.py:join_segments"
     ```
 
-**What is left.** The velocity smoothing rounds every corner:
+**Levelling off at a waypoint.** If the aircraft descends right up to
+the fix, smoothing carries some of the descent past it. The training
+flight used to pass its second waypoint nearly 4 m high. The builder
+reserves two smoothing widths (4 s) on either side of a fix. A turn
+counts towards the level time. If the start of a pattern or approach
+would draw the fix more than 1 m off altitude, the builder delays the
+slope on the same track by up to 4 s, within the angle limit. The
+approach still reaches the final approach fix on the glide path. After an
+explicit `climb` the next slope waits three widths (6 s) for the climb's
+transition to settle.
 
-- where a turn starts, the track cuts inside it by a few metres;
-- where a climb or descent ends, the track levels off early, about
-  \(|\Delta v_D|\,\sigma/\sqrt{2\pi} \approx 0.8\,|\Delta v_D|\) s high or
-  low, for a step \(\Delta v_D\) in vertical speed.
+The height change divided by the time left gives the vertical speed.
+The builder checks the angle and the peak acceleration of the leg's
+own changes in vertical speed. A step \(\Delta v_D\) produces a Gaussian
+pulse with peak \(|\Delta v_D| / (\sigma\sqrt{2\pi})\). The limit is
+half of gravity. The preceding climb's pulse belongs to that climb,
+however long the following leg is.
+
+The checks use seconds before rounding the flight time to whole steps.
+When rounding down would break a limit, the leg takes the next whole
+step. A step spanning the start or end of the slope uses its mean
+vertical speed. If the change cannot fit and is at most 1 m, the leg
+stays level. The builder checks the smoothed altitude on first arrival,
+before any pattern, and reports a miss over 1 m at the waypoint's
+altitude line.
+
+**What is left.** The Gaussian tails still round the level-off slightly.
+On the training flight the remaining height error is under 0.1 m at
+both 0.1 s and 1 s steps. At a turn the track still cuts inside by a few
+metres.
 
 On the packaged mission, at 0.1 s or 1 s, the truth passes within 6 m
 of every waypoint, at its altitude to within a millimetre. The

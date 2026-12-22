@@ -15,15 +15,15 @@ accurately the mechanization integrates continuous motion. See the
 """
 
 import copy
-from math import cos, sin, sqrt
+from math import ceil, cos, pi, sin, sqrt
 from typing import NamedTuple
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import (LANDING_SECTIONS, ROLLOUT_DECEL_MPS2, flare_shape,
-                                    read_mission)
+from ins_sim.config.checks import (ConfigError, LANDING_SECTIONS, ROLLOUT_DECEL_MPS2,
+                                    flare_shape, read_mission)
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -31,6 +31,7 @@ from ins_sim.trajectory.spline import NEDSplinePath
 
 # Units of the mission file, and standard gravity for turn radii.
 _FT, _KT, _NM, _G0 = 0.3048, 0.514444, 1852.0, 9.80665
+_SIGMA_T = 2.0                         # velocity smoothing width [s]
 _TINY_TURN = np.radians(1e-6)           # a turn this small is never flown [rad]
 
 
@@ -531,6 +532,64 @@ def _climb(entry, hdg_deg, speed, alt_ned_start, alt_ned_end, pitch_deg=10.0, dt
     pos[:, 2] = alt_ned_start + v_d * t_
     vel   = np.tile([v_h * np.cos(hdg), v_h * np.sin(hdg), v_d], (N, 1))
     return pos, vel
+
+
+def _waypoint_slope(entry, hdg_deg, dist_m, speed, delta_down, angle_deg,
+                    dt, lead_s):
+    """Fit the height change between two level portions of a waypoint leg."""
+    duration = np.hypot(dist_m, delta_down) / speed
+    level_s = lead_s + 2 * _SIGMA_T
+    slope_s = duration - level_s
+    if slope_s <= 0:
+        raise ValueError("leg too short to level off")
+    # Check the geometry in seconds, before rounding to whole samples.
+    # The peak of a smoothed step in vertical speed is |v_d| / (sigma sqrt(2 pi)).
+    # A preceding climb's own transition is independent of this leg.
+    v_d = abs(delta_down) / slope_s
+    max_v_d = 0.5 * _G0 * _SIGMA_T * sqrt(2 * pi)
+    if v_d > max_v_d:
+        raise ValueError("leg too short to level off within 0.5 g")
+    height_limit = dist_m * np.tan(np.radians(angle_deg))
+    if v_d > height_limit / duration:
+        raise ValueError("leg too short to reach altitude within the angle limit")
+
+    # Round to the nearest step unless rounding down would break a limit.
+    steps = round(duration / dt)
+    rounded = steps * dt
+    if (rounded <= level_s or
+            abs(delta_down) > (rounded - level_s) * min(height_limit / rounded, max_v_d)):
+        steps += 1
+    pos, vel = _straight(entry, hdg_deg, dist_m, dist_m / (steps * dt), dt)
+    # A transition can fall inside an interval. Its mean velocity advances
+    # the truth by exactly the part of the interval spent on the slope.
+    t = np.arange(steps + 1) * dt
+    down = delta_down * np.clip((t - lead_s) / (steps * dt - level_s), 0.0, 1.0)
+    pos[:, 2] += down
+    vel[:-1, 2] = np.diff(down) / dt
+    return pos, vel
+
+
+def _level_entry(pos, vel, dt, defaults, level_s):
+    """Delay a pattern or approach slope on its own track, up to the angle limit."""
+    down = vel[:-1, 2]
+    if down.size == 0 or down[0] == 0:
+        return
+    # Preserve the horizontal track, speeds along it and the far endpoint.
+    # A short approach may have room for only part of the usual level time.
+    change = pos[-1, 2] - pos[0, 2]
+    if change == 0:
+        return
+    limit = "max_climb_angle_deg" if change < 0 else "max_descent_angle_deg"
+    run = np.hypot(vel[:-1, 0], vel[:-1, 1]) * dt
+    run[down == 0] = 0.0
+    distance = np.r_[0.0, np.cumsum(run)]
+    spare = distance[-1] - abs(change) / np.tan(np.radians(defaults[limit]))
+    if spare <= 0:
+        return
+    hold = min(spare, np.interp(level_s / dt, np.arange(len(pos)), distance))
+    slope = change / (distance[-1] - hold)
+    pos[:, 2] = pos[0, 2] + slope * np.maximum(distance - hold, 0.0)
+    down[:] = np.diff(pos[:, 2]) / dt
 
 
 def _straight(entry, hdg_deg, dist_m, speed, dt):
@@ -1315,8 +1374,8 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
             the runway [m]. Defaults to 0.0, the threshold.
 
     Returns:
-        tuple: (pos, vel, R_turn): the NED position and velocity arrays,
-            each shape (N, 3), and the turn radius [m].
+        tuple: (pos, vel, R_turn, faf): the NED position and velocity arrays,
+            each shape (N, 3), the turn radius [m] and the index of the FAF.
     """
     # --8<-- [start:approach]
     threshold = (float(site["lat_deg"]), float(site["lon_deg"]))
@@ -1400,6 +1459,7 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
                                 threshold[0], threshold[1], 0.5 * (flight.geo[2] + h_faf))
     flight.straight(bearing, max(dist - final_m, 0.0), last=True)
+    faf = sum(len(p) - 1 for p, _ in flight.segments)
     h_end = h_threshold - glide_end_m * tan_gamma
     flight.law = lambda flown_m, segment_m, last: (speed_app, speed_app, -(h_end - alt0_msl))
     end = _along_runway(site, glide_end_m, h_end)
@@ -1408,7 +1468,7 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     flight.straight(bearing, dist)
     # --8<-- [end:approach]
     pos, vel = flight.joined()
-    return pos, vel, R_turn
+    return pos, vel, R_turn, faf
 
 
 def _along_runway(site, distance_m, h_m):
@@ -1789,7 +1849,8 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             example a missing key, an on-ground start whose first phase is
             not a `ground_roll`, a `ground_roll` anywhere else, an unrecognized
             phase `type`, or a `speed_end_mach` speed_ramp phase before any
-            `climb` or `waypoint` phase has set the altitude. See
+            `climb` or `waypoint` phase has set the altitude. A leg too
+            short to level off at its waypoint also raises ConfigError. See
             `ins_sim.config.checks.read_mission`.
 
     Examples:
@@ -2011,7 +2072,8 @@ def _fly_phases(cfg, tau_i):
     segments = []
     at = 0                                  # the last sample built so far
     phase_first, phase_speeds, patterns = [], [], []
-    _att_sigma = max(1, int(2.0 / tau_i))   # velocity smoothing, below [samples]
+    _att_sigma = max(1.0, _SIGMA_T / tau_i)   # velocity smoothing, below [samples]
+    radius = int(4 * _att_sigma + 0.5)         # scipy rounds the kernel radius
 
     if airborne:
         # Steady, level flight at the start's heading and speed, long enough
@@ -2019,7 +2081,7 @@ def _fly_phases(cfg, tau_i):
         # back to the first three samples, which the starting heading rate
         # uses (np.gradient with edge_order=2 for an oversampled truth). The
         # first sample is then exactly the start, with no roll.
-        lead_steps = 4 * _att_sigma + 3
+        lead_steps = radius + 3
         pos, vel = _straight(state["pos_last"], hdg0_deg,
                              state["speed"] * lead_steps * tau_i, state["speed"], tau_i)
         segments.append((pos, vel))
@@ -2027,13 +2089,26 @@ def _fly_phases(cfg, tau_i):
         geo = _advance_geodetic(geo, vel, tau_i)
         at = len(pos) - 1
 
+    fixes = []
+    level_needed_s = 0.0
+    after_climb = False
+
+    def misses_fix(parts):
+        # The Gaussian at the fix sees just this window. Leave shallow
+        # entries alone when smoothing already keeps them within 1 m.
+        end, target, _ = fixes[-1]
+        start = max(0, end - radius)
+        down = np.concatenate([part[:-1, 2] for part, _ in segments] + parts)
+        window = down[start:end + radius + 1]
+        return abs(gaussian_filter1d(window, _att_sigma)[end - start] - target) > 1.0
+
     # Each landing's flare and what it does on the runway are left as they
     # are built, not smoothed: (first sample, sample the smoothing resumes at).
     unsmoothed = []
     # A touch and go's roll, or a stop's wait before the next phase, is
     # steady for longer than the smoothing reaches (4 sigma), so smoothing
     # what follows doesn't reach back into the landing.
-    settle_steps = 4 * _att_sigma + 1
+    settle_steps = radius + 1
     for i, phase in enumerate(phases):
         ptype = phase["type"]
         phase_first.append(at)
@@ -2066,9 +2141,21 @@ def _fly_phases(cfg, tau_i):
                 state["pos_last"], state["hdg_deg"], climb_speed,
                 state["pos_last"][2], ALT_NED_CRUISE,
                 pitch_deg=float(phase["pitch_deg"]), dt=tau_i)
+            if len(pos) > 1:
+                # Keep an explicit climb from smoothing back across a fix.
+                if level_needed_s > 0 and not after_climb:
+                    level_m = state["speed"] * ceil(level_needed_s / tau_i) * tau_i
+                    level = _straight(state["pos_last"], state["hdg_deg"],
+                                      level_m, state["speed"], tau_i)
+                    pos += level[0][-1] - state["pos_last"]
+                    pos, vel = _join([level, (pos, vel)])
+                # At three sigma the previous acceleration pulse is down to 1%.
+                level_needed_s = 3 * _SIGMA_T
+                after_climb = True
             state["speed"]   = climb_speed
 
         elif ptype == "waypoint":
+            waypoint = len(fixes) + 1
             wp_lat   = float(phase["lat_deg"])
             wp_lon   = float(phase["lon_deg"])
             wp_alt_m = float(phase["alt_ft"]) * FT
@@ -2116,12 +2203,19 @@ def _fly_phases(cfg, tau_i):
 
             # Fly to waypoint (with altitude change if needed)
             alt_diff = wp_alt_ned - state["alt_ned"]
-            if abs(alt_diff) > 1.0:
-                implied_pitch = float(np.degrees(np.arctan2(-alt_diff, max(dist_h_m, 1.0))))
-                pos_s, vel_s = _climb(
-                    pos_t[-1], exit_hdg, wp_speed,
-                    state["alt_ned"], wp_alt_ned,
-                    pitch_deg=implied_pitch, dt=tau_i)
+            if abs(alt_diff) > 1e-8:
+                limit = "max_climb_angle_deg" if alt_diff < 0 else "max_descent_angle_deg"
+                angle = float(cfg["defaults"][limit])
+                try:
+                    pos_s, vel_s = _waypoint_slope(
+                        pos_t[-1], exit_hdg, dist_h_m, wp_speed, alt_diff, angle,
+                        tau_i, max(0.0, level_needed_s - (len(pos_t) - 1) * tau_i))
+                except ValueError as exc:
+                    if abs(alt_diff) > 1.0:
+                        raise ConfigError(cfg.source_name, phase.key_lines["alt_ft"],
+                                          f"waypoint {waypoint}: {exc} ({limit} = {angle:g} deg)") from exc
+                    # A climb shorter than half a step can leave a small residual.
+                    pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
             else:
                 pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
 
@@ -2132,6 +2226,10 @@ def _fly_phases(cfg, tau_i):
             sub_pos, sub_vel = _join([(pos_t, vel_t), (pos_s, vel_s)])
             state["alt_ned"] = float(sub_pos[-1, 2])   # an orbit flies at the leg's end
 
+            fixes.append((at + len(sub_pos) - 1, wp_alt_ned, phase.key_lines["alt_ft"]))
+            level_needed_s = 2 * _SIGMA_T
+            after_climb = False
+
             # Optional pattern on arrival, entered at the fix
             pattern = phase.get("pattern")
             if pattern is not None:
@@ -2139,11 +2237,14 @@ def _fly_phases(cfg, tau_i):
                     pattern, sub_pos[-1], _advance_geodetic(geo, sub_vel, tau_i),
                     state["hdg_deg"], state["speed"], state["alt_ned"], wp_alt_m,
                     (wp_lat, wp_lon), nav_bank_deg, alt0_msl, tau_i)
+                if vel_p[0, 2] and misses_fix([sub_pos[:-1, 2], pos_p[:, 2]]):
+                    _level_entry(pos_p, vel_p, tau_i, cfg["defaults"], level_needed_s)
                 if R_turn_global is None:
                     R_turn_global = _pattern_radius(pattern, state["speed"], v_exit,
                                                     nav_bank_deg)
                 state["speed"] = v_exit
                 ALT_CRUISE     = alt_exit_m
+                level_needed_s = max(0.0, level_needed_s - (len(pos_p) - 1) * tau_i)
                 fix_at = at + len(sub_pos) - 1
                 patterns.append((i, fix_at, fix_at + len(pos_p) - 1))
                 sub_pos, sub_vel = _join([(sub_pos, sub_vel), (pos_p, vel_p)])
@@ -2163,6 +2264,7 @@ def _fly_phases(cfg, tau_i):
                 v_start, v_end_val, state["alt_ned"],
                 dur=float(phase["duration_s"]), dt=tau_i)
             state["speed"] = v_end_val
+            level_needed_s = max(0.0, level_needed_s - (len(pos) - 1) * tau_i)
 
         elif ptype == "landing":
             # The approach, down to crossing the threshold, the flare to
@@ -2171,12 +2273,15 @@ def _fly_phases(cfg, tau_i):
             approach = {**LANDING_SECTIONS["approach"], **(phase.get("approach") or {})}
             touchdown = {**LANDING_SECTIONS["touchdown"], **(phase.get("touchdown") or {})}
             plan = _flare_plan(approach, touchdown, tau_i)
-            pos_a, vel_a, R_app = _approach(
+            pos_a, vel_a, R_app, faf = _approach(
                 state["pos_last"], geo, state["hdg_deg"], state["speed"], state["alt_ned"],
                 phase["site"], approach, nav_bank_deg,
                 float(cfg["defaults"]["max_climb_angle_deg"]),
                 float(cfg["defaults"]["max_descent_angle_deg"]), alt0_msl, tau_i,
                 glide_end_m=plan["start_m"])
+            if level_needed_s > 0 and not after_climb and misses_fix([pos_a[:, 2]]):
+                # Keep the centreline join and the glide path from the FAF.
+                _level_entry(pos_a[:faf + 1], vel_a[:faf + 1], tau_i, cfg["defaults"], level_needed_s)
             pos_t, vel_t = _flare(pos_a[-1], _advance_geodetic(geo, vel_a, tau_i),
                                   phase["site"], touchdown, plan, alt0_msl, tau_i)
             flare_at = at + len(pos_a) - 1
@@ -2204,6 +2309,8 @@ def _fly_phases(cfg, tau_i):
                 state["speed"] = float(touchdown["speed_kt"]) * KT
             unsmoothed.append((flare_at, resume))
             pos, vel = _join(parts)
+            level_needed_s = 0.0
+            after_climb = False
             if R_turn_global is None:
                 R_turn_global = R_app
             state["hdg_deg"] = runway_deg
@@ -2229,7 +2336,7 @@ def _fly_phases(cfg, tau_i):
     # the touchdown. The smoothing stops on the glide path before it and
     # resumes on the runway after it, where the velocity is steady.
     # --8<-- [start:velocity_smoothing]
-    # _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples
+    # Keep fractional samples so 0.3 s and 1.5 s steps also get a 2 s width.
     start = 0
     for first, resume in unsmoothed + [(len(all_vel), None)]:
         if first > start:
@@ -2239,6 +2346,15 @@ def _fly_phases(cfg, tau_i):
             break
         start = resume
     # --8<-- [end:velocity_smoothing]
+
+    # Integrate the smoothed vertical velocity up to the first arrival,
+    # before a pattern can take the aircraft back over the same fix.
+    if fixes:
+        down = np.r_[0.0, np.cumsum(all_vel[:-1, 2]) * tau_i]
+        for waypoint, (end, target, line) in enumerate(fixes, 1):
+            if abs(down[end] - target) > 1.0:
+                raise ConfigError(cfg.source_name, line,
+                                  f"waypoint {waypoint}: smoothed altitude misses the fix by over 1 m")
 
     return _Flown(all_pos, all_vel, (lat0_deg, lon0_deg, alt0_msl), phase_first,
                   phase_speeds, patterns, v_sprint, R_turn_global)

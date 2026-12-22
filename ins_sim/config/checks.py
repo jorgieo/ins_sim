@@ -110,6 +110,7 @@ class _Map(dict):
 
     line: int
     key_lines: dict
+    source_name: str  # on the checked mission root
 
 
 class _Seq(list):
@@ -455,6 +456,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
     data["defaults"] = {**DEFAULTS, **(data.get("defaults") or {})}
     if fmt == 2:
         _check_pattern_flight(check, data)
+    data.source_name = check.name  # Geometry errors are found when flying the mission.
     return data
 
 

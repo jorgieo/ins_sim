@@ -85,9 +85,8 @@ For the training flight it prints:
 ```
 
 The aircraft passes within a few metres of every waypoint, at its planned
-altitude. The exception is the second waypoint, which ends a descent: it
-is passed 12 ft high, because the smoothing described below rounds off
-the end of the descent.
+altitude. At the second waypoint the aircraft has already levelled off
+at 3,000 ft.
 
 ## How the simulator flies a plan
 
@@ -106,10 +105,11 @@ motion, rather than one that passes exactly through every point:
   of time steps, so a leg, climb or turn would rarely end exactly on its
   waypoint, altitude or heading. Instead, its speed or turn rate is
   adjusted very slightly, usually by well under 1%, so that it does.
-- **Climbs and descents on a leg are steady.** A waypoint leg changes
-  altitude at a constant angle, set by the leg's length. A short leg with a
-  large altitude change therefore makes a steep climb or dive: a 3°
-  descent needs about 19 km for every 1,000 m.
+- **The aircraft levels off before a fix.** A waypoint leg reserves
+  time for the pitch to settle. If the remaining distance would require
+  too steep a climb or descent, or too much vertical acceleration, the
+  simulator reports the waypoint and the line with its altitude. Lengthen
+  the leg or reduce the height change.
 - **Speed changes belong in a `speed_ramp`.** A waypoint's `speed_kt`
   takes effect at the end of its turn, so a large change there is abrupt.
 - **Transitions are smoothed.** The velocity is smoothed over about two
@@ -118,9 +118,7 @@ motion, rather than one that passes exactly through every point:
   about 8 seconds level, at the start's heading and speed, before its first
   phase, so that it starts exactly as its `start` says.
 - **Corners are rounded.** The smoothing makes the track cut each corner
-  slightly, by a few metres where a turn starts. Where a climb or descent
-  ends, the track levels off early, at about the vertical speed times
-  0.8 s: 20 ft for a 3° descent at 280 kt.
+  slightly, by a few metres where a turn starts.
 - **What is not modelled.** There is no wind, no angle of attack (the
   pitch equals the flight-path angle) and no sideslip. Heights are
   measured from the WGS-84 ellipsoid, and the start's elevation is used
