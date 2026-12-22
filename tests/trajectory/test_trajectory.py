@@ -1228,3 +1228,120 @@ def test_pitch_flows_into_the_flare_where_the_smoothing_stops(tau_i):
     assert np.abs(q).max() < 0.7
     assert np.abs(np.diff(q)).max() < 0.35                          # no jump in its rate
     assert truth.f_ib_b[last, 0].min() > -3.0                        # no spike in the slowing
+
+
+def _runway_mission(after, then="", tau_i=0.1, decel=""):
+    """Straight in to SITE from the centreline 9 NM out, then `after` touchdown and `then`."""
+    lat, lon = _on_the_centreline(9.0 * 1852.0)
+    site = ", ".join(f"{k}: {v}" for k, v in SITE.items())
+    return f"""format: 2
+start:
+  airborne: {{lat_deg: {lat}, lon_deg: {lon}, alt_ft: 2500,
+              heading_deg: {SITE["heading_deg"]}, speed_kt: 140}}
+simulation_time: {{dt_s: {tau_i}}}
+phases:
+  - type: landing
+    site: {{{site}}}
+    approach: {{speed_kt: 140.0}}
+    touchdown: {{speed_kt: 125.0}}
+    after_touchdown: {after}
+{decel}{then}"""
+
+
+def _touchdown_sample(truth):
+    """The first sample on the runway: SITE's elevation, sinking no more."""
+    on = np.abs(truth.h_b - SITE["elevation_ft"] * FT) < 1e-3
+    return int(np.argmax(on))
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+@pytest.mark.parametrize("decel", [2.0, 1.5])
+def test_a_landing_that_stops_rolls_out_on_the_runway_heading(tau_i, decel):
+    text = _runway_mission("stop", tau_i=tau_i,
+                           decel="" if decel == 2.0 else f"    rollout_decel_mps2: {decel}\n")
+    truth = build_trajectory_from_config(read_mission_text(text), tau_i=tau_i).truth
+    k = _touchdown_sample(truth)
+    along, across = _centreline(truth)
+    assert along[k] == pytest.approx(-400.0, abs=1.0)
+    v_td = np.linalg.norm(truth.v_eb_n[k])
+    # On the runway, on its heading, slowing steadily to a stop
+    roll = slice(k, None)
+    assert np.abs(truth.h_b[roll] - SITE["elevation_ft"] * FT).max() < 1e-6
+    assert np.abs(across[roll]).max() < 1.0
+    heading = np.degrees(truth.euler_nb[roll, 2]) % 360.0
+    assert np.abs(heading - SITE["heading_deg"]).max() < 0.01
+    assert np.abs(np.degrees(truth.euler_nb[roll, :2])).max() < 1e-6     # level, no roll
+    speed = np.linalg.norm(truth.v_eb_n[roll], axis=1)
+    assert speed[-1] == 0.0
+    assert np.diff(speed).max() <= 0.0
+    assert (speed[0] - speed[-1]) / (truth.t[-1] - truth.t[k]) == pytest.approx(decel, rel=0.03)
+    # v^2 / 2a, and half a step: the truth steps each speed forward. The
+    # deceleration is trimmed to stop on a whole step.
+    assert along[k] - along[-1] == pytest.approx(v_td ** 2 / (2.0 * decel) + 0.5 * v_td * tau_i,
+                                                 rel=0.005)
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_a_touch_and_go_rolls_then_takes_off_on_the_runway_heading(tau_i):
+    then = ("  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}\n"
+            "  - {type: climb, pitch_deg: 8, speed_kt: 160, to_altitude_ft: 2000}\n")
+    truth = build_trajectory_from_config(
+        read_mission_text(_runway_mission("touch_and_go", then, tau_i)), tau_i=tau_i).truth
+    k = _touchdown_sample(truth)
+    h_runway = SITE["elevation_ft"] * FT
+    # A brief roll at the touchdown speed, about 8 s, then the takeoff;
+    # its smoothing starts the climb a little before the roll ends.
+    rolling = k + int(np.argmax(truth.h_b[k:] > h_runway + 1e-3))
+    assert 2.0 <= truth.t[rolling] - truth.t[k] < 12.0
+    speed = np.linalg.norm(truth.v_eb_n[k:rolling], axis=1)
+    assert speed == pytest.approx(125.0 * KT, rel=1e-3)
+    _, across = _centreline(truth)
+    heading = np.degrees(truth.euler_nb[k:, 2]) % 360.0
+    assert np.abs(heading - SITE["heading_deg"]).max() < 0.01
+    assert np.abs(across[k:]).max() < 1.0
+    assert truth.h_b[-1] == pytest.approx(2000.0 * FT, abs=1.0)
+    # Smoothed again after the roll: the takeoff pitches up gently
+    pitch_rate = np.abs(np.diff(np.degrees(truth.euler_nb[k:, 1]))) / tau_i
+    assert pitch_rate.max() < 2.0
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_a_stop_and_go_rolls_again_from_where_it_stopped(tau_i):
+    then = ("  - {type: ground_roll, run_length_m: 1200, speed_final_kt: 140}\n"
+            "  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}\n")
+    truth = build_trajectory_from_config(
+        read_mission_text(_runway_mission("stop", then, tau_i)), tau_i=tau_i).truth
+    along, across = _centreline(truth)
+    speed = np.linalg.norm(truth.v_eb_n, axis=1)
+    k = _touchdown_sample(truth)
+    stop = k + int(np.argmin(speed[k:]))
+    assert speed[stop] == 0.0
+    # At rest, then off again along the runway, from where it stopped; the
+    # smoothing of the ground roll starts it moving gently
+    assert np.all(speed[stop:stop + round(2.0 / tau_i)] < 0.01)
+    assert np.abs(across[k:]).max() < 1.0
+    heading = np.degrees(truth.euler_nb[k:, 2]) % 360.0
+    assert np.abs(heading - SITE["heading_deg"]).max() < 0.01
+    # The ground roll and takeoff fly as they do from a start on the
+    # ground there, after a wait at rest
+    site = ", ".join(f"{key}: {v}" for key, v in SITE.items())
+    from_start = build_trajectory_from_config(read_mission_text(
+        f"format: 2\nstart:\n  on_ground: {{{site}}}\nsimulation_time: {{dt_s: {tau_i}}}\n"
+        "phases:\n" + then), tau_i=tau_i).truth
+    along_0, _ = _centreline(from_start)
+    h_up = SITE["elevation_ft"] * FT + 1.0
+    up = stop + int(np.argmax(truth.h_b[stop:] > h_up))
+    up_0 = int(np.argmax(from_start.h_b > h_up))
+    assert along[stop] - along[up] == pytest.approx(along_0[0] - along_0[up_0], abs=0.01)
+    wait = (4 * max(1, int(2.0 / tau_i)) + 1) * tau_i
+    assert truth.t[up] - truth.t[stop] == pytest.approx(from_start.t[up_0] + wait)
+
+
+@pytest.mark.parametrize("tau_i", [0.1, 1.0])
+def test_a_landing_that_ends_ends_at_touchdown(tau_i):
+    truth = build_trajectory_from_config(
+        read_mission_text(_runway_mission("end", tau_i=tau_i)), tau_i=tau_i).truth
+    along, _ = _centreline(truth)
+    assert _touchdown_sample(truth) == len(truth.t) - 1
+    assert along[-1] == pytest.approx(-400.0, abs=1.0)
+    assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(125.0 * KT, rel=1e-3)

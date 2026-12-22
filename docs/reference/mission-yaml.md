@@ -365,11 +365,12 @@ The closer to that point it lands, the harder it pulls up. So
 the threshold; the error names the distances that fit, about 353 to
 492 m with the defaults. See [Flare](../theory/truth-kinematics.md#flare).
 
-!!! note
-    So far ins_sim flies a landing down to touching down, where the
-    mission ends: the rollout and a touch and go are not flown yet, and
-    building the truth of a mission with a phase after a landing stops
-    with an error that says so.
+On the runway it holds the runway heading. `stop` slows at
+`rollout_decel_mps2` to a stop; when a `ground_roll` follows, it waits
+about 8 s at rest first, and rolls again from where it stopped.
+`touch_and_go` rolls on at the touchdown speed for about 8 s, then the
+`takeoff` follows. `end` ends the mission at touchdown. See
+[On the runway](../theory/truth-kinematics.md#on-the-runway).
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |

@@ -140,8 +140,15 @@ version may change the API.
   with the defaults. A mission is rejected when its touchdown distance
   needs a flare of more than 0.15 g, or one that starts before the
   threshold, and the error names the distances that fit. The truth's
-  velocity smoothing stops where the flare starts. The mission ends at
-  touchdown for now: the rollout and touch and go come next. ([#164])
+  velocity smoothing stops where the flare starts. ([#164])
+- **Landings stop, touch and go, or end.** After touchdown a landing
+  holds the runway heading. With `after_touchdown: stop` it slows at
+  `rollout_decel_mps2` to a stop, and a `ground_roll` that follows waits
+  about 8 s at rest, then rolls from where it stopped. With
+  `touch_and_go` it rolls on at the touchdown speed for about 8 s before
+  the `takeoff`. With `end` the mission ends at touchdown. A mission can
+  now fly on after a landing. The touchdown stops the 2 ft/s sink in one
+  step: a pitch step of about 0.6° and a 0.6 g jolt. ([#165])
 
 ### Fixed
 
@@ -352,6 +359,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#162]: https://github.com/jorgieo/ins_sim/issues/162
 [#163]: https://github.com/jorgieo/ins_sim/issues/163
 [#164]: https://github.com/jorgieo/ins_sim/issues/164
+[#165]: https://github.com/jorgieo/ins_sim/issues/165
 
 ## [0.4.0] - 2026-11-23
 

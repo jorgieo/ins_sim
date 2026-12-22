@@ -22,7 +22,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import LANDING_SECTIONS, flare_shape, read_mission
+from ins_sim.config.checks import (LANDING_SECTIONS, ROLLOUT_DECEL_MPS2, flare_shape,
+                                    read_mission)
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -396,7 +397,7 @@ class TruthTrajectory:
 # 2. Phase helpers
 # =========================================================================
 
-def _ground_roll(hdg_deg, v_final, run_len, dt):
+def _ground_roll(hdg_deg, v_final, run_len, dt, entry=None):
     """Generates a constant-acceleration ground-roll (takeoff run) segment.
 
     Args:
@@ -404,11 +405,14 @@ def _ground_roll(hdg_deg, v_final, run_len, dt):
         v_final: Speed at end of roll [m/s].
         run_len: Ground-roll distance [m].
         dt: Sample interval [s].
+        entry: NED position at rest where it starts, shape (3,) [m].
+            Defaults to None, the origin.
 
     Returns:
         tuple[numpy.ndarray, numpy.ndarray]: (pos, vel), NED position
             and velocity arrays, each shape (N, 3).
     """
+    entry = np.zeros(3) if entry is None else np.asarray(entry, dtype=float)
     a     = v_final ** 2 / (2.0 * run_len)
     t_end = v_final / a
     N     = max(2, int(t_end / dt) + 1)
@@ -416,12 +420,40 @@ def _ground_roll(hdg_deg, v_final, run_len, dt):
     spd   = np.minimum(a * t_, v_final)
     dist  = np.where(t_ >= t_end, run_len, 0.5 * a * t_ ** 2)
     hdg   = np.deg2rad(hdg_deg)
-    pos   = np.zeros((N, 3))
-    pos[:, 0] = dist * np.cos(hdg)
-    pos[:, 1] = dist * np.sin(hdg)
+    pos   = np.tile(entry, (N, 1))
+    pos[:, 0] += dist * np.cos(hdg)
+    pos[:, 1] += dist * np.sin(hdg)
     vel   = np.zeros((N, 3))
     vel[:, 0] = spd * np.cos(hdg)
     vel[:, 1] = spd * np.sin(hdg)
+    return pos, vel
+
+
+def _rollout(entry, hdg_deg, speed, decel, dt):
+    """Slows from touchdown to a stop on the runway, at a steady deceleration.
+
+    The deceleration is trimmed so the stop falls on a whole sample.
+
+    Args:
+        entry: NED position at touchdown, shape (3,) [m].
+        hdg_deg: Heading [deg], held.
+        speed: Speed at touchdown, along the runway [m/s].
+        decel: Deceleration [m/s²].
+        dt: Sample interval [s].
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: (pos, vel), NED position
+            and velocity arrays, each shape (N, 3), at rest at the end.
+    """
+    # --8<-- [start:rollout]
+    steps = max(round(speed / (decel * dt)), 1)
+    v = speed * (1.0 - np.arange(steps + 1) / steps)
+    s = np.concatenate([[0.0], np.cumsum(v[:-1] * dt)])   # the truth steps v forward
+    # --8<-- [end:rollout]
+    hdg = np.radians(hdg_deg)
+    pos = np.column_stack([entry[0] + s * np.cos(hdg), entry[1] + s * np.sin(hdg),
+                           np.full_like(s, entry[2])])
+    vel = np.column_stack([v * np.cos(hdg), v * np.sin(hdg), np.zeros_like(v)])
     return pos, vel
 
 
@@ -1837,18 +1869,22 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
         state["pos_last"] = pos[-1]
         geo = _advance_geodetic(geo, vel, tau_i)
 
-    landed = False
-    flare_at = None                         # the first sample of a flare, if one is flown
-    for phase in phases:
+    # Each landing's flare and what it does on the runway are left as they
+    # are built, not smoothed: (first sample, sample the smoothing resumes at).
+    unsmoothed = []
+    # A touch and go's roll, or a stop's wait before the next phase, is
+    # steady for longer than the smoothing reaches (4 sigma), so smoothing
+    # what follows doesn't reach back into the landing.
+    settle_steps = 4 * _att_sigma + 1
+    for i, phase in enumerate(phases):
         ptype = phase["type"]
-        if landed:
-            raise NotImplementedError("a landing is flown down to touching down; the "
-                                      "flight after it is not flown yet")
 
         if ptype == "ground_roll":
             v_final = float(phase["speed_final_kt"]) * KT
-            hdg_deg = hdg0_deg
-            pos, vel = _ground_roll(hdg_deg, v_final, float(phase["run_length_m"]), tau_i)
+            # The start's heading, or after a landing that stops, the runway's
+            hdg_deg = hdg0_deg if state["pos_last"] is None else state["hdg_deg"]
+            pos, vel = _ground_roll(hdg_deg, v_final, float(phase["run_length_m"]), tau_i,
+                                    entry=state["pos_last"])
             state["hdg_deg"] = hdg_deg
             state["speed"]   = v_final
 
@@ -1967,8 +2003,9 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             state["speed"] = v_end_val
 
         elif ptype == "landing":
-            # The approach, down to crossing the threshold, then the flare to
-            # touching down; the rollout comes with the next step of the landing.
+            # The approach, down to crossing the threshold, the flare to
+            # touching down, and then the runway: a stop, a roll before the
+            # takeoff of a touch and go, or nothing when the mission ends.
             approach = {**LANDING_SECTIONS["approach"], **(phase.get("approach") or {})}
             touchdown = {**LANDING_SECTIONS["touchdown"], **(phase.get("touchdown") or {})}
             plan = _flare_plan(approach, touchdown, tau_i)
@@ -1981,14 +2018,36 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             pos_t, vel_t = _flare(pos_a[-1], _advance_geodetic(geo, vel_a, tau_i),
                                   phase["site"], touchdown, plan, alt0_msl, tau_i)
             # The phases so far share their last sample with this one.
-            flare_at = len(_join(segments)[0]) - 1 + len(pos_a) - 1
-            pos, vel = _join([(pos_a, vel_a), (pos_t, vel_t)])
+            first = len(_join(segments)[0]) - 1
+            flare_at = first + len(pos_a) - 1
+            touchdown_at = flare_at + len(pos_t) - 1
+            runway_deg = float(np.degrees(np.arctan2(vel_t[-1, 1], vel_t[-1, 0])))
+            v_td = float(np.hypot(vel_t[-1, 0], vel_t[-1, 1]))
+            after = phase.get("after_touchdown", "stop")
+            parts = [(pos_a, vel_a), (pos_t, vel_t)]
+            resume = None                   # the end: nothing follows to smooth
+            if after == "stop":
+                parts.append(_rollout(pos_t[-1], runway_deg, v_td,
+                                      float(phase.get("rollout_decel_mps2", ROLLOUT_DECEL_MPS2)), tau_i))
+                resume = touchdown_at + len(parts[-1][0]) - 1
+                if i + 1 < len(phases):     # at rest before the next phase
+                    rest = parts[-1][0][-1]
+                    parts.append((np.tile(rest, (settle_steps + 1, 1)),
+                                  np.zeros((settle_steps + 1, 3))))
+                state["speed"] = 0.0
+            elif after == "touch_and_go":
+                parts.append(_straight(pos_t[-1], runway_deg, v_td * settle_steps * tau_i,
+                                       v_td, tau_i))
+                resume = touchdown_at
+                state["speed"] = v_td
+            else:
+                state["speed"] = float(touchdown["speed_kt"]) * KT
+            unsmoothed.append((flare_at, resume))
+            pos, vel = _join(parts)
             if R_turn_global is None:
                 R_turn_global = R_app
-            state["hdg_deg"] = float(phase["site"]["heading_deg"])
-            state["speed"] = float(touchdown["speed_kt"]) * KT
+            state["hdg_deg"] = runway_deg
             ALT_CRUISE = alt0_msl - float(pos[-1, 2])
-            landed = True
         else:
             raise ValueError(f"Unknown phase type: {ptype!r}")
 
@@ -2003,13 +2062,20 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
 
     # Smooth velocity to eliminate C1 kinks at phase boundaries.
     # Sigma ~2 s → roll/pitch transitions over 4–6 s, matching transport-category dynamics.
-    # A flare is left as it is built: smoothed, its curve would lift the
-    # path by up to a metre and more and blur the touchdown. The smoothing
-    # stops on the glide path before it, where the velocity is steady.
+    # A landing's flare and runway are left as they are built: smoothed,
+    # the flare's curve would lift the path by a metre and more and blur
+    # the touchdown. The smoothing stops on the glide path before it and
+    # resumes on the runway after it, where the velocity is steady.
     # --8<-- [start:velocity_smoothing]
     # _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples
-    smooth = slice(0, len(all_vel) if flare_at is None else flare_at)
-    all_vel[smooth] = gaussian_filter1d(all_vel[smooth], sigma=_att_sigma, axis=0)
+    start = 0
+    for first, resume in unsmoothed + [(len(all_vel), None)]:
+        if first > start:
+            all_vel[start:first] = gaussian_filter1d(all_vel[start:first],
+                                                     sigma=_att_sigma, axis=0)
+        if resume is None:
+            break
+        start = resume
     # --8<-- [end:velocity_smoothing]
 
     g_ref = normal_gravity(np.deg2rad(lat0_deg), alt0_msl)

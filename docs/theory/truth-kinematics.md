@@ -122,8 +122,9 @@ The truth is built on the same time grid as the navigator, one sample per
 IMU interval \(\tau_i\), and its outputs are written as the exact inverse of
 the navigator's discrete update rather than of the continuous equations.
 
-**1. Smoothing.** The phases' velocity profile is low-pass filtered, up
-to a landing's [flare](#flare), which is left as it is built:
+**1. Smoothing.** The phases' velocity profile is low-pass filtered,
+except for a landing's [flare](#flare) and its time
+[on the runway](#on-the-runway), which are left as they are built:
 
 === "Equation"
 
@@ -669,6 +670,40 @@ path does.
 
     ```python
     --8<-- "ins_sim/trajectory/kinematics.py:flare"
+    ```
+
+### On the runway { #on-the-runway }
+
+The flare touches down sinking at about 2 ft/s, and the runway stops
+that sink in one step. The nose points along the velocity, so pitch
+steps from about −0.6° to level: one step of 5.7°/s at 0.1 s, or
+1.3°/s at 1 s, and a jolt of about 0.6 g. That is the touchdown, as an
+accelerometer feels it. On the runway the aircraft holds the runway
+heading and stays level.
+
+- **`stop`** slows at `rollout_decel_mps2`, \(a\), from the touchdown
+  speed \(v_{td}\) to rest, trimmed to stop on a whole step. The truth
+  steps each speed forward, so it stops
+  \(v_{td}^2/(2a) + v_{td}\tau_i/2\) past the touchdown point, about
+  1,040 m at 125 kt and 2 m/s². At rest the heading is held, as it is
+  below `V_HOLD_HEADING` anywhere. When a `ground_roll` follows, it
+  waits \(4\sigma\), about 8 s, at rest first, and rolls again from
+  where it stopped, on the runway heading.
+- **`touch_and_go`** rolls on at the touchdown speed for \(4\sigma\),
+  about 8 s, before its `takeoff`.
+- **`end`** ends the mission at touchdown.
+
+The smoothing resumes on the runway: after the stop, at rest, or at
+touchdown for a touch and go. The wait, or the roll, is longer than the
+smoothing reaches, so smoothing the next ground roll or takeoff doesn't
+reach back into the landing. It still starts the next phase gently, as
+it rolls into every turn: within the 8 s the aircraft starts to creep
+from rest, or to lift off the runway.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:rollout"
     ```
 
 ### Integrating IMU { #integrating-imu }

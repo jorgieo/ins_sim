@@ -529,6 +529,9 @@ def test_a_landing_is_flown_to_touchdown(tmp_path):
     assert truth.h_b[-1] == pytest.approx(threshold.elevation_ft * 0.3048, abs=0.1)
 
 
-def test_the_flight_after_a_landing_is_not_flown_yet(tmp_path):
-    with pytest.raises(NotImplementedError, match="the flight after it is not flown yet"):
-        build(_model(tmp_path, LANDINGS), tau_i=1.0)
+def test_a_sortie_with_a_touch_and_go_and_a_stop_is_flown(tmp_path):
+    # Touch and go at TJBQ 08, take off, then land at the field and stop
+    truth = build(_model(tmp_path, LANDINGS), tau_i=1.0).truth
+    assert np.linalg.norm(truth.v_eb_n[-1]) == 0.0
+    assert truth.h_b[-1] == pytest.approx(237.0 * 0.3048, abs=1e-6)
+    assert truth.h_b.min() > find_runway("TJBQ", "08").elevation_ft * 0.3048 - 0.1
