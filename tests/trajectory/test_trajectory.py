@@ -1424,12 +1424,17 @@ def test_landings_give_finite_imu_outputs_and_no_rates_on_the_runway(tau_i):
     assert np.isfinite(truth.f_ib_b).all() and np.isfinite(truth.omega_ib_b).all()
     on, touchdowns = _on_runways(truth)
     rate_dps = np.degrees(truth.omega_ib_b)
-    # Touching down pitches the nose down a step; it neither rolls nor yaws
-    assert np.abs(rate_dps[touchdowns][:, [0, 2]]).max() < 0.01
+    # omega_ib_b[k] is the rotation from sample k to k+1, so touching down
+    # is in the sample before the first on the runway. The nose comes up a
+    # step to level; it neither rolls nor yaws.
+    assert np.abs(rate_dps[touchdowns - 1][:, [0, 2]]).max() < 0.01
+    assert (rate_dps[touchdowns[:2] - 1, 1] > 0.5).all()
     # On the runway, rolling, stopped or at rest, the gyros read only the
-    # Earth's rate and the transport rate: no heading or roll spikes
+    # Earth's rate and the transport rate: no heading or roll spikes. The
+    # last sample, where the mission ends at touchdown, repeats the flare's
+    # last step.
     after = on.copy()
-    after[touchdowns] = False
+    after[-1] = False
     assert np.abs(rate_dps[after]).max() < 0.01
     assert np.abs(truth.euler_nb[on, 0]).max() < 1e-9
     for k, ((_, _, hdg, _), _) in zip(touchdowns, _sortie_aim_points()):
