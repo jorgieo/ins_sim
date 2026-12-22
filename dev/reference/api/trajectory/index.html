@@ -3534,7 +3534,12 @@ returns it.</p>
 <span class="normal">1705</span>
 <span class="normal">1706</span>
 <span class="normal">1707</span>
-<span class="normal">1708</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">1708</span>
+<span class="normal">1709</span>
+<span class="normal">1710</span>
+<span class="normal">1711</span>
+<span class="normal">1712</span>
+<span class="normal">1713</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                  <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds the truth trajectory of a mission that has already been read and checked.</span>
 
@@ -3755,6 +3760,11 @@ returns it.</p>
                 <span class="n">dur</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"duration_s"</span><span class="p">]),</span> <span class="n">dt</span><span class="o">=</span><span class="n">tau_i</span><span class="p">)</span>
             <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">v_end_val</span>
 
+        <span class="k">elif</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"landing"</span><span class="p">:</span>
+            <span class="c1"># Read and checked by the reader; the approach, flare and</span>
+            <span class="c1"># rollout are flown from the next steps of the landing work.</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"a 'landing' phase can be read and checked, but "</span>
+                                      <span class="s2">"not yet flown"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown phase type: </span><span class="si">{</span><span class="n">ptype</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
 

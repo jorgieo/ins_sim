@@ -1747,6 +1747,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        landing
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2186,6 +2197,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        landing
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2378,8 +2400,8 @@ table holds about 36,000 open runway ends from OurAirports, which may be
 wrong or out of date: use them for simulation only, never for navigation.
 A runway end's displaced threshold is applied only where OurAirports lists
 one.</p>
-<p><strong><code>airborne</code></strong>: the mission starts in flight, and no phase can be a
-<code>ground_roll</code> or <code>takeoff</code>. The flight begins with about 8 seconds of
+<p><strong><code>airborne</code></strong>: the mission starts in flight, so it doesn't begin with a
+<code>ground_roll</code> or <code>takeoff</code>; they can follow a <a href="#landing">landing</a>. The flight begins with about 8 seconds of
 steady, level flight at the start's heading and speed before the first
 phase, so the first sample is exactly the start: the smoothing of a first
 turn or climb would otherwise reach back to it.</p>
@@ -2499,9 +2521,13 @@ are flown in the order listed, and each starts from the position, heading,
 speed and altitude where the previous one ended.</p>
 <ul>
 <li>When the mission starts on the ground, the <strong>first phase must be a
-  <code>ground_roll</code></strong>, and a <code>takeoff</code> must come straight after it. No other
-  phase can be a <code>ground_roll</code>, and a mission that starts in the air has
-  neither.</li>
+  <code>ground_roll</code></strong>, and a <code>takeoff</code> must come straight after it. A mission
+  that starts in the air begins with neither.</li>
+<li>A <a href="#landing"><code>landing</code></a> ends at rest, rolling, or with the mission. A
+  landing that stops may be followed only by a <code>ground_roll</code> (a
+  stop-and-go), one that touches and goes only by a <code>takeoff</code>, and one
+  that ends the mission by nothing. No other phase can be a
+  <code>ground_roll</code>, and a <code>takeoff</code> comes only after one of those two.</li>
 <li>Headings are measured clockwise from true north.</li>
 <li>Any phase can have a <strong><code>label</code></strong>, a short text such as <code>Hold</code> that names
   it. An error in the phase quotes it: <code>phase 4 (waypoint "Hold")</code>.</li>
@@ -2992,6 +3018,182 @@ Give the final speed either in knots or as a Mach number.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="landing">landing<a class="headerlink" href="#landing" title="Permanent link">&para;</a></h3>
+<p>Flies a straight-in approach to a runway or a site, flares and touches
+down at the aim point, then stops, takes off again or ends the mission.
+Fixed-wing only; published approach procedures are not modelled.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>ins_sim reads and checks a landing, but doesn't fly it yet: building
+the truth of a mission with a landing stops with an error that says
+so.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runway</code></td>
+<td>one of the two</td>
+<td>–</td>
+<td>A runway end from the runway table, given as in <a href="#start"><code>start</code></a>: <code>{airport: TJBQ, runway: "08"}</code>. Its threshold, elevation and true heading are looked up.</td>
+</tr>
+<tr>
+<td><code>site</code></td>
+<td>one of the two</td>
+<td>–</td>
+<td>Where to land without a runway: <code>lat_deg</code> and <code>lon_deg</code> of the threshold, <code>elevation_ft</code>, and the landing <code>heading_deg</code>, all required</td>
+</tr>
+<tr>
+<td><code>approach</code></td>
+<td>yes</td>
+<td>–</td>
+<td>The final, below</td>
+</tr>
+<tr>
+<td><code>touchdown</code></td>
+<td>yes</td>
+<td>–</td>
+<td>The aim point and the touchdown speed, below</td>
+</tr>
+<tr>
+<td><code>after_touchdown</code></td>
+<td>no, default <code>stop</code></td>
+<td>–</td>
+<td><code>stop</code>: roll out to a stop. <code>touch_and_go</code>: take off again, so the next phase must be a <code>takeoff</code>. <code>end</code>: end the mission at touchdown, so the landing must be the last phase.</td>
+</tr>
+<tr>
+<td><code>rollout_decel_mps2</code></td>
+<td>no, default 2</td>
+<td>m/s²</td>
+<td>Deceleration on the rollout, above 0. Only with <code>after_touchdown: stop</code>.</td>
+</tr>
+<tr>
+<td><code>assess</code></td>
+<td>no</td>
+<td>–</td>
+<td>The gate and limits of the landing-success estimate, below</td>
+</tr>
+</tbody>
+</table>
+<p><code>approach</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>speed_kt</code></td>
+<td>yes</td>
+<td><abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr></td>
+<td>Speed on the final, above 0</td>
+</tr>
+<tr>
+<td><code>final_length_nm</code></td>
+<td>no, default 5</td>
+<td><abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr></td>
+<td>Length of the straight final, from the final approach fix to the threshold, above 0</td>
+</tr>
+<tr>
+<td><code>glide_path_deg</code></td>
+<td>no, default 3</td>
+<td>°</td>
+<td>Angle of the glide path, above 0 and no steeper than <code>defaults.max_descent_angle_deg</code></td>
+</tr>
+<tr>
+<td><code>threshold_crossing_height_ft</code></td>
+<td>no, default 50</td>
+<td>ft</td>
+<td>Height of the glide path over the threshold, 0 or more</td>
+</tr>
+</tbody>
+</table>
+<p><code>touchdown</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>speed_kt</code></td>
+<td>yes</td>
+<td><abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr></td>
+<td>Speed at touchdown, above 0 and no faster than the approach speed</td>
+</tr>
+<tr>
+<td><code>distance_m</code></td>
+<td>no, default 300</td>
+<td>m</td>
+<td>The aim point, past the threshold along the runway, 0 or more</td>
+</tr>
+</tbody>
+</table>
+<p><code>assess</code>, all optional:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>decision_height_ft</code></td>
+<td>200</td>
+<td>ft</td>
+<td>The gate is where the glide path is this high above the threshold. It must be above the threshold crossing height, and the gate must lie on the final.</td>
+</tr>
+<tr>
+<td><code>azimuth_limit_deg</code></td>
+<td>2.5</td>
+<td>°</td>
+<td>Largest azimuth error, seen from the aim point, either side of the final approach course; above 0 and below 90</td>
+</tr>
+<tr>
+<td><code>elevation_limit_deg</code></td>
+<td>0.7</td>
+<td>°</td>
+<td>Largest elevation error, seen from the aim point, above or below the glide path; above 0 and below 90</td>
+</tr>
+</tbody>
+</table>
+<p>The default limits are about the full-scale deflections of an ILS
+localizer and glide slope: a starting point, not a certification
+standard.</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">landing</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Home</span>
+<span class="w">    </span><span class="nt">runway</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">airport</span><span class="p">:</span><span class="w"> </span><span class="nv">TJBQ</span><span class="p p-Indicator">,</span><span class="nt"> runway</span><span class="p">:</span><span class="w"> </span><span class="s">"08"</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">approach</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">final_length_nm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5.0</span>
+<span class="w">      </span><span class="nt">glide_path_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
+<span class="w">      </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">140.0</span>
+<span class="w">      </span><span class="nt">threshold_crossing_height_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50.0</span>
+<span class="w">    </span><span class="nt">touchdown</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">distance_m</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300.0</span>
+<span class="w">      </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">125.0</span>
+<span class="w">    </span><span class="nt">after_touchdown</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stop</span>
+<span class="w">    </span><span class="nt">rollout_decel_mps2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0</span>
+<span class="w">    </span><span class="nt">assess</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">decision_height_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200.0</span>
+</code></pre></div>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
 <p>The file is checked before it is used, against the rules on this page:
 the required sections and keys, numbers where numbers belong, the phase
@@ -3000,8 +3202,9 @@ orbit <code>turns</code>, racetrack <code>laps</code>, figure-eight <code>loops<
 above 0, a raster <code>line_length_nm</code> and <code>line_spacing_m</code> above 0, a
 <code>direction</code>, racetrack <code>turns</code> or <code>first_turn</code> of <code>right</code> or <code>left</code>, at
 most one of <code>leg_time_min</code> and
-<code>leg_length_nm</code>, racetrack legs and raster lines of at least 10 s, and
-a pattern <code>exit</code> no steeper than the <code>defaults</code> limits. A mistake
+<code>leg_length_nm</code>, racetrack legs and raster lines of at least 10 s, a
+pattern <code>exit</code> no steeper than the <code>defaults</code> limits, and a landing's
+keys and the phases that may follow it. A mistake
 stops the run with a message that names the file, the line and the
 problem; keys that this page doesn't list are ignored. The
 <a href="../../guide/missions/#when-a-mission-fails-to-load">Writing a mission</a>

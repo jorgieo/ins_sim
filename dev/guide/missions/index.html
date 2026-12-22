@@ -2174,6 +2174,10 @@ of phase:</p>
 <td><code>speed_ramp</code></td>
 <td>Changes speed steadily, over <code>duration_s</code> seconds, to <code>speed_end_kt</code> or to the Mach number <code>speed_end_mach</code>, keeping heading and altitude.</td>
 </tr>
+<tr>
+<td><code>landing</code></td>
+<td>Lands on a <code>runway</code> from the table or at a <code>site</code>, straight in along a final of <code>approach.final_length_nm</code> on a glide path of <code>glide_path_deg</code>, touching down <code>touchdown.distance_m</code> past the threshold. Then it stops, which a <code>ground_roll</code> may follow; touches and goes, so a <code>takeoff</code> follows; or ends the mission. Read and checked, but not flown yet: see the <a href="../../reference/mission-yaml/#landing">reference</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>A Mach number is converted to a speed with the speed of sound of the
@@ -2306,16 +2310,16 @@ script or <code>main.py</code> raises the same message as a <code>ConfigError</c
 <td>The first phase is something else, or the phases are out of order.</td>
 </tr>
 <tr>
-<td><code>phase 5 (ground_roll): only the first phase can be a 'ground_roll'</code></td>
-<td>A second <code>ground_roll</code>: there is only one take-off run.</td>
+<td><code>phase 5 (ground_roll): a 'ground_roll' must be the first phase, or come straight after a 'landing'...</code></td>
+<td>A second <code>ground_roll</code> that doesn't follow a landing that stops.</td>
 </tr>
 <tr>
 <td><code>phase 3 has an unknown type 'clmb'...</code></td>
 <td>A misspelt phase type.</td>
 </tr>
 <tr>
-<td><code>phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'</code></td>
-<td>Another phase between the ground roll and the takeoff.</td>
+<td><code>phase 3 (takeoff): a 'takeoff' must come straight after a 'ground_roll'...</code></td>
+<td>Another phase between the ground roll and the takeoff, or a takeoff that doesn't follow a touch and go.</td>
 </tr>
 <tr>
 <td><code>phase 1 (ground_roll): format 2 takes the heading from `start`...</code></td>
