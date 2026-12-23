@@ -2405,7 +2405,7 @@ except for a landing's <a href="#flare">flare</a> and its time
 <p>where <span class="arithmatex">\(G_\sigma\)</span> is a Gaussian kernel and <span class="arithmatex">\(*\)</span> is convolution.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="c1"># _att_sigma = max(1, int(2.0 / tau_i)): sigma = 2 s, in samples</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Keep fractional samples so 0.3 s and 1.5 s steps also get a 2 s width.</span>
 <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
 <span class="k">for</span> <span class="n">first</span><span class="p">,</span> <span class="n">resume</span> <span class="ow">in</span> <span class="n">unsmoothed</span> <span class="o">+</span> <span class="p">[(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_vel</span><span class="p">),</span> <span class="kc">None</span><span class="p">)]:</span>
     <span class="k">if</span> <span class="n">first</span> <span class="o">&gt;</span> <span class="n">start</span><span class="p">:</span>
@@ -2734,13 +2734,33 @@ climb too high.</p>
 </div>
 </div>
 </div>
-<p><strong>What is left.</strong> The velocity smoothing rounds every corner:</p>
-<ul>
-<li>where a turn starts, the track cuts inside it by a few metres;</li>
-<li>where a climb or descent ends, the track levels off early, about
-  <span class="arithmatex">\(|\Delta v_D|\,\sigma/\sqrt{2\pi} \approx 0.8\,|\Delta v_D|\)</span> s high or
-  low, for a step <span class="arithmatex">\(\Delta v_D\)</span> in vertical speed.</li>
-</ul>
+<p><strong>Levelling off at a waypoint.</strong> If the aircraft descends right up to
+the fix, smoothing carries some of the descent past it. The training
+flight used to pass its second waypoint nearly 4 m high. The builder
+reserves two smoothing widths (4 s) on either side of a fix. A turn
+counts towards the level time. If the start of a pattern or approach
+would draw the fix more than 1 m off altitude, the builder delays the
+slope on the same track by up to 4 s, within the angle limit. The
+approach still reaches the final approach fix on the glide path. After an
+explicit <code>climb</code> the next slope waits three widths (6 s) for the climb's
+transition to settle.</p>
+<p>The height change divided by the time left gives the vertical speed.
+The builder checks the angle and the peak acceleration of the leg's
+own changes in vertical speed. A step <span class="arithmatex">\(\Delta v_D\)</span> produces a Gaussian
+pulse with peak <span class="arithmatex">\(|\Delta v_D| / (\sigma\sqrt{2\pi})\)</span>. The limit is
+half of gravity. The preceding climb's pulse belongs to that climb,
+however long the following leg is.</p>
+<p>The checks use seconds before rounding the flight time to whole steps.
+When rounding down would break a limit, the leg takes the next whole
+step. A step spanning the start or end of the slope uses its mean
+vertical speed. If the change cannot fit and is at most 1 m, the leg
+stays level. The builder checks the smoothed altitude on first arrival,
+before any pattern, and reports a miss over 1 m at the waypoint's
+altitude line.</p>
+<p><strong>What is left.</strong> The Gaussian tails still round the level-off slightly.
+On the training flight the remaining height error is under 0.1 m at
+both 0.1 s and 1 s steps. At a turn the track still cuts inside by a few
+metres.</p>
 <p>On the packaged mission, at 0.1 s or 1 s, the truth passes within 6 m
 of every waypoint, at its altitude to within a millimetre. The
 rhumb-line formulas match GeographicLib's rhumb-line solution to under a
@@ -3041,6 +3061,7 @@ glide path within 0.05°, and crosses the threshold within 1 m.</p>
 <span class="n">bearing</span><span class="p">,</span> <span class="n">dist</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
                             <span class="n">threshold</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">threshold</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">h_faf</span><span class="p">))</span>
 <span class="n">flight</span><span class="o">.</span><span class="n">straight</span><span class="p">(</span><span class="n">bearing</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">dist</span> <span class="o">-</span> <span class="n">final_m</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">last</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">faf</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">flight</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
 <span class="n">h_end</span> <span class="o">=</span> <span class="n">h_threshold</span> <span class="o">-</span> <span class="n">glide_end_m</span> <span class="o">*</span> <span class="n">tan_gamma</span>
 <span class="n">flight</span><span class="o">.</span><span class="n">law</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">flown_m</span><span class="p">,</span> <span class="n">segment_m</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="p">(</span><span class="n">speed_app</span><span class="p">,</span> <span class="n">speed_app</span><span class="p">,</span> <span class="o">-</span><span class="p">(</span><span class="n">h_end</span> <span class="o">-</span> <span class="n">alt0_msl</span><span class="p">))</span>
 <span class="n">end</span> <span class="o">=</span> <span class="n">_along_runway</span><span class="p">(</span><span class="n">site</span><span class="p">,</span> <span class="n">glide_end_m</span><span class="p">,</span> <span class="n">h_end</span><span class="p">)</span>

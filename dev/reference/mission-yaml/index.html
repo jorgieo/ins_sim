@@ -2483,13 +2483,13 @@ turn or climb would otherwise reach back to it.</p>
 <td><code>max_climb_angle_deg</code></td>
 <td>15</td>
 <td>°</td>
-<td>Steepest climb a pattern's <a href="#pattern-exit"><code>exit</code></a> may fly</td>
+<td>Steepest climb on a waypoint leg or a pattern's <a href="#pattern-exit"><code>exit</code></a></td>
 </tr>
 <tr>
 <td><code>max_descent_angle_deg</code></td>
 <td>6</td>
 <td>°</td>
-<td>Steepest descent a pattern's <a href="#pattern-exit"><code>exit</code></a> may fly</td>
+<td>Steepest descent on a waypoint leg or a pattern's <a href="#pattern-exit"><code>exit</code></a></td>
 </tr>
 </tbody>
 </table>
@@ -2626,9 +2626,9 @@ speed and flight-path angle, until it reaches the target altitude.</p>
 </table>
 <h3 id="waypoint">waypoint<a class="headerlink" href="#waypoint" title="Permanent link">&para;</a></h3>
 <p>Turns toward the fix at <code>defaults.bank_angle_deg</code>, the shorter
-way round, then flies straight toward it, changing altitude at a constant
-angle. The leg is the rhumb line, a line of constant heading, from the
-end of the turn to the fix: see
+way round, then flies straight toward it, levelling off before the
+fix if the altitude changes. The leg follows a rhumb line (constant
+heading) from the turn exit to the fix. See
 <a href="../../guide/missions/#how-the-simulator-flies-a-plan">How the simulator flies a plan</a>.</p>
 <table>
 <thead>
@@ -2963,7 +2963,7 @@ fix, or at the end of a raster's last line. Without it, the pattern keeps the le
 <td><code>change</code></td>
 <td>no, default <code>spread</code></td>
 <td>–</td>
-<td><code>spread</code>: change steadily over the whole pattern. <code>last_leg</code>: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle, a racetrack's last inbound leg or a raster's last line, and change over that.</td>
+<td><code>spread</code>: spread the change over the pattern, allowing level flight at entry. <code>last_leg</code>: hold the leg's altitude and speed until the last leg, an orbit's or a figure-eight's last circle, a racetrack's last inbound leg or a raster's last line, and change over that.</td>
 </tr>
 </tbody>
 </table>
