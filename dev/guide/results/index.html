@@ -860,6 +860,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#landings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Landings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-many-trials" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2112,6 +2123,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#landings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Landings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-many-trials" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2277,6 +2299,22 @@ the gyro biases have caught up with them. After the first half hour a
 better accelerometer would barely change the result; better gyros would.
 <a href="../recipes/#find-the-dominant-error-source">Recipes</a> shows how to act on a
 budget.</p>
+<h2 id="landings">Landings<a class="headerlink" href="#landings" title="Permanent link">&para;</a></h2>
+<p>This tab appears when the mission has a
+<a href="../../reference/mission-yaml/#landing"><code>landing</code></a>. It has one panel per
+landing, and each dot is a trial: how far an aircraft guided by that
+trial's estimate would be off the approach at the decision height, as
+angles seen from where the glide path meets the runway. Azimuth is positive
+to the right of the approach and elevation above the glide path.</p>
+<p>The dark blue box is the landing's <code>assess</code> limits. A trial inside it, a
+filled dot, is a success; one outside is an open dot. The share inside is
+the P(success) of the landing's <a href="../#running">summary card</a>. The
+dashed crimson ellipse is the covariance analysis's prediction, which
+about 95% of the trials should fall in.</p>
+<p>Each panel has its own scale, so compare a panel's dots with its box
+rather than with another panel. When the predicted position error is as
+large as the distance left to fly, the angles no longer spread as an
+ellipse, and the panel says so instead of drawing one.</p>
 <h2 id="how-many-trials">How many trials?<a class="headerlink" href="#how-many-trials" title="Permanent link">&para;</a></h2>
 <p>The statistics are estimates from a finite number of trials. With 50
 trials a standard deviation, and so a ±3σ band, is uncertain by about 10%,

@@ -2577,6 +2577,11 @@ version may change the API.</p>
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's
   prediction. (<a href="https://github.com/jorgieo/ins_sim/issues/176">#176</a>)</li>
+<li><strong>A Landings tab.</strong> It draws each trial's azimuth and elevation errors
+  at a landing's decision height, one panel per landing, with the
+  landing's limits as a box and the covariance analysis's 95% ellipse.
+  <code>LandingPrediction</code> gains <code>cov_angles</code>, the first-order covariance of
+  the two angles. (<a href="https://github.com/jorgieo/ins_sim/issues/177">#177</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
