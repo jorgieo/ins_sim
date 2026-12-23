@@ -64,10 +64,10 @@ class Leg(NamedTuple):
 class LegSummary(NamedTuple):
     """The phases of a mission in numbers, and the whole flight's totals.
 
-    The distances and durations are those of the truth. The speeds are
-    those each phase is laid out with, which follow the mission's: the
-    truth smooths its velocity over a few seconds, so where the speed
-    changes at the end of a phase, it is a few knots off them there.
+    The distances and durations are those of the truth. The speeds are the
+    mission's, so each phase starts at the speed the one before it ended
+    at: the truth smooths its velocity over a few seconds, so where the
+    speed changes at the end of a phase, it is a few knots off them there.
 
     Attributes:
         legs: One `Leg` per phase, in order.
@@ -120,7 +120,8 @@ def _fly(mission, tau_i):
         _check_step("tau_i", tau_i)
     cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None)
     if tau_i is None:
-        tau_i = float(cfg["simulation_time"]["dt_s"])
+        tau_i = cfg["simulation_time"]["dt_s"]
+    tau_i = float(tau_i)
     return cfg, _fly_phases(cfg, tau_i), tau_i
 
 

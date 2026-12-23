@@ -169,8 +169,7 @@ def test_the_speeds_are_the_missions(flown):
         speeds.insert(0, (0, 150))
     speeds += [(200, 200)] * 3 + [(200, 150), (150, 0)]
     got = [(leg.speed_start / KT, leg.speed_end / KT) for leg in track.summary.legs]
-    # Phases of whole steps are flown a little faster or slower.
-    np.testing.assert_allclose(got, speeds, atol=0.5)
+    np.testing.assert_allclose(got, speeds, atol=1e-9)
 
 
 def test_a_ground_roll_covers_its_run_length():
@@ -181,6 +180,48 @@ def test_a_ground_roll_covers_its_run_length():
 def test_leg_summary_is_the_previews(flown):
     text, track, _ = flown
     assert leg_summary(mission_from_dict(read_mission_text(text))) == track.summary
+
+
+def _legs_in_the_air(phases, heading_deg=90.0, tau_i=None):
+    """The legs of phases flown from an airborne start at 180 kt."""
+    text = f"""format: 2
+start:
+  airborne: {{lat_deg: 18.6, lon_deg: -67.4, alt_ft: 3000, heading_deg: {heading_deg},
+             speed_kt: 180}}
+simulation_time: {{dt_s: 0.1}}
+phases:
+{phases}"""
+    return leg_summary(mission_from_dict(read_mission_text(text)), tau_i=tau_i).legs
+
+
+LANDING = """  - type: landing
+    runway: {airport: TJBQ, runway: "08"}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 125}
+"""
+
+
+@pytest.mark.parametrize("heading_deg", np.arange(137.0, 145.0, 0.5))
+def test_a_landing_starts_at_the_speed_it_is_entered_at(heading_deg):
+    # Near 141 deg its first turn takes one step, whose speed is far off 180 kt
+    # to fit the turn's length.
+    leg, = _legs_in_the_air(LANDING, heading_deg, tau_i=1.0)
+    assert leg.speed_start / KT == pytest.approx(180.0)
+    assert leg.speed_end == 0.0
+
+
+def test_a_touch_and_go_and_a_landing_that_ends():
+    legs = _legs_in_the_air(LANDING + """    after_touchdown: touch_and_go
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - {type: climb, pitch_deg: 8, speed_kt: 180, to_altitude_ft: 3000}
+""" + LANDING + "    after_touchdown: end\n")
+    np.testing.assert_allclose([(leg.speed_start / KT, leg.speed_end / KT) for leg in legs],
+                               [(180, 125), (125, 160), (160, 180), (180, 125)], atol=0.05)
+
+
+def test_a_whole_number_time_step_gives_floats():
+    leg, = _legs_in_the_air(LANDING, tau_i=1)
+    assert [type(value) for value in leg] == [float] * 4
 
 
 def test_a_phase_with_nothing_to_fly_keeps_the_speed():

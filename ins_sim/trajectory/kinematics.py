@@ -1835,8 +1835,10 @@ class _Flown(NamedTuple):
         phase_first: The sample each phase starts on, one per phase. The
             first is above 0 after an airborne start, which flies level
             before it.
-        phase_speeds: (start, end) speed of each phase along its path, as
-            it is laid out, before the smoothing [m/s].
+        phase_speeds: (start, end) speed of each phase along its path
+            [m/s]: the speed the phase before it ended at, and its own.
+            The samples aren't used, as the smoothing changes them, and a
+            segment of one step is flown off its speed to fit its length.
         patterns: (phase index, first sample, last sample) of each
             waypoint pattern, from its fix.
         v_sprint: As for `MissionTrajectory`.
@@ -2112,9 +2114,7 @@ def _fly_phases(cfg, tau_i):
 
         segments.append((pos, vel))
         at += len(pos) - 1                  # phases share the sample they meet on
-        # A phase of under half a step isn't flown: it keeps the speed it met.
-        phase_speeds.append((float(np.linalg.norm(vel[0])), float(np.linalg.norm(vel[-1])))
-                            if len(pos) > 1 else (speed_before, speed_before))
+        phase_speeds.append((float(speed_before), float(state["speed"])))
         state["pos_last"] = pos[-1]
         # The altitude reached, not the one aimed for: a climb of under half
         # a step, or a level leg within 1 m, leaves the two apart.
