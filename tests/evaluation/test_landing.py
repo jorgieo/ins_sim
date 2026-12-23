@@ -7,7 +7,8 @@ from ins_sim.config.checks import read_mission_text
 from ins_sim.core.earth_model import wgs84_radii
 from ins_sim.evaluation.landing import approach_angles, landing_assessment, wilson_interval
 from ins_sim.evaluation.monte_carlo import MonteCarloResult
-from ins_sim.trajectory.kinematics import LandingGate, _rhumb_line, build_trajectory_from_config
+from ins_sim.trajectory.kinematics import (LandingGate, _last_crossing, _rhumb_line,
+                                           build_trajectory_from_config)
 
 FT = 0.3048
 SITE = (18.49, -67.13, 80.0, 237.0)     # lat_deg, lon_deg, heading_deg, elevation_ft
@@ -84,6 +85,16 @@ def test_the_truth_passes_each_gate_when_the_gate_says(tau_i, oversample):
         assert bearing == pytest.approx(hdg, abs=0.1)
         assert h_b == pytest.approx((elev_ft + dh_ft) * FT, abs=0.5)
     assert truth.landings[0].t < truth.landings[1].t
+
+
+@pytest.mark.parametrize("x, expected", [
+    ([0.0, 9.0, 3.0, 8.0, 4.0, 0.0], 3.75),     # the last way down, not the first
+    ([9.0, 5.0, 5.0, 1.0], 2.0),                # samples at the level itself
+    ([1.0, 4.0, 4.0, 0.0], 1.0),                # never reached, and flat at its closest
+    ([9.0, 8.0], 1.0),                          # ends before reaching it
+    ([9.0], 0.0), ([1.0], 0.0)])                # a single sample
+def test_the_last_crossing_is_always_a_place_on_the_track(x, expected):
+    assert _last_crossing(np.array(x), 5.0) == pytest.approx(expected)
 
 
 def test_a_mission_without_landings_has_nothing_to_assess():
@@ -177,3 +188,9 @@ def test_trials_of_another_run_are_refused(truth):
     (50, 100, (0.4038, 0.5962))])
 def test_wilson_interval_matches_published_values(successes, n, expected):
     assert wilson_interval(successes, n) == pytest.approx(expected, abs=1e-4)
+
+
+@pytest.mark.parametrize("successes, n", [(10, 8), (1, 0), (-1, 5), (0, -1)])
+def test_wilson_interval_refuses_impossible_counts(successes, n):
+    with pytest.raises(ValueError, match="between 0 and n"):
+        wilson_interval(successes, n)

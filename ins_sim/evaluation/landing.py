@@ -157,12 +157,17 @@ def wilson_interval(successes: int, n: int) -> tuple[float, float]:
     Returns:
         tuple[float, float]: (low, high). Without trials, (0, 1).
 
+    Raises:
+        ValueError: If `successes` is not between 0 and `n`.
+
     Examples:
         >>> from ins_sim.evaluation.landing import wilson_interval
         >>> low, high = wilson_interval(10, 10)
         >>> round(low, 3), round(high, 3)
         (0.722, 1.0)
     """
+    if not 0 <= successes <= n:
+        raise ValueError(f"successes must be between 0 and n = {n}, not {successes}")
     if n == 0:
         return 0.0, 1.0
     p, z2 = successes / n, _Z95 ** 2

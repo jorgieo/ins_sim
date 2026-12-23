@@ -1856,6 +1856,21 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
     return MissionTrajectory(truth, flown.v_sprint, flown.R_turn)
 
 
+def _last_crossing(x, level):
+    """Where x last falls through a level, in samples from its first, interpolated.
+
+    When x never reaches the level, it is where x is closest to it, and
+    when x ends at or above it, the last sample.
+    """
+    above = np.flatnonzero(x >= level)
+    if len(above) == 0:                     # a gate a hair outside the track
+        return float(np.argmax(x))
+    k = int(above[-1])
+    if k == len(x) - 1:                     # a coarse truth can end before the gate
+        return float(k)
+    return k + float((x[k] - level) / (x[k] - x[k + 1]))
+
+
 def _landing_gates(cfg, truth, phase_first):
     """Finds where the truth passes each landing's decision-height gate.
 
@@ -1893,12 +1908,7 @@ def _landing_gates(cfg, truth, phase_first):
         h = float(site["elevation_ft"]) * _FT + height
         before = -((truth.L_b[first:end] - lat) * (R_N + h) * np.cos(heading)
                    + d_lambda * (R_E + h) * np.cos(lat) * np.sin(heading))
-        outside = np.flatnonzero(before >= before_threshold)
-        # A gate at the very start of the final may lie a hair outside the track
-        k = int(outside[-1]) if len(outside) else int(np.argmax(before))
-        k = min(k, len(before) - 2)
-        part = (before[k] - before_threshold) / (before[k] - before[k + 1])
-        t = truth.t[first + k] + float(np.clip(part, 0.0, 1.0)) * truth.tau_i
+        t = truth.t[first] + _last_crossing(before, before_threshold) * truth.tau_i
 
         gates.append(LandingGate(
             phase=i, label=phase.get("label"), t=float(t), heading=float(heading),

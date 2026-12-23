@@ -343,7 +343,7 @@ Give the final speed either in knots or as a Mach number.
 ### landing
 
 Flies a straight-in approach to a runway or a site, flares and touches
-down at the aim point, then stops, takes off again or ends the mission.
+down past the threshold, then stops, takes off again or ends the mission.
 Fixed-wing only; published approach procedures are not modelled.
 
 The aircraft joins the extended centreline at least two turn radii
@@ -377,7 +377,7 @@ about 8 s at rest first, and rolls again from where it stopped.
 | `runway` | one of the two | – | A runway end from the runway table, given as in [`start`](#start): `{airport: TJBQ, runway: "08"}`. Its threshold, elevation and true heading are looked up. |
 | `site` | one of the two | – | Where to land without a runway: `lat_deg` and `lon_deg` of the threshold, `elevation_ft`, and the landing `heading_deg`, all required |
 | `approach` | yes | – | The final, below |
-| `touchdown` | yes | – | Where it touches down, the aim point, and its speed, below |
+| `touchdown` | yes | – | Where it touches down, and its speed there, below |
 | `after_touchdown` | no, default `stop` | – | `stop`: roll out to a stop. `touch_and_go`: take off again, so the next phase must be a `takeoff`. `end`: end the mission at touchdown, so the landing must be the last phase. |
 | `rollout_decel_mps2` | no, default 2 | m/s² | Deceleration on the rollout, above 0. Only with `after_touchdown: stop`. |
 | `assess` | no | – | The gate and limits of the landing-success estimate, below |
