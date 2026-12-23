@@ -77,3 +77,75 @@ def test_the_cards_show_the_runs_numbers():
     assert cards["Run"] == ("2 trials", f"basic · baro-aided · {plots_s} s")
     assert cards["CEP drift"][0].endswith(" NM/h")
     assert cards["Largest error source"][1].endswith("% of the predicted variance")
+
+
+_LANDING_MISSION = """format: 2
+simulation_time: {dt_s: 1.0}
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}
+phases:
+  - type: landing
+    label: <b>Full</b> stop
+    site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 120}
+"""
+
+_LANDING_SCRIPT = textwrap.dedent("""
+    import json, sys
+    from pathlib import Path
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    from ins_sim.gui.summary import Card, empty_cards
+    from ins_sim.gui.widgets import SummaryCards
+    from ins_sim.gui.workers import SimulationWorker
+
+    app = QApplication(sys.argv)
+    results, errors = [], []
+    worker = SimulationWorker({"trajectory_path": sys.argv[1], "n_iterations": 3, "dt_s": 1.0})
+    worker.simulation_finished.connect(results.append)
+    worker.error_occurred.connect(errors.append)
+    worker.run()
+    assert not errors, errors
+
+    w = SummaryCards()
+    w.resize(1000, 200)
+    w.show()
+
+    def shown():
+        app.processEvents()
+        visible = [f for f in w._frames if f.isVisible()]
+        assert len(visible) == len(w.values())
+        return {"cards": w.values(), "rows": len({f.y() for f in visible}),
+                "columns": len({f.x() for f in visible})}
+
+    report = {"before": shown()}
+    w.show_cards(results[0].summary)
+    report["landing"] = shown()
+    assert w._cards[6][0].textFormat() == Qt.TextFormat.PlainText
+    w.show_cards(empty_cards() + [Card(f"P(success): Landing {i}", "50%") for i in range(1, 8)])
+    report["seven"] = shown()
+    w.clear()
+    report["cleared"] = shown()
+    print("REPORT", json.dumps(report), flush=True)
+""")
+
+
+def test_a_run_with_a_landing_adds_its_card_and_clearing_removes_it(tmp_path):
+    mission = tmp_path / "landing.yaml"
+    mission.write_text(_LANDING_MISSION, encoding="utf-8")
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    proc = subprocess.run([sys.executable, "-c", _LANDING_SCRIPT, str(mission)],
+                          capture_output=True, text=True, timeout=240, env=env)
+    assert proc.returncode == 0, proc.stderr
+    line = next(l for l in proc.stdout.splitlines() if l.startswith("REPORT "))
+    report = json.loads(line.removeprefix("REPORT "))
+
+    assert len(report["before"]["cards"]) == 6 and report["before"]["rows"] == 1
+    assert len(report["landing"]["cards"]) == 7 and report["landing"]["rows"] == 2
+    title, value, detail = report["landing"]["cards"][6]
+    assert title == "P(success): <b>Full</b> stop"          # as written, not as rich text
+    assert re.fullmatch(r"\d+%", value)
+    assert re.fullmatch(r"95% interval [<>]?\d+% to [<>]?\d+%, predicted [<>]?\d+%", detail)
+    assert (report["seven"]["rows"], report["seven"]["columns"]) == (3, 6)
+    assert report["cleared"] == report["before"]

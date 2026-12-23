@@ -164,7 +164,7 @@ would need more than half of the computer's memory, **Run Simulation**
 says how much it needs and asks whether to go ahead; fewer trials or a
 larger time step need less.
 
-A row of cards above the tabs gives the run's headline numbers:
+Cards above the tabs give the run's headline numbers:
 
 | Card | Shows |
 | ---- | ----- |
@@ -174,10 +174,12 @@ A row of cards above the tabs gives the run's headline numbers:
 | 95% error at the end | The 95th-percentile 3-D position error at the end, in NM and in metres, as in the log |
 | Largest error source | The source with the largest share of the predicted horizontal error at the end, as in the Error Budget table |
 | Run | The trials completed, the mechanization, the vertical channel and the run time |
+| P(success) | One card per [landing](../reference/mission-yaml.md#landing) of the mission, in a row below: the share of the trials within the landing's `assess` limits at its decision height, and beneath it the 95% interval of that share and the covariance analysis's predicted probability |
 
 The numbers match the tables under the CEP and Error Budget tabs. A
 flight shorter than an hour has no value at 1 h and no drift. Before a
-run, and after **Clear results**, the cards show dashes.
+run, and after **Clear results**, the cards show dashes, and there are no
+landing cards.
 
 Every run uses the same random seed, 42, so the same files and settings
 always give the same results. On the same mission and time step, changing

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ins_sim.evaluation.landing import landing_assessment, landing_prediction
 from ins_sim.gui import figures
 
 #: The value shown before a run, and wherever a number doesn't apply.
@@ -25,7 +26,7 @@ class Card:
     detail: str = ""
 
 
-#: The card titles, in display order.
+#: The titles of the cards every run has, in display order.
 TITLES = ("CEP at 1 h", "CEP at the end", "CEP drift", "95% error at the end",
           "Largest error source", "Run")
 
@@ -40,7 +41,7 @@ def _duration(seconds: float) -> str:
 
 
 def summary_cards(result, horiz_err_nm=None) -> list[Card]:
-    """The summary cards of a result, in `TITLES` order.
+    """The summary cards of a result: the `TITLES`, then one per landing.
 
     Args:
         result: A SimulationResult (or an object shaped like one).
@@ -48,8 +49,9 @@ def summary_cards(result, horiz_err_nm=None) -> list[Card]:
             already computed (see figures.horizontal_error_nm).
 
     Returns:
-        list[Card]: Six cards. A value that doesn't apply, such as the CEP
-            at 1 h of a shorter flight, is a dash.
+        list[Card]: The six cards of `TITLES`, in that order, then the
+            `landing_cards`. A value that doesn't apply, such as the CEP at
+            1 h of a shorter flight, is a dash.
     """
     t = result.truth.t
     if horiz_err_nm is None:
@@ -101,4 +103,47 @@ def summary_cards(result, horiz_err_nm=None) -> list[Card]:
         parts.append(f"{elapsed:.1f} s")
     run = Card(TITLES[5], trials, " · ".join(parts))
 
-    return [cep_1h, cep_end, drift, error_end, largest, run]
+    return [cep_1h, cep_end, drift, error_end, largest, run, *landing_cards(result)]
+
+
+def _percent(p: float) -> str:
+    """A probability as a whole percentage, never rounded to a certain 0% or 100%.
+
+    >>> [_percent(p) for p in (0.0, 0.002, 0.364, 0.998, 1.0)]
+    ['0%', '<1%', '36%', '>99%', '100%']
+    """
+    if 0.0 < p < 0.01:
+        return "<1%"
+    if 0.99 < p < 1.0:
+        return ">99%"
+    return f"{100.0 * p:.0f}%"
+
+
+def landing_cards(result) -> list[Card]:
+    """One card per landing, in the order flown: its probability of success.
+
+    The value is the share of the trials that succeed at the landing's
+    decision height, and the detail its 95% interval and, when the result
+    has a budget, the covariance analysis's prediction.
+
+    Args:
+        result: A SimulationResult (or an object shaped like one).
+
+    Returns:
+        list[Card]: Empty when the mission has no landing.
+    """
+    if not getattr(result.truth, "landings", ()):
+        return []
+    budget = getattr(result, "budget", None)
+    trials = landing_assessment(result.truth, result)
+    predicted = ([None] * len(trials) if budget is None
+                 else landing_prediction(result.truth, budget.total))
+    cards = []
+    for number, (landing, prediction) in enumerate(zip(trials, predicted, strict=True), start=1):
+        low, high = landing.interval
+        detail = f"95% interval {_percent(low)} to {_percent(high)}"
+        if prediction is not None:
+            detail += f", predicted {_percent(prediction.probability)}"
+        cards.append(Card(f"P(success): {landing.gate.label or f'Landing {number}'}",
+                          _percent(landing.probability), detail))
+    return cards

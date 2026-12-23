@@ -174,6 +174,10 @@ version may change the API.
   the gate and the same angles, along-track error included.
   `CovarianceResult` gains `cov_ND` and `cov_ED`, which its constructor
   now requires, and `cov_delta_r_eb_n`, the whole matrix. ([#173])
+- **Landing cards in the app.** After a run, each of the mission's landings
+  has a summary card with its probability of success: the share of the
+  trials that succeed, its 95% interval, and the covariance analysis's
+  prediction. ([#176])
 
 ### Fixed
 
@@ -389,6 +393,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#169]: https://github.com/jorgieo/ins_sim/issues/169
 [#172]: https://github.com/jorgieo/ins_sim/issues/172
 [#173]: https://github.com/jorgieo/ins_sim/issues/173
+[#176]: https://github.com/jorgieo/ins_sim/issues/176
 
 ## [0.4.0] - 2026-11-23
 
