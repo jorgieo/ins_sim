@@ -2192,7 +2192,7 @@ earlier one. The subfolder holds:</p>
 <tbody>
 <tr>
 <td><code>results.npz</code></td>
-<td>Every trial's arrays (<code>est_r_lb_l</code>, <code>est_euler_nb</code>, <code>est_L_b</code>, <code>est_lambda_b</code>, <code>est_v_eb_n</code>, <code>est_h_b</code>, <code>delta_psi_nb_n</code>), the 95th-percentile envelope <code>r95</code>, the truth as <code>truth_t</code>, <code>truth_L_b</code> and so on, and the error budget as <code>budget_t</code>, <code>budget_total_var</code>, <code>budget_total_cep</code>, <code>budget_sources</code>, <code>budget_source_var</code> and <code>budget_source_cep</code>.</td>
+<td>Every trial's arrays (<code>est_r_lb_l</code>, <code>est_euler_nb</code>, <code>est_L_b</code>, <code>est_lambda_b</code>, <code>est_v_eb_n</code>, <code>est_h_b</code>, <code>delta_psi_nb_n</code>), the 95th-percentile envelope <code>r95</code>, the truth as <code>truth_t</code>, <code>truth_L_b</code> and so on, and the error budget as <code>budget_t</code>, <code>budget_total_var</code>, <code>budget_total_cep</code>, <code>budget_sources</code>, <code>budget_source_var</code> and <code>budget_source_cep</code>. For a mission with landings, also <code>landing_names</code>, and each trial's <code>landing_azimuth</code> and <code>landing_elevation</code> errors [rad] and <code>landing_success</code>, of shape (landings, trials).</td>
 </tr>
 <tr>
 <td><code>summary.csv</code></td>
@@ -2201,6 +2201,10 @@ earlier one. The subfolder holds:</p>
 <tr>
 <td><code>budget.csv</code></td>
 <td>The table under the Error Budget tab, one row per hour.</td>
+</tr>
+<tr>
+<td><code>landings.csv</code></td>
+<td>For a mission with landings, one row per landing: the time at its decision height, its limits, the trials and successes, P(success) with its 95% interval, and the predicted P(success), as numbers from 0 to 1.</td>
 </tr>
 <tr>
 <td><code>config.json</code></td>

@@ -2582,6 +2582,11 @@ version may change the API.</p>
   landing's limits as a box and the covariance analysis's 95% ellipse.
   <code>LandingPrediction</code> gains <code>cov_angles</code>, the first-order covariance of
   the two angles. (<a href="https://github.com/jorgieo/ins_sim/issues/177">#177</a>)</li>
+<li><strong>Landings in <code>main.py</code> and the export.</strong> <code>main.py</code> prints each
+  landing's probability of success with its 95% interval and the
+  prediction. An export of a mission with landings gains <code>landings.csv</code>,
+  one row per landing, and <code>results.npz</code> each trial's angles and outcome
+  at every landing. (<a href="https://github.com/jorgieo/ins_sim/issues/178">#178</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
