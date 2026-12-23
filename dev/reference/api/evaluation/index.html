@@ -1709,6 +1709,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.covariance.CovarianceResult.cov_delta_r_eb_n" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;cov_delta_r_eb_n
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ins_sim.evaluation.covariance.CovarianceResult.cep" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1858,10 +1869,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.LandingPrediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;LandingPrediction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ins_sim.evaluation.landing.landing_assessment" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;landing_assessment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.landing_prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;landing_prediction
       
     </span>
   </a>
@@ -2423,6 +2456,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.covariance.CovarianceResult.cov_delta_r_eb_n" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;cov_delta_r_eb_n
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ins_sim.evaluation.covariance.CovarianceResult.cep" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2572,10 +2616,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.LandingPrediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;LandingPrediction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ins_sim.evaluation.landing.landing_assessment" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;landing_assessment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.landing_prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;landing_prediction
       
     </span>
   </a>
@@ -3965,7 +4031,7 @@ derived on the <a class="autorefs autorefs-internal" href="../../../theory/covar
   </span>
 
 <a href="#ins_sim.evaluation.covariance.CovarianceResult" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">CovarianceResult</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">var</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">cov_NE</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">CovarianceResult</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">var</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">cov_NE</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">cov_ND</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">cov_ED</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -4004,6 +4070,24 @@ tilt, East tilt, heading [rad²]; North, East, Down velocity
           –
           <div class="doc-md-description">
             <p>Covariance of the North and East position errors, shape
+(K,) [m²].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.covariance.CovarianceResult.cov_ND">cov_ND</span></code></b>
+              (<code><span title="numpy.ndarray">ndarray</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Covariance of the North and Down position errors, shape
+(K,) [m²].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.covariance.CovarianceResult.cov_ED">cov_ED</span></code></b>
+              (<code><span title="numpy.ndarray">ndarray</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Covariance of the East and Down position errors, shape
 (K,) [m²].</p>
           </div>
         </li>
@@ -4094,6 +4178,30 @@ tilt, East tilt, heading [rad²]; North, East, Down velocity
     <div class="doc doc-contents ">
 
         <p>Standard deviation of the position error delta_r_eb^n, shape (K, 3) [m].</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="ins_sim.evaluation.covariance.CovarianceResult.cov_delta_r_eb_n" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">cov_delta_r_eb_n</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#ins_sim.evaluation.covariance.CovarianceResult.cov_delta_r_eb_n" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">cov_delta_r_eb_n</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Covariance matrix of the position error delta_r_eb^n, shape (K, 3, 3) [m²].</p>
 
     </div>
 
@@ -4288,23 +4396,7 @@ one-dimensional one the median of |X|, ≈ 0.6745·σ:</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/covariance.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">164</span>
-<span class="normal">165</span>
-<span class="normal">166</span>
-<span class="normal">167</span>
-<span class="normal">168</span>
-<span class="normal">169</span>
-<span class="normal">170</span>
-<span class="normal">171</span>
-<span class="normal">172</span>
-<span class="normal">173</span>
-<span class="normal">174</span>
-<span class="normal">175</span>
-<span class="normal">176</span>
-<span class="normal">177</span>
-<span class="normal">178</span>
-<span class="normal">179</span>
-<span class="normal">180</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">180</span>
 <span class="normal">181</span>
 <span class="normal">182</span>
 <span class="normal">183</span>
@@ -4320,7 +4412,23 @@ one-dimensional one the median of |X|, ≈ 0.6745·σ:</p>
 <span class="normal">193</span>
 <span class="normal">194</span>
 <span class="normal">195</span>
-<span class="normal">196</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gaussian_cep</span><span class="p">(</span><span class="n">var_N</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">var_E</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gaussian_cep</span><span class="p">(</span><span class="n">var_N</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">var_E</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                  <span class="n">cov_NE</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Circular error probable of a zero-mean two-dimensional Gaussian.</span>
 
@@ -4446,23 +4554,7 @@ channel, as in <code>run_monte_carlo</code>. Defaults to True.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/covariance.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span>
-<span class="normal">231</span>
-<span class="normal">232</span>
-<span class="normal">233</span>
-<span class="normal">234</span>
-<span class="normal">235</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">235</span>
 <span class="normal">236</span>
 <span class="normal">237</span>
 <span class="normal">238</span>
@@ -4569,7 +4661,23 @@ channel, as in <code>run_monte_carlo</code>. Defaults to True.</p>
 <span class="normal">339</span>
 <span class="normal">340</span>
 <span class="normal">341</span>
-<span class="normal">342</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">error_dynamics</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">idx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">error_dynamics</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">idx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                    <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span> <span class="n">baro_aiding</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""System matrix F of the linearized error model at samples of the truth.</span>
 
@@ -4815,23 +4923,7 @@ dominate. The sources' variances add up to the total:</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/covariance.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">431</span>
-<span class="normal">432</span>
-<span class="normal">433</span>
-<span class="normal">434</span>
-<span class="normal">435</span>
-<span class="normal">436</span>
-<span class="normal">437</span>
-<span class="normal">438</span>
-<span class="normal">439</span>
-<span class="normal">440</span>
-<span class="normal">441</span>
-<span class="normal">442</span>
-<span class="normal">443</span>
-<span class="normal">444</span>
-<span class="normal">445</span>
-<span class="normal">446</span>
-<span class="normal">447</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">447</span>
 <span class="normal">448</span>
 <span class="normal">449</span>
 <span class="normal">450</span>
@@ -4911,7 +5003,24 @@ dominate. The sources' variances add up to the total:</p>
 <span class="normal">524</span>
 <span class="normal">525</span>
 <span class="normal">526</span>
-<span class="normal">527</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">error_budget</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
+<span class="normal">527</span>
+<span class="normal">528</span>
+<span class="normal">529</span>
+<span class="normal">530</span>
+<span class="normal">531</span>
+<span class="normal">532</span>
+<span class="normal">533</span>
+<span class="normal">534</span>
+<span class="normal">535</span>
+<span class="normal">536</span>
+<span class="normal">537</span>
+<span class="normal">538</span>
+<span class="normal">539</span>
+<span class="normal">540</span>
+<span class="normal">541</span>
+<span class="normal">542</span>
+<span class="normal">543</span>
+<span class="normal">544</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">error_budget</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
                  <span class="n">baro_aiding</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">step_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ErrorBudget</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Predicts the navigation-error spread, and each error source's share of it.</span>
 
@@ -4976,12 +5085,13 @@ dominate. The sources' variances add up to the total:</p>
     <span class="n">scale</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">],</span> <span class="n">scale</span><span class="p">[:,</span> <span class="mi">7</span><span class="p">],</span> <span class="n">scale</span><span class="p">[:,</span> <span class="mi">8</span><span class="p">]</span> <span class="o">=</span> <span class="n">R_N</span> <span class="o">+</span> <span class="n">h</span><span class="p">,</span> <span class="p">(</span><span class="n">R_E</span> <span class="o">+</span> <span class="n">h</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">L</span><span class="p">),</span> <span class="o">-</span><span class="mf">1.0</span>
 
     <span class="n">var</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">terms</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx</span><span class="p">),</span> <span class="mi">9</span><span class="p">))</span>
-    <span class="n">cov_NE</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">terms</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx</span><span class="p">)))</span>
+    <span class="n">cov</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">terms</span><span class="p">),</span> <span class="mi">3</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx</span><span class="p">)))</span>              <span class="c1"># NE, ND and ED</span>
     <span class="n">diag</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">9</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
         <span class="n">var</span><span class="p">[:,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">P</span><span class="p">[:,</span> <span class="n">diag</span><span class="p">,</span> <span class="n">diag</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
-        <span class="n">cov_NE</span><span class="p">[:,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">P</span><span class="p">[:,</span> <span class="n">LAT</span><span class="p">,</span> <span class="n">LON</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(((</span><span class="n">LAT</span><span class="p">,</span> <span class="n">LON</span><span class="p">),</span> <span class="p">(</span><span class="n">LAT</span><span class="p">,</span> <span class="n">HGT</span><span class="p">),</span> <span class="p">(</span><span class="n">LON</span><span class="p">,</span> <span class="n">HGT</span><span class="p">))):</span>
+            <span class="n">cov</span><span class="p">[:,</span> <span class="n">c</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">P</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
 
     <span class="n">record</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
     <span class="n">tau_min</span> <span class="o">=</span> <span class="n">_shortest_time_constant</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">baro_aiding</span><span class="p">)</span>
@@ -5004,9 +5114,9 @@ dominate. The sources' variances add up to the total:</p>
         <span class="c1"># --8&lt;-- [end:propagation]</span>
 
     <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">)[</span><span class="n">idx</span><span class="p">]</span>
-    <span class="n">by_source</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">CovarianceResult</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">var</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">cov_NE</span><span class="p">[</span><span class="n">s</span><span class="p">])</span>
+    <span class="n">by_source</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">CovarianceResult</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">var</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="o">*</span><span class="n">cov</span><span class="p">[</span><span class="n">s</span><span class="p">])</span>
                  <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ERROR_SOURCES</span><span class="p">)}</span>
-    <span class="n">total</span> <span class="o">=</span> <span class="n">CovarianceResult</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">var</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">cov_NE</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="n">CovarianceResult</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">var</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="o">*</span><span class="n">cov</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">ErrorBudget</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="n">by_source</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -5109,26 +5219,26 @@ Defaults to True.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/covariance.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">530</span>
-<span class="normal">531</span>
-<span class="normal">532</span>
-<span class="normal">533</span>
-<span class="normal">534</span>
-<span class="normal">535</span>
-<span class="normal">536</span>
-<span class="normal">537</span>
-<span class="normal">538</span>
-<span class="normal">539</span>
-<span class="normal">540</span>
-<span class="normal">541</span>
-<span class="normal">542</span>
-<span class="normal">543</span>
-<span class="normal">544</span>
-<span class="normal">545</span>
-<span class="normal">546</span>
-<span class="normal">547</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">547</span>
 <span class="normal">548</span>
-<span class="normal">549</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">covariance_analysis</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
+<span class="normal">549</span>
+<span class="normal">550</span>
+<span class="normal">551</span>
+<span class="normal">552</span>
+<span class="normal">553</span>
+<span class="normal">554</span>
+<span class="normal">555</span>
+<span class="normal">556</span>
+<span class="normal">557</span>
+<span class="normal">558</span>
+<span class="normal">559</span>
+<span class="normal">560</span>
+<span class="normal">561</span>
+<span class="normal">562</span>
+<span class="normal">563</span>
+<span class="normal">564</span>
+<span class="normal">565</span>
+<span class="normal">566</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">covariance_analysis</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">IMUSpec</span><span class="p">,</span>
                         <span class="n">baro_aiding</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                         <span class="n">step_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CovarianceResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Predicts the spread of the navigation errors with a linearized error model.</span>
@@ -5648,7 +5758,8 @@ estimate 10 m too high is a −10 m Down error:</p>
 each landing's decision-height gate and turns them into the angles a pilot
 would be off the approach, seen from the aim point. A trial succeeds when
 both angles are within the landing's limits, and the share that succeed
-estimates the probability of a successful landing.</p>
+estimates the probability of a successful landing. <code>landing_prediction</code>
+gives the same probability from a covariance analysis, without the trials.</p>
 <p>The aircraft is assumed to be guided by its <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> estimate: the estimate
 follows the planned approach, so the aircraft itself is off the approach by
 the opposite of the navigation error.</p>
@@ -5742,6 +5853,76 @@ path, shape (n_trials,) [rad].</p>
           –
           <div class="doc-md-description">
             <p>The 95% Wilson interval (low, high) of the probability.</p>
+          </div>
+        </li>
+    </ul>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="ins_sim.evaluation.landing.LandingPrediction" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">LandingPrediction</span>
+
+
+<a href="#ins_sim.evaluation.landing.LandingPrediction" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code></p>
+
+
+
+        <p>How likely a landing is to succeed, from a covariance analysis.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingPrediction.gate">gate</span></code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingGate&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.LandingGate&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.LandingGate">LandingGate</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The landing's gate and limits.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingPrediction.probability">probability</span></code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Predicted probability that both angles are within the
+limits.</p>
           </div>
         </li>
     </ul>
@@ -5870,25 +6051,7 @@ when the mission has none.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 52</span>
-<span class="normal"> 53</span>
-<span class="normal"> 54</span>
-<span class="normal"> 55</span>
-<span class="normal"> 56</span>
-<span class="normal"> 57</span>
-<span class="normal"> 58</span>
-<span class="normal"> 59</span>
-<span class="normal"> 60</span>
-<span class="normal"> 61</span>
-<span class="normal"> 62</span>
-<span class="normal"> 63</span>
-<span class="normal"> 64</span>
-<span class="normal"> 65</span>
-<span class="normal"> 66</span>
-<span class="normal"> 67</span>
-<span class="normal"> 68</span>
-<span class="normal"> 69</span>
-<span class="normal"> 70</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 70</span>
 <span class="normal"> 71</span>
 <span class="normal"> 72</span>
 <span class="normal"> 73</span>
@@ -5918,7 +6081,25 @@ when the mission has none.</p>
 <span class="normal"> 97</span>
 <span class="normal"> 98</span>
 <span class="normal"> 99</span>
-<span class="normal">100</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">landing_assessment</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">mc</span><span class="p">:</span> <span class="s2">"MonteCarloResult"</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">landing_assessment</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">mc</span><span class="p">:</span> <span class="s2">"MonteCarloResult"</span>
                        <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">LandingSuccess</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Estimates each landing's probability of success from a Monte Carlo run.</span>
 
@@ -5967,6 +6148,234 @@ when the mission has none.</p>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the trials have </span><span class="si">{</span><span class="n">mc</span><span class="o">.</span><span class="n">est_L_b</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> samples and the truth "</span>
                          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">)</span><span class="si">}</span><span class="s2">: they are not from the same run"</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">_assess</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">_error_at</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">mc</span><span class="p">))</span> <span class="k">for</span> <span class="n">gate</span> <span class="ow">in</span> <span class="n">truth</span><span class="o">.</span><span class="n">landings</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.evaluation.landing.landing_prediction" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">landing_prediction</span>
+
+
+<a href="#ins_sim.evaluation.landing.landing_prediction" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">landing_prediction</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></span><span class="p">,</span> <span class="n">cov</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CovarianceResult&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.covariance.CovarianceResult&lt;/code&gt;)" href="#ins_sim.evaluation.covariance.CovarianceResult">CovarianceResult</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingPrediction&lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.landing.LandingPrediction&lt;/code&gt;)" href="#ins_sim.evaluation.landing.LandingPrediction">LandingPrediction</a></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Predicts each landing's probability of success from a covariance analysis.</p>
+<p>The probability <code>landing_assessment</code> converges to as the number of
+trials grows, as long as the navigation errors follow the linear model.
+The position error at the gate is Gaussian with zero mean, and its
+covariance is interpolated between the predictions on either side. The
+probability is the share of a fixed set of 131,072 evenly spread points
+of that distribution whose angles are within the limits, so the result
+is repeatable, and good to about 0.001.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>truth</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The truth the prediction was made on, built from a mission.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>cov</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CovarianceResult&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.covariance.CovarianceResult&lt;/code&gt;)" href="#ins_sim.evaluation.covariance.CovarianceResult">CovarianceResult</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The prediction, from
+<code>ins_sim.evaluation.covariance.covariance_analysis</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingPrediction&lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.landing.LandingPrediction&lt;/code&gt;)" href="#ins_sim.evaluation.landing.LandingPrediction">LandingPrediction</a>]</code>
+          –
+          <div class="doc-md-description">
+            <p>list[LandingPrediction]: One per landing, in the order flown; empty
+when the mission has none.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the prediction doesn't end when the truth does.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The flight of <code>landing_assessment</code>, without running any trials:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_mission_text</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.covariance</span><span class="w"> </span><span class="kn">import</span> <span class="n">covariance_analysis</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.landing</span><span class="w"> </span><span class="kn">import</span> <span class="n">landing_prediction</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.sensors.imu</span><span class="w"> </span><span class="kn">import</span> <span class="n">IMUSpec</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory_from_config</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mission</span> <span class="o">=</span> <span class="n">read_mission_text</span><span class="p">(</span><span class="s1">'''</span>
+<span class="gp">... </span><span class="s1">format: 2</span>
+<span class="gp">... </span><span class="s1">simulation_time: </span><span class="si">{dt_s: 0.5}</span>
+<span class="gp">... </span><span class="s1">start:</span>
+<span class="gp">... </span><span class="s1">  airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}</span>
+<span class="gp">... </span><span class="s1">phases:</span>
+<span class="gp">... </span><span class="s1">  - type: landing</span>
+<span class="gp">... </span><span class="s1">    site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}</span>
+<span class="gp">... </span><span class="s1">    approach: </span><span class="si">{speed_kt: 140}</span>
+<span class="gp">... </span><span class="s1">    touchdown: </span><span class="si">{speed_kt: 120}</span>
+<span class="gp">... </span><span class="s1">'''</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">truth</span> <span class="o">=</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">mission</span><span class="p">)</span><span class="o">.</span><span class="n">truth</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">landing</span><span class="p">,</span> <span class="o">=</span> <span class="n">landing_prediction</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">covariance_analysis</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">IMUSpec</span><span class="p">()))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">landing</span><span class="o">.</span><span class="n">probability</span> <span class="o">&gt;</span> <span class="mf">0.95</span>
+<span class="go">True</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">landing_prediction</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">cov</span><span class="p">:</span> <span class="s2">"CovarianceResult"</span>
+                       <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">LandingPrediction</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Predicts each landing's probability of success from a covariance analysis.</span>
+
+<span class="sd">    The probability `landing_assessment` converges to as the number of</span>
+<span class="sd">    trials grows, as long as the navigation errors follow the linear model.</span>
+<span class="sd">    The position error at the gate is Gaussian with zero mean, and its</span>
+<span class="sd">    covariance is interpolated between the predictions on either side. The</span>
+<span class="sd">    probability is the share of a fixed set of 131,072 evenly spread points</span>
+<span class="sd">    of that distribution whose angles are within the limits, so the result</span>
+<span class="sd">    is repeatable, and good to about 0.001.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        truth: The truth the prediction was made on, built from a mission.</span>
+<span class="sd">        cov: The prediction, from</span>
+<span class="sd">            `ins_sim.evaluation.covariance.covariance_analysis`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list[LandingPrediction]: One per landing, in the order flown; empty</span>
+<span class="sd">            when the mission has none.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If the prediction doesn't end when the truth does.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        The flight of `landing_assessment`, without running any trials:</span>
+
+<span class="sd">        &gt;&gt;&gt; from ins_sim.config.checks import read_mission_text</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.evaluation.covariance import covariance_analysis</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.evaluation.landing import landing_prediction</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.sensors.imu import IMUSpec</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import build_trajectory_from_config</span>
+<span class="sd">        &gt;&gt;&gt; mission = read_mission_text('''</span>
+<span class="sd">        ... format: 2</span>
+<span class="sd">        ... simulation_time: {dt_s: 0.5}</span>
+<span class="sd">        ... start:</span>
+<span class="sd">        ...   airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}</span>
+<span class="sd">        ... phases:</span>
+<span class="sd">        ...   - type: landing</span>
+<span class="sd">        ...     site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}</span>
+<span class="sd">        ...     approach: {speed_kt: 140}</span>
+<span class="sd">        ...     touchdown: {speed_kt: 120}</span>
+<span class="sd">        ... ''')</span>
+<span class="sd">        &gt;&gt;&gt; truth = build_trajectory_from_config(mission).truth</span>
+<span class="sd">        &gt;&gt;&gt; landing, = landing_prediction(truth, covariance_analysis(truth, IMUSpec()))</span>
+<span class="sd">        &gt;&gt;&gt; landing.probability &gt; 0.95</span>
+<span class="sd">        True</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">cov</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the prediction ends at </span><span class="si">{</span><span class="n">cov</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s and the truth at "</span>
+                         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s: they are not of the same flight"</span><span class="p">)</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">cov</span><span class="o">.</span><span class="n">cov_delta_r_eb_n</span>
+    <span class="n">predictions</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">gate</span> <span class="ow">in</span> <span class="n">truth</span><span class="o">.</span><span class="n">landings</span><span class="p">:</span>
+        <span class="n">P_gate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">cov</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">P</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+                           <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)])</span>
+        <span class="n">predictions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">LandingPrediction</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">_probability</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">P_gate</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">predictions</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -6044,48 +6453,48 @@ flown, and above the glide path.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">103</span>
-<span class="normal">104</span>
-<span class="normal">105</span>
-<span class="normal">106</span>
-<span class="normal">107</span>
-<span class="normal">108</span>
-<span class="normal">109</span>
-<span class="normal">110</span>
-<span class="normal">111</span>
-<span class="normal">112</span>
-<span class="normal">113</span>
-<span class="normal">114</span>
-<span class="normal">115</span>
-<span class="normal">116</span>
-<span class="normal">117</span>
-<span class="normal">118</span>
-<span class="normal">119</span>
-<span class="normal">120</span>
-<span class="normal">121</span>
-<span class="normal">122</span>
-<span class="normal">123</span>
-<span class="normal">124</span>
-<span class="normal">125</span>
-<span class="normal">126</span>
-<span class="normal">127</span>
-<span class="normal">128</span>
-<span class="normal">129</span>
-<span class="normal">130</span>
-<span class="normal">131</span>
-<span class="normal">132</span>
-<span class="normal">133</span>
-<span class="normal">134</span>
-<span class="normal">135</span>
-<span class="normal">136</span>
-<span class="normal">137</span>
-<span class="normal">138</span>
-<span class="normal">139</span>
-<span class="normal">140</span>
-<span class="normal">141</span>
-<span class="normal">142</span>
-<span class="normal">143</span>
-<span class="normal">144</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">:</span> <span class="s2">"LandingGate"</span><span class="p">,</span> <span class="n">delta_r_eb_n</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">:</span> <span class="s2">"LandingGate"</span><span class="p">,</span> <span class="n">delta_r_eb_n</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span>
                     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Angles an INS-guided aircraft is off the approach at the gate, from the aim point.</span>
 
@@ -6206,38 +6615,38 @@ sensible width when all or none of the trials succeed.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">147</span>
-<span class="normal">148</span>
-<span class="normal">149</span>
-<span class="normal">150</span>
-<span class="normal">151</span>
-<span class="normal">152</span>
-<span class="normal">153</span>
-<span class="normal">154</span>
-<span class="normal">155</span>
-<span class="normal">156</span>
-<span class="normal">157</span>
-<span class="normal">158</span>
-<span class="normal">159</span>
-<span class="normal">160</span>
-<span class="normal">161</span>
-<span class="normal">162</span>
-<span class="normal">163</span>
-<span class="normal">164</span>
-<span class="normal">165</span>
-<span class="normal">166</span>
-<span class="normal">167</span>
-<span class="normal">168</span>
-<span class="normal">169</span>
-<span class="normal">170</span>
-<span class="normal">171</span>
-<span class="normal">172</span>
-<span class="normal">173</span>
-<span class="normal">174</span>
-<span class="normal">175</span>
-<span class="normal">176</span>
-<span class="normal">177</span>
-<span class="normal">178</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wilson_interval</span><span class="p">(</span><span class="n">successes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wilson_interval</span><span class="p">(</span><span class="n">successes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The 95% Wilson score interval of a probability, from n independent trials.</span>
 
 <span class="sd">    Unlike the normal approximation it stays within 0 to 1, and has a</span>

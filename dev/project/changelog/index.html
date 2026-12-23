@@ -2567,6 +2567,12 @@ version may change the API.</p>
   the share of trials within the landing's <code>assess</code> limits, and its 95%
   Wilson interval. The truth of a mission lists its landings' gates as
   <code>landings</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/172">#172</a>)</li>
+<li><strong>Predicting a landing's success without trials.</strong>
+  <code>landing_prediction(truth, cov)</code> gives the same probability from a
+  covariance analysis, using the position error's full 3×3 covariance at
+  the gate and the same angles, along-track error included.
+  <code>CovarianceResult</code> gains <code>cov_ND</code> and <code>cov_ED</code>, which its constructor
+  now requires, and <code>cov_delta_r_eb_n</code>, the whole matrix. (<a href="https://github.com/jorgieo/ins_sim/issues/173">#173</a>)</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
