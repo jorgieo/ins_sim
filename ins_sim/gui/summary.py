@@ -144,6 +144,6 @@ def landing_cards(result) -> list[Card]:
         detail = f"95% interval {_percent(low)} to {_percent(high)}"
         if prediction is not None:
             detail += f", predicted {_percent(prediction.probability)}"
-        cards.append(Card(f"P(success): {landing.gate.label or f'Landing {number}'}",
+        cards.append(Card(f"P(success): {figures.landing_name(landing.gate, number)}",
                           _percent(landing.probability), detail))
     return cards

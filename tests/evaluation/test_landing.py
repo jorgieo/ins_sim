@@ -7,8 +7,8 @@ from scipy.special import ndtr
 from ins_sim.config.checks import read_mission_text
 from ins_sim.core.earth_model import wgs84_radii
 from ins_sim.evaluation.covariance import CovarianceResult
-from ins_sim.evaluation.landing import (approach_angles, landing_assessment, landing_prediction,
-                                        wilson_interval)
+from ins_sim.evaluation.landing import (_angle_jacobian, approach_angles, landing_assessment,
+                                        landing_prediction, wilson_interval)
 from ins_sim.evaluation.monte_carlo import MonteCarloResult
 from ins_sim.trajectory.kinematics import (LandingGate, _last_crossing, _rhumb_line,
                                            build_trajectory_from_config)
@@ -290,3 +290,13 @@ def test_a_prediction_of_another_flight_is_refused(truth):
     shorter = CovarianceResult(0.5 * cov.t, cov.var, cov.cov_NE, cov.cov_ND, cov.cov_ED)
     with pytest.raises(ValueError, match="not of the same flight"):
         landing_prediction(truth, shorter)
+
+
+def test_the_predicted_angle_covariance_is_that_of_small_errors():
+    gate = _gate(heading_deg=35.0)
+    A = np.array([[3.0, 0.0, 0.0], [1.0, 2.0, 0.0], [-0.5, 0.4, 1.0]])      # correlated, metres
+    angles = approach_angles(gate, np.random.default_rng(0).normal(size=(200_000, 3)) @ A.T)
+    J = _angle_jacobian(gate)
+    expected = np.cov(angles)
+    scale = np.sqrt(np.outer(np.diag(expected), np.diag(expected)))
+    assert J @ (A @ A.T) @ J.T / scale == pytest.approx(expected / scale, abs=0.01)

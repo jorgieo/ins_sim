@@ -45,6 +45,7 @@ VISUALIZATION_CHOICES = {
     "position_errors":  "Position Errors",
     "cep":              "Circular Error Probable",
     "error_budget":     "Error Budget",
+    "landings":         "Landings",
     "map":              "Ground Track Map",
 }
 

@@ -107,6 +107,71 @@ def test_pages_build_off_the_gui_thread_and_tabs_reuse_their_views():
     assert report["first_dir_exists"] is False
 
 
+_LANDING_SCRIPT = textwrap.dedent("""
+    import json, sys
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication
+    from ins_sim.gui.widgets import VISUALIZATION_CHOICES
+    from ins_sim.gui.canvas import VisualizationPanel
+    from ins_sim.gui.workers import SimulationWorker
+
+    app = QApplication(sys.argv)
+    panel = VisualizationPanel()
+    results, errors = [], []
+    worker = SimulationWorker(
+        {"trajectory_path": sys.argv[1], "n_iterations": 3, "dt_s": 1.0,
+         "visualizations": {slug: slug == "landings" for slug in VISUALIZATION_CHOICES}},
+        pages_dir=panel.pages_dir())
+    worker.simulation_finished.connect(results.append)
+    worker.error_occurred.connect(errors.append)
+    worker.run()
+    assert not errors, errors
+
+    panel.resize(900, 600)
+    panel.show()
+    panel.render(results[0])
+    count = "document.querySelectorAll('.scatterlayer .trace').length"
+
+    def poll():
+        view = panel.widget(0).view
+        if view is None:
+            return QTimer.singleShot(200, poll)
+        view.page().runJavaScript(count, 0, drawn)
+
+    def drawn(n):
+        if not n:
+            return QTimer.singleShot(200, poll)
+        print("REPORT", json.dumps([panel.tabText(0), panel.count(), n]), flush=True)
+        app.quit()
+
+    QTimer.singleShot(200, poll)
+    QTimer.singleShot(90_000, lambda: app.exit(3))   # watchdog: never hang CI
+    sys.exit(app.exec())
+""")
+
+
+def test_the_landings_page_renders_for_a_mission_with_a_landing(tmp_path):
+    mission = tmp_path / "landing.yaml"
+    mission.write_text("""format: 2
+simulation_time: {dt_s: 1.0}
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}
+phases:
+  - type: landing
+    site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 120}
+""", encoding="utf-8")
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    proc = subprocess.run([sys.executable, "-c", _LANDING_SCRIPT, str(mission)],
+                          capture_output=True, text=True, timeout=180, env=env)
+    assert proc.returncode == 0, proc.stderr
+    line = next(l for l in proc.stdout.splitlines() if l.startswith("REPORT "))
+    title, tabs, traces = json.loads(line.removeprefix("REPORT "))
+    assert (title, tabs) == ("Landings", 1)
+    assert traces >= 3                          # trials, the limits and the ellipse
+
+
 def test_worker_creates_no_run_folder_when_no_page_is_selected(tmp_path):
     from ins_sim.config import default_imu_spec_path, default_trajectory_path
     from ins_sim.gui.pages import PAGES

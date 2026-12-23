@@ -4,12 +4,15 @@ Uses a tiny synthetic SimulationResult-shaped namespace so no Qt, no
 event loop, and no real Monte Carlo run are needed.
 """
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
 import plotly.graph_objects as go
 
+from ins_sim.evaluation.landing import landing_assessment, landing_prediction
 from ins_sim.gui import figures
+from ins_sim.trajectory.kinematics import LandingGate
 
 N_TRIALS = 4
 M = 240
@@ -165,6 +168,22 @@ def _with_budget(result):
     return result
 
 
+def _with_landings(result, limits_deg):
+    """Adds a landing per limit [deg]: an early gate, 1200 m from its aim point."""
+    truth = result.truth
+    truth.tau_i = truth.t[1] - truth.t[0]
+    truth.landings = tuple(
+        LandingGate(phase=i, label=label, t=(i + 0.5) * truth.tau_i, heading=0.3,
+                    distance=1200.0, height=60.0, azimuth_limit=np.radians(limit),
+                    elevation_limit=np.radians(limit))
+        for i, (label, limit) in enumerate(limits_deg))
+    if getattr(result, "budget", None) is not None:                            # a real one ends with the truth
+        total = result.budget.total
+        result.budget = result.budget._replace(
+            total=replace(total, t=np.append(total.t[:-1], truth.t[-1])))
+    return result
+
+
 def test_band_figures_draw_the_predicted_bounds_only_with_a_budget():
     plain = _synthetic_result()
     assert not any(t.name == "Predicted ±3σ (covariance)" for t in figures.figure_position(plain).data)
@@ -241,3 +260,58 @@ def test_tube_rings_keep_a_normal_where_the_track_stands_still():
     assert np.all(np.isfinite(rings))
     # The standing samples take the first moving sample's east normal.
     np.testing.assert_allclose(rings[0, 0], [0.0, 1.0, 0.0], atol=1e-12)
+
+
+def _named(fig, name):
+    return [t for t in fig.data if t.name == name]
+
+
+def test_landings_figure_has_a_panel_per_landing():
+    result = _with_landings(_with_budget(_synthetic_result()),
+                            [("Full <b>stop</b>", 1.0), (None, 3.0), ("Third", 90.0)])
+    fig = figures.figure_landings(result)
+    trials = landing_assessment(result.truth, result)
+
+    assert [a.text for a in fig.layout.annotations] == [
+        f"{name}: {landing.success.sum()} of {N_TRIALS} trials within the limits"
+        for name, landing in zip(["Full &lt;b>stop&lt;/b>", "Landing 2", "Third"], trials)]
+    within, outside = (_named(fig, f"Trial {where} the limits") for where in ("within", "outside"))
+    boxes = _named(fig, "Limits")
+    ellipses = _named(fig, "Predicted 95% (covariance)")
+    assert len({t.xaxis for t in boxes}) == 3
+    for traces in (within, outside, boxes, ellipses):
+        assert len(traces) == 3 and [t.showlegend for t in traces] == [True, False, False]
+
+    for landing, hit, miss, box, limit in zip(trials, within, outside, boxes, (1.0, 3.0, 90.0)):
+        for trace, which in ((hit, landing.success), (miss, ~landing.success)):
+            np.testing.assert_allclose(trace.x, np.degrees(landing.azimuth[which]))
+            np.testing.assert_allclose(trace.y, np.degrees(landing.elevation[which]))
+            np.testing.assert_array_equal(trace.customdata, np.flatnonzero(which) + 1)
+        assert max(box.x) == max(box.y) == -min(box.x) == -min(box.y)
+        np.testing.assert_allclose(max(box.x), limit)
+        low, high = fig.layout[box.xaxis.replace("x", "xaxis")].range
+        assert low < -limit and limit < high and low < min(np.degrees(landing.azimuth))
+    assert len(fig.layout.shapes) == 6                       # the two zero lines of each panel
+
+
+def test_the_landing_ellipse_is_the_predicted_95_percent():
+    result = _with_landings(_with_budget(_synthetic_result()), [("Only", 1.0)])
+    prediction, = landing_prediction(result.truth, result.budget.total)
+    ellipse, = _named(figures.figure_landings(result), "Predicted 95% (covariance)")
+    points = np.radians([ellipse.x, ellipse.y])
+    # Every point is the 95% Mahalanobis distance of two axes from zero
+    distance2 = np.sum(points * np.linalg.solve(prediction.cov_angles, points), axis=0)
+    np.testing.assert_allclose(distance2, 5.991464547)
+
+
+def test_no_landing_ellipse_without_a_budget_or_when_it_would_be_too_wide():
+    plain = _with_landings(_synthetic_result(), [("Only", 1.0)])
+    assert not _named(figures.figure_landings(plain), "Predicted 95% (covariance)")
+
+    wide = _with_landings(_with_budget(_synthetic_result()), [("Only", 1.0)])
+    total = wide.budget.total
+    wide.budget = wide.budget._replace(total=replace(total, var=total.var + 1e8))
+    fig = figures.figure_landings(wide)
+    ellipse, = _named(fig, "Predicted 95% (covariance)")
+    assert np.isnan(np.asarray(ellipse.x, float)).all()
+    assert "too large for an ellipse" in fig.layout.annotations[0].text

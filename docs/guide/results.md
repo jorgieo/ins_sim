@@ -165,6 +165,26 @@ better accelerometer would barely change the result; better gyros would.
 [Recipes](recipes.md#find-the-dominant-error-source) shows how to act on a
 budget.
 
+## Landings
+
+This tab appears when the mission has a
+[`landing`](../reference/mission-yaml.md#landing). It has one panel per
+landing, and each dot is a trial: how far an aircraft guided by that
+trial's estimate would be off the approach at the decision height, as
+angles seen from where the glide path meets the runway. Azimuth is positive
+to the right of the approach and elevation above the glide path.
+
+The dark blue box is the landing's `assess` limits. A trial inside it, a
+filled dot, is a success; one outside is an open dot. The share inside is
+the P(success) of the landing's [summary card](index.md#running). The
+dashed crimson ellipse is the covariance analysis's prediction, which
+about 95% of the trials should fall in.
+
+Each panel has its own scale, so compare a panel's dots with its box
+rather than with another panel. When the predicted position error is as
+large as the distance left to fly, the angles no longer spread as an
+ellipse, and the panel says so instead of drawing one.
+
 ## How many trials?
 
 The statistics are estimates from a finite number of trials. With 50

@@ -9,7 +9,8 @@ unit-testable headlessly and reusable from the CLI (main.py's saved map).
 
 Chart language matches the rest of the project: navy = truth/mean,
 steelblue = individual trials, crimson = uncertainty bounds (dashed
-crimson: the covariance analysis's prediction), darkorange = fits. The
+crimson: the covariance analysis's prediction), darkorange = fits. On the
+Landings tab navy is the limits, and a trial's marker its outcome. The
 Error Budget tab uses the fixed categorical order in SOURCE_COLORS.
 
 All Monte Carlo trials are always drawn. To keep figures responsive at
@@ -25,6 +26,7 @@ from plotly.subplots import make_subplots
 
 from ins_sim.evaluation.covariance import ERROR_SOURCES
 from ins_sim.evaluation.errors import position_error, velocity_error
+from ins_sim.evaluation.landing import landing_assessment, landing_prediction
 from ins_sim.evaluation.monte_carlo import tube_envelopes, tube_rings
 
 NM = 1852.0
@@ -341,6 +343,105 @@ def figure_error_budget(result, shares=None) -> go.Figure:
         title="Share of the predicted horizontal position variance, by error source",
         xaxis_title="Time (min)", yaxis_title="Share of variance (%)",
         yaxis=dict(range=[0, 100]), hovermode="x unified", **LAYOUT_KW)
+    return fig
+
+
+# =========================================================================
+# Landings
+# =========================================================================
+
+#: Widest azimuth half-width of a landing's 95% ellipse worth drawing [rad].
+#: Beyond it the position error rivals the distance to the aim point, and
+#: the angles no longer follow the first-order prediction.
+_MAX_ELLIPSE_AZIMUTH = np.pi / 2
+
+
+def landing_name(gate, number: int) -> str:
+    """What a landing is called: its label, or its number (from 1) without one."""
+    return gate.label or f"Landing {number}"
+
+
+def _ellipse_95(cov, n=181):
+    """The outline of the 95% ellipse of a 2-D Gaussian about zero, shape (2, n)."""
+    variances, axes = np.linalg.eigh(cov)
+    angle = np.linspace(0.0, 2.0 * np.pi, n)
+    radius = np.sqrt(-2.0 * np.log(0.05))           # of a unit Gaussian
+    return axes * (radius * np.sqrt(np.maximum(variances, 0.0))) @ [np.cos(angle), np.sin(angle)]
+
+
+def _padded(*values):
+    """An axis range holding zero and all the values, with a margin. NaN is ignored."""
+    values = np.concatenate([[0.0], *values])
+    low, high = np.nanmin(values), np.nanmax(values)
+    margin = 0.06 * (high - low)
+    return [low - margin, high + margin]
+
+
+def figure_landings(result) -> go.Figure:
+    """Each trial's azimuth and elevation errors at the decision height [deg].
+
+    One panel per landing, with the limits as a box and the covariance
+    analysis's 95% ellipse when the result has a budget. A panel whose
+    ellipse would be too wide to mean anything says so instead.
+    """
+    trials = landing_assessment(result.truth, result)
+    budget = getattr(result, "budget", None)
+    predicted = ([None] * len(trials) if budget is None
+                 else landing_prediction(result.truth, budget.total))
+    n_cols = int(np.ceil(np.sqrt(len(trials))))
+    n_rows = -(-len(trials) // n_cols)
+    # Labels are the user's text, and plotly reads <tags> in titles
+    names = [landing_name(landing.gate, i).replace("&", "&amp;").replace("<", "&lt;")
+             for i, landing in enumerate(trials, start=1)]
+    fig = make_subplots(
+        rows=n_rows, cols=n_cols, vertical_spacing=0.3 / n_rows, horizontal_spacing=0.2 / n_cols,
+        subplot_titles=[f"{name}: {np.count_nonzero(landing.success)} of "
+                        f"{len(landing.success)} trials within the limits"
+                        for name, landing in zip(names, trials)])
+
+    for i, (landing, prediction) in enumerate(zip(trials, predicted, strict=True)):
+        at = dict(row=i // n_cols + 1, col=i % n_cols + 1)
+        first = i == 0
+        azimuth, elevation = np.rad2deg(landing.azimuth), np.rad2deg(landing.elevation)
+        for within, name, symbol in ((True, "Trial within the limits", "circle"),
+                                     (False, "Trial outside the limits", "circle-open")):
+            which = np.flatnonzero(landing.success == within)
+            fig.add_trace(go.Scatter(
+                x=azimuth[which], y=elevation[which], mode="markers", customdata=which + 1,
+                marker=dict(color="steelblue", size=8, symbol=symbol, opacity=0.8),
+                name=name, legendgroup=name, showlegend=first,
+                hovertemplate=("Trial %{customdata}<br>azimuth %{x:.2f}°<br>"
+                               "elevation %{y:.2f}°<extra></extra>")), **at)
+
+        ellipse = np.full((2, 1), np.nan)                    # drawn as nothing
+        if prediction is not None:
+            outline = np.rad2deg(_ellipse_95(prediction.cov_angles))
+            if np.max(outline[0]) <= np.rad2deg(_MAX_ELLIPSE_AZIMUTH):
+                ellipse = outline
+            else:
+                fig.layout.annotations[i].text += (
+                    "<br><sup>The predicted errors are too large for an ellipse</sup>")
+            fig.add_trace(go.Scatter(
+                x=ellipse[0], y=ellipse[1], mode="lines",
+                line=dict(color=CRIMSON, width=2, dash="dash"), hoverinfo="skip",
+                name="Predicted 95% (covariance)", legendgroup="predicted",
+                showlegend=first), **at)
+
+        az, el = np.rad2deg([landing.gate.azimuth_limit, landing.gate.elevation_limit])
+        fig.add_trace(go.Scatter(
+            x=[-az, az, az, -az, -az], y=[-el, -el, el, el, -el], mode="lines",
+            line=dict(color=NAVY, width=2), name="Limits", legendgroup="limits",
+            showlegend=first, hoverinfo="skip"), **at)
+
+        # After the traces: plotly adds no line to an empty panel
+        zero = dict(line_color="gray", line_width=1, line_dash="dot", layer="below")
+        fig.add_hline(y=0.0, **zero, **at)
+        fig.add_vline(x=0.0, **zero, **at)
+        fig.update_xaxes(title_text="Azimuth error (deg, right +)", zeroline=False,
+                         range=_padded(azimuth, ellipse[0], [-az, az]), **at)
+        fig.update_yaxes(title_text="Elevation error (deg, high +)", zeroline=False,
+                         range=_padded(elevation, ellipse[1], [-el, el]), **at)
+    fig.update_layout(**{**LAYOUT_KW, "margin": dict(l=60, r=20, t=70, b=50)})
     return fig
 
 

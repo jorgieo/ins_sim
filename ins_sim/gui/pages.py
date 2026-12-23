@@ -22,6 +22,7 @@ from ins_sim.gui import figures
 PAGES = (
     ("cep",             "CEP"),
     ("error_budget",    "Error Budget"),
+    ("landings",        "Landings"),
     ("attitude_errors", "Attitude Errors"),
     ("velocity_errors", "Velocity Errors"),
     ("position_errors", "Position Errors"),
@@ -69,12 +70,17 @@ def selected_pages(result) -> list[tuple[str, str]]:
     """The (slug, title) of every page a result shows, in tab order.
 
     Honors the checkboxes in ``result.config["visualizations"]``, and skips
-    the Error Budget page when the result has no budget.
+    the Error Budget page when the result has no budget and the Landings
+    page when the mission has no landing.
     """
     enabled = result.config.get("visualizations", {})
+    empty = set()
+    if getattr(result, "budget", None) is None:
+        empty.add("error_budget")
+    if not getattr(result.truth, "landings", ()):
+        empty.add("landings")
     return [(slug, title) for slug, title in PAGES
-            if enabled.get(slug, False)
-            and not (slug == "error_budget" and getattr(result, "budget", None) is None)]
+            if enabled.get(slug, False) and slug not in empty]
 
 
 def write_pages(result, directory: Path, delta_r_eb_n=None,
@@ -115,6 +121,7 @@ def write_pages(result, directory: Path, delta_r_eb_n=None,
     builders = {
         "cep": lambda: figures.figure_cep(result, horiz_err_nm),
         "error_budget": lambda: figures.figure_error_budget(result, shares),
+        "landings": lambda: figures.figure_landings(result),
         "attitude_errors": lambda: figures.figure_attitude(result),
         "velocity_errors": lambda: figures.figure_velocity(result),
         "position_errors": lambda: figures.figure_position(result, delta_r_eb_n),

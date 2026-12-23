@@ -7,6 +7,7 @@ and 11 minutes into the flight, for three grades of IMU.
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from scipy.special import bdtr, bdtrc
 
@@ -71,6 +72,15 @@ def test_the_prediction_is_within_the_trials_interval(runs, grade):
         assert len(landing.success) == N_TRIALS
         low, high = landing.interval
         assert low <= prediction.probability <= high
+
+
+def test_the_predicted_ellipse_holds_95_percent_of_the_trials(runs):
+    truth, mc, cov = runs("packaged")
+    for landing, prediction in zip(landing_assessment(truth, mc), landing_prediction(truth, cov),
+                                   strict=True):
+        angles = np.stack([landing.azimuth, landing.elevation])
+        distance2 = np.sum(angles * np.linalg.solve(prediction.cov_angles, angles), axis=0)
+        assert np.mean(distance2 <= -2.0 * np.log(0.05)) == pytest.approx(0.95, abs=0.04)
 
 
 def test_rare_successes_are_as_rare_as_predicted(runs):

@@ -61,10 +61,16 @@ class LandingPrediction(NamedTuple):
         gate: The landing's gate and limits.
         probability: Predicted probability that both angles are within the
             limits.
+        cov_angles: Covariance of the azimuth and elevation errors, to
+            first order in the position error, shape (2, 2) [rad²]. It
+            describes their spread only while the position error is small
+            beside the distance to the aim point; the probability has no
+            such limit.
     """
 
     gate: "LandingGate"
     probability: float
+    cov_angles: np.ndarray
 
 
 def landing_assessment(truth: "TruthTrajectory", mc: "MonteCarloResult"
@@ -174,7 +180,8 @@ def landing_prediction(truth: "TruthTrajectory", cov: "CovarianceResult"
     for gate in truth.landings:
         P_gate = np.array([[np.interp(gate.t, cov.t, P[:, i, j]) for j in range(3)]
                            for i in range(3)])
-        predictions.append(LandingPrediction(gate, _probability(gate, P_gate)))
+        J = _angle_jacobian(gate)
+        predictions.append(LandingPrediction(gate, _probability(gate, P_gate), J @ P_gate @ J.T))
     return predictions
 
 
@@ -285,6 +292,16 @@ def _probability(gate, P):
     variances, axes = np.linalg.eigh(P)
     root = axes * np.sqrt(np.maximum(variances, 0.0))
     return float(np.mean(_within_limits(gate, *approach_angles(gate, _normal_points() @ root.T))))
+
+
+def _angle_jacobian(gate):
+    """Derivatives of (azimuth, elevation) by the NED position error at zero error, (2, 3) [rad/m]."""
+    cos_hdg, sin_hdg = np.cos(gate.heading), np.sin(gate.heading)
+    slant2 = gate.distance ** 2 + gate.height ** 2
+    return np.array([
+        [sin_hdg / gate.distance, -cos_hdg / gate.distance, 0.0],
+        [-gate.height * cos_hdg / slant2, -gate.height * sin_hdg / slant2,
+         gate.distance / slant2]])
 
 
 def _within_limits(gate, azimuth, elevation):

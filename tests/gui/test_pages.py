@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from ins_sim.gui import figures, pages
-from test_figures import N_TRIALS, _synthetic_result, _with_budget
+from test_figures import N_TRIALS, _synthetic_result, _with_budget, _with_landings
 
 ALL = {slug: True for slug, _ in pages.PAGES}
 
@@ -40,7 +40,7 @@ def test_writes_the_selected_pages_in_tab_order(run_dir):
 def test_skips_the_error_budget_without_a_budget(run_dir):
     written = pages.write_pages(_result(budget=False), run_dir)
     assert "error_budget" not in [p.slug for p in written]
-    assert len(written) == len(pages.PAGES) - 1
+    assert len(written) == len(pages.PAGES) - 2              # nor landings, with none flown
 
 
 def test_pages_share_one_plotly_bundle_beside_the_run_folders(run_dir):
@@ -115,3 +115,13 @@ def test_shared_position_errors_give_the_same_figures():
     assert figures.figure_map(result, horiz).data[0].lat.shape == \
         figures.figure_map(result).data[0].lat.shape
     assert len(horiz) == N_TRIALS
+
+
+def test_the_landings_page_needs_a_landing(run_dir):
+    result = _result()
+    assert "landings" not in dict(pages.selected_pages(result))
+    _with_landings(result, [("Full stop", 1.0)])
+    result.config = {"visualizations": {"landings": True}}
+    page, = pages.write_pages(result, run_dir)
+    assert (page.slug, page.title) == ("landings", "Landings")
+    assert "Full stop: " in page.path.read_text(encoding="utf-8")

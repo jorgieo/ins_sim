@@ -3,15 +3,12 @@
 Uses the synthetic results of test_figures, so no Qt and no real run.
 """
 
-from dataclasses import replace
-
 import numpy as np
 import pytest
 
 from ins_sim.evaluation.landing import landing_assessment, landing_prediction
-from ins_sim.trajectory.kinematics import LandingGate
 from ins_sim.gui import figures, pages, summary
-from test_figures import _synthetic_result, _with_budget
+from test_figures import _synthetic_result, _with_budget, _with_landings
 
 
 def _result(budget=True):
@@ -97,22 +94,6 @@ def test_without_a_budget_the_predictions_are_dashes():
 def test_the_empty_cards_are_dashes():
     assert [(c.title, c.value) for c in summary.empty_cards()] == [
         (title, summary.NONE) for title in summary.TITLES]
-
-
-def _with_landings(result, limits_deg):
-    """Adds a landing per limit [deg]: an early gate, 1200 m from its aim point."""
-    truth = result.truth
-    truth.tau_i = truth.t[1] - truth.t[0]
-    truth.landings = tuple(
-        LandingGate(phase=i, label=label, t=(i + 0.5) * truth.tau_i, heading=0.3,
-                    distance=1200.0, height=60.0, azimuth_limit=np.radians(limit),
-                    elevation_limit=np.radians(limit))
-        for i, (label, limit) in enumerate(limits_deg))
-    if result.budget is not None:                            # a real one ends with the truth
-        total = result.budget.total
-        result.budget = result.budget._replace(
-            total=replace(total, t=np.append(total.t[:-1], truth.t[-1])))
-    return result
 
 
 def test_each_landing_has_a_card_after_the_others():
