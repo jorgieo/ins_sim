@@ -367,8 +367,8 @@ compares the two mechanizations on the packaged mission.
 ![Navigator minus truth, on a logarithmic scale, when the navigator is fed the truth's own IMU outputs](../assets/theory/round_trip.png)
 
 The navigator, fed the ideal outputs of the packaged mission's truth,
-reproduces the truth to within \(1.1 \times 10^{-8}\) m over the whole
-78 minutes. The difference is floating-point rounding, which accumulates in
+reproduces the truth to within \(2.4 \times 10^{-8}\) m over the whole
+77 minutes. The difference is floating-point rounding, which accumulates in
 small steps. This is the
 [zero-noise round trip](../validation/index.md#zero-noise-round-trip) of the
 Validation page. It proves that the navigator and the truth generator are
@@ -455,8 +455,8 @@ integrating IMU's outputs:
     ```
 
 Each mechanization is exact on the outputs it was built for and about
-18 km off on the other's. On the integrating IMU the precision update is
-100 times closer; the 190 m it keeps comes from the roll into each turn,
+19 km off on the other's. On the integrating IMU the precision update is
+about 80 times closer; the 230 m it keeps comes from the roll into each turn,
 which at 6 °/s is fast for a 1 s step. At the app's 0.1 s it is about 2 m.
 
 ## References

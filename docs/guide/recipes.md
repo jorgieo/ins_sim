@@ -15,8 +15,8 @@ trials at 0.1 s**, or with more trials (see below) for the final numbers.
 The time step decides how finely the truth and the navigator are sampled;
 the run time is proportional to the number of steps. It hardly changes how
 fast the errors grow, because that comes from the sensor errors, not from
-the sampling. On the packaged mission, 50 trials give a CEP growth of 1.24
-nmi/h at a 1 s step and 1.28 nmi/h at 0.1 s, and ±3σ bands that end within
+the sampling. On the packaged mission, 50 trials give a CEP growth of 1.34
+nmi/h at a 1 s step and 1.32 nmi/h at 0.1 s, and ±3σ bands that end within
 10% of each other.
 
 A 1 s step is therefore fine for studying error growth over tens of

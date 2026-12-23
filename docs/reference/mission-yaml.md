@@ -71,10 +71,10 @@ turn or climb would otherwise reach back to it.
 format: 2
 start:
   on_ground:
-    lat_deg: 18.4949
-    lon_deg: -67.1294
+    lat_deg: 18.4900
+    lon_deg: -67.1454
     elevation_ft: 237.0
-    heading_deg: 82.0
+    heading_deg: 72.0
 ```
 
 or, from runway 08 at Rafael Hernández Airport:

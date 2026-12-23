@@ -17,8 +17,8 @@ Examples:
     >>> from ins_sim.config.checks import read_mission
     >>> from ins_sim.config.mission import mission_from_dict
     >>> mission = mission_from_dict(read_mission(default_trajectory_path()))
-    >>> mission.start.site.heading_deg, mission.defaults.bank_angle_deg
-    (82.0, 25.0)
+    >>> mission.start.runway.runway, mission.defaults.bank_angle_deg
+    ('08', 25.0)
     >>> [phase.TYPE for phase in mission.phases][:3]
     ['ground_roll', 'takeoff', 'climb']
 """

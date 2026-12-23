@@ -4,10 +4,8 @@ format: 2
 
 start:
   on_ground:
-    lat_deg:      18.4949
-    lon_deg:     -67.1294
-    elevation_ft: 237.0  # MSL elevation of runway threshold
-    heading_deg:  82.0   # runway heading, flown by the ground roll and takeoff
+    # Runway 08's threshold, elevation and true heading, from the runway table
+    runway: {airport: TJBQ, runway: "08"}
 
 defaults:
   bank_angle_deg: 25.0   # bank angle for inter-waypoint turns

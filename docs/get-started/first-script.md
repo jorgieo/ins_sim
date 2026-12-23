@@ -48,7 +48,7 @@ goes through it step by step.
 `build_trajectory` reads the mission file and flies it, phase by phase,
 sampling the result every `tau_i` seconds: here once a second, like the
 app's *Time step* of 1.00 s. The `truth` it returns holds, at each of the
-4,674 samples, the true position, velocity and attitude, and the outputs a
+4,632 samples, the true position, velocity and attitude, and the outputs a
 perfect IMU would give along the way. The other two values it returns,
 ignored here, describe the mission's sprint speed and turn radius.
 
@@ -72,7 +72,7 @@ Each trial draws its own set of sensor errors, corrupts the perfect IMU
 outputs with them, and runs the strapdown navigator from the true starting
 point, with a drawn alignment error. The result holds every trial's
 estimates: `mc.est_L_b` is the estimated latitude, an array of shape
-(10, 4674), one row per trial. This step takes about a second.
+(10, 4632), one row per trial. This step takes about a second.
 
 The `seed` fixes the random draws, so the run is repeatable. The app uses
 42 as well, which is why this script reproduces its results.
@@ -87,7 +87,7 @@ The `seed` fixes the random draws, so the run is repeatable. The app uses
 latitude, longitude and height differences to metres along North, East and
 Down. The horizontal error is the length of the North and East components,
 and its median across the trials at each moment is the CEP. After one hour
-it is 0.76 nmi, the same as in the app's CEP table.
+it is 1.08 nmi, the same as in the app's CEP table.
 
 ### 5. The plot
 

@@ -2,10 +2,9 @@ format: 2
 name: BQN Rafael Hernandez Departure
 start:
   on_ground:
-    lat_deg: 18.4949
-    lon_deg: -67.1294
-    elevation_ft: 237.0
-    heading_deg: 82.0
+    runway:
+      airport: TJBQ
+      runway: "08"
 defaults:
   bank_angle_deg: 25.0
   max_climb_angle_deg: 15.0
