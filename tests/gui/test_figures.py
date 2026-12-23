@@ -159,8 +159,8 @@ def _with_budget(result):
     parts = {}
     for i, name in enumerate(ERROR_SOURCES):
         var = np.outer((t / 100.0) ** 2 * (i + 1), np.ones(9))
-        parts[name] = CovarianceResult(t, var, np.zeros(len(t)))
-    total = CovarianceResult(t, sum(p.var for p in parts.values()), np.zeros(len(t)))
+        parts[name] = CovarianceResult(t, var, *np.zeros((3, len(t))))
+    total = CovarianceResult(t, sum(p.var for p in parts.values()), *np.zeros((3, len(t))))
     result.budget = ErrorBudget(total, parts)
     return result
 

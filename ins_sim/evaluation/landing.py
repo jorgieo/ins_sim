@@ -4,25 +4,30 @@
 each landing's decision-height gate and turns them into the angles a pilot
 would be off the approach, seen from the aim point. A trial succeeds when
 both angles are within the landing's limits, and the share that succeed
-estimates the probability of a successful landing.
+estimates the probability of a successful landing. `landing_prediction`
+gives the same probability from a covariance analysis, without the trials.
 
 The aircraft is assumed to be guided by its INS estimate: the estimate
 follows the planned approach, so the aircraft itself is off the approach by
 the opposite of the navigation error.
 """
 
+from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import numpy.typing as npt
+from scipy.special import ndtri
 
 from ins_sim.evaluation.errors import position_error
 
 if TYPE_CHECKING:
+    from ins_sim.evaluation.covariance import CovarianceResult
     from ins_sim.evaluation.monte_carlo import MonteCarloResult
     from ins_sim.trajectory.kinematics import LandingGate, TruthTrajectory
 
-__all__ = ["LandingSuccess", "landing_assessment", "approach_angles", "wilson_interval"]
+__all__ = ["LandingSuccess", "LandingPrediction", "landing_assessment", "landing_prediction",
+           "approach_angles", "wilson_interval"]
 
 _Z95 = 1.959963984540054        # 97.5th percentile of the standard normal
 
@@ -47,6 +52,19 @@ class LandingSuccess(NamedTuple):
     success: np.ndarray
     probability: float
     interval: tuple[float, float]
+
+
+class LandingPrediction(NamedTuple):
+    """How likely a landing is to succeed, from a covariance analysis.
+
+    Attributes:
+        gate: The landing's gate and limits.
+        probability: Predicted probability that both angles are within the
+            limits.
+    """
+
+    gate: "LandingGate"
+    probability: float
 
 
 def landing_assessment(truth: "TruthTrajectory", mc: "MonteCarloResult"
@@ -98,6 +116,66 @@ def landing_assessment(truth: "TruthTrajectory", mc: "MonteCarloResult"
         raise ValueError(f"the trials have {mc.est_L_b.shape[1]} samples and the truth "
                          f"{len(truth.t)}: they are not from the same run")
     return [_assess(gate, _error_at(gate.t, truth, mc)) for gate in truth.landings]
+
+
+def landing_prediction(truth: "TruthTrajectory", cov: "CovarianceResult"
+                       ) -> list[LandingPrediction]:
+    """Predicts each landing's probability of success from a covariance analysis.
+
+    The probability `landing_assessment` converges to as the number of
+    trials grows, as long as the navigation errors follow the linear model.
+    The position error at the gate is Gaussian with zero mean, and its
+    covariance is interpolated between the predictions on either side. The
+    probability is the share of a fixed set of 131,072 evenly spread points
+    of that distribution whose angles are within the limits, so the result
+    is repeatable, and good to about 0.001.
+
+    Args:
+        truth: The truth the prediction was made on, built from a mission.
+        cov: The prediction, from
+            `ins_sim.evaluation.covariance.covariance_analysis`.
+
+    Returns:
+        list[LandingPrediction]: One per landing, in the order flown; empty
+            when the mission has none.
+
+    Raises:
+        ValueError: If the prediction doesn't end when the truth does.
+
+    Examples:
+        The flight of `landing_assessment`, without running any trials:
+
+        >>> from ins_sim.config.checks import read_mission_text
+        >>> from ins_sim.evaluation.covariance import covariance_analysis
+        >>> from ins_sim.evaluation.landing import landing_prediction
+        >>> from ins_sim.sensors.imu import IMUSpec
+        >>> from ins_sim.trajectory.kinematics import build_trajectory_from_config
+        >>> mission = read_mission_text('''
+        ... format: 2
+        ... simulation_time: {dt_s: 0.5}
+        ... start:
+        ...   airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}
+        ... phases:
+        ...   - type: landing
+        ...     site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}
+        ...     approach: {speed_kt: 140}
+        ...     touchdown: {speed_kt: 120}
+        ... ''')
+        >>> truth = build_trajectory_from_config(mission).truth
+        >>> landing, = landing_prediction(truth, covariance_analysis(truth, IMUSpec()))
+        >>> landing.probability > 0.95
+        True
+    """
+    if not np.isclose(cov.t[-1], truth.t[-1]):
+        raise ValueError(f"the prediction ends at {cov.t[-1]:g} s and the truth at "
+                         f"{truth.t[-1]:g} s: they are not of the same flight")
+    P = cov.cov_delta_r_eb_n
+    predictions = []
+    for gate in truth.landings:
+        P_gate = np.array([[np.interp(gate.t, cov.t, P[:, i, j]) for j in range(3)]
+                           for i in range(3)])
+        predictions.append(LandingPrediction(gate, _probability(gate, P_gate)))
+    return predictions
 
 
 def approach_angles(gate: "LandingGate", delta_r_eb_n: npt.ArrayLike
@@ -188,11 +266,37 @@ def _error_at(t, truth, mc):
     return (1.0 - part) * delta_r[:, 0] + part * delta_r[:, 1]
 
 
+@cache
+def _normal_points(n=2 ** 17):
+    """n evenly spread points of the standard normal distribution in 3-D, shape (n, 3).
+
+    An additive recurrence on the powers of the root of g^4 = g + 1, which
+    fills the unit cube evenly, mapped through the normal's inverse CDF.
+    """
+    g = 1.2207440846057596
+    points = ndtri((0.5 + np.arange(1, n + 1)[:, None] * g ** -np.arange(1.0, 4.0)) % 1.0)
+    points.setflags(write=False)            # shared by every call
+    return points
+
+
+def _probability(gate, P):
+    """The probability of success with a position-error covariance P at the gate, (3, 3) [m²]."""
+    # A square root by eigenvalues, as P may be singular
+    variances, axes = np.linalg.eigh(P)
+    root = axes * np.sqrt(np.maximum(variances, 0.0))
+    return float(np.mean(_within_limits(gate, *approach_angles(gate, _normal_points() @ root.T))))
+
+
+def _within_limits(gate, azimuth, elevation):
+    """Whether each pair of angles is within the gate's limits."""
+    return ((np.abs(azimuth) <= gate.azimuth_limit)
+            & (np.abs(elevation) <= gate.elevation_limit))
+
+
 def _assess(gate, delta_r):
     """The `LandingSuccess` of trials with position errors delta_r at the gate."""
     azimuth, elevation = approach_angles(gate, delta_r)
-    success = ((np.abs(azimuth) <= gate.azimuth_limit)
-               & (np.abs(elevation) <= gate.elevation_limit))
+    success = _within_limits(gate, azimuth, elevation)
     n, passed = len(success), int(np.count_nonzero(success))
     return LandingSuccess(gate, azimuth, elevation, success,
                           passed / n if n else float("nan"), wilson_interval(passed, n))

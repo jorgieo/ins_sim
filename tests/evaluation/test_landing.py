@@ -2,10 +2,13 @@
 
 import numpy as np
 import pytest
+from scipy.special import ndtr
 
 from ins_sim.config.checks import read_mission_text
 from ins_sim.core.earth_model import wgs84_radii
-from ins_sim.evaluation.landing import approach_angles, landing_assessment, wilson_interval
+from ins_sim.evaluation.covariance import CovarianceResult
+from ins_sim.evaluation.landing import (approach_angles, landing_assessment, landing_prediction,
+                                        wilson_interval)
 from ins_sim.evaluation.monte_carlo import MonteCarloResult
 from ins_sim.trajectory.kinematics import (LandingGate, _last_crossing, _rhumb_line,
                                            build_trajectory_from_config)
@@ -194,3 +197,68 @@ def test_wilson_interval_matches_published_values(successes, n, expected):
 def test_wilson_interval_refuses_impossible_counts(successes, n):
     with pytest.raises(ValueError, match="between 0 and n"):
         wilson_interval(successes, n)
+
+
+def _covariance(truth, P):
+    """A prediction with position covariances P [m²] at the start, middle and end of the truth."""
+    P = np.broadcast_to(P, (3, 3, 3))
+    var = np.zeros((3, 9))
+    var[:, 6:9] = np.diagonal(P, axis1=1, axis2=2)
+    return CovarianceResult(np.linspace(0.0, truth.t[-1], 3), var, P[:, 0, 1], P[:, 0, 2], P[:, 1, 2])
+
+
+def _on_the_approach(gate, along, across, down):
+    """The NED covariance of independent errors along and across the approach, and down [m]."""
+    c, s = np.cos(gate.heading), np.sin(gate.heading)
+    axes = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+    return axes @ np.diag([along ** 2, across ** 2, down ** 2]) @ axes.T
+
+
+@pytest.mark.parametrize("across, down", [(20.0, 5.0), (60.0, 15.0), (300.0, 40.0),
+                                          (0.0, 15.0), (60.0, 0.0), (0.0, 0.0)])
+def test_the_prediction_matches_the_closed_form_of_independent_axes(truth, across, down):
+    for i, gate in enumerate(truth.landings):
+        P = _on_the_approach(gate, 0.0, across, down)
+        predicted = landing_prediction(truth, _covariance(truth, P))[i]
+        assert predicted.gate is gate
+        # Without an along-track error the limits are distances at the gate
+        glide = np.arctan(gate.height / gate.distance)
+        side = gate.distance * np.tan(gate.azimuth_limit)
+        low, high = (gate.distance * np.tan(glide + s * gate.elevation_limit) - gate.height
+                     for s in (-1, 1))
+        expected = ((2.0 * ndtr(side / across) - 1.0 if across else 1.0)
+                    * (ndtr(high / down) - ndtr(low / down) if down else 1.0))
+        assert predicted.probability == pytest.approx(expected, abs=2e-3)
+
+
+@pytest.mark.parametrize("along, across, down", [(300.0, 300.0, 0.1), (500.0, 40.0, 10.0),
+                                                 (2000.0, 60.0, 5.0)])
+def test_the_prediction_counts_the_along_track_error(truth, along, across, down):
+    gate = truth.landings[0]
+    P = _on_the_approach(gate, along, across, down)
+    sampled = np.random.default_rng(0).multivariate_normal(np.zeros(3), P, size=1_000_000)
+    azimuth, elevation = approach_angles(gate, sampled)
+    expected = np.mean((np.abs(azimuth) <= gate.azimuth_limit)
+                       & (np.abs(elevation) <= gate.elevation_limit))
+    probability = landing_prediction(truth, _covariance(truth, P))[0].probability
+    assert probability == pytest.approx(expected, abs=2e-3)
+    # Leaving the along-track error out would promise far more
+    without = _on_the_approach(gate, 0.0, across, down)
+    assert landing_prediction(truth, _covariance(truth, without))[0].probability > 1.3 * probability
+
+
+def test_the_prediction_is_the_one_at_the_gate(truth):
+    # A covariance growing steadily from none: each landing sees its own time's
+    full = _on_the_approach(truth.landings[0], 100.0, 60.0, 15.0)
+    grown = landing_prediction(truth, _covariance(truth, full * np.array([0.0, 0.5, 1.0])[:, None, None]))
+    for i, gate in enumerate(truth.landings):
+        there = _covariance(truth, full * gate.t / truth.t[-1])
+        assert grown[i].probability == pytest.approx(
+            landing_prediction(truth, there)[i].probability, abs=1e-4)
+
+
+def test_a_prediction_of_another_flight_is_refused(truth):
+    cov = _covariance(truth, np.eye(3))
+    shorter = CovarianceResult(0.5 * cov.t, cov.var, cov.cov_NE, cov.cov_ND, cov.cov_ED)
+    with pytest.raises(ValueError, match="not of the same flight"):
+        landing_prediction(truth, shorter)

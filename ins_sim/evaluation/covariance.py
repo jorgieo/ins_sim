@@ -79,11 +79,17 @@ class CovarianceResult:
             [(m/s)²]; North, East, Down position [m²]. Shape (K, 9).
         cov_NE: Covariance of the North and East position errors, shape
             (K,) [m²].
+        cov_ND: Covariance of the North and Down position errors, shape
+            (K,) [m²].
+        cov_ED: Covariance of the East and Down position errors, shape
+            (K,) [m²].
     """
 
     t: np.ndarray
     var: np.ndarray
     cov_NE: np.ndarray
+    cov_ND: np.ndarray
+    cov_ED: np.ndarray
 
     @property
     def sigma_delta_psi_nb_n(self) -> np.ndarray:
@@ -101,6 +107,14 @@ class CovarianceResult:
         return np.sqrt(self.var[:, 6:9])
 
     @property
+    def cov_delta_r_eb_n(self) -> np.ndarray:
+        """Covariance matrix of the position error delta_r_eb^n, shape (K, 3, 3) [m²]."""
+        var_N, var_E, var_D = self.var[:, 6:9].T
+        return np.stack([var_N, self.cov_NE, self.cov_ND,
+                         self.cov_NE, var_E, self.cov_ED,
+                         self.cov_ND, self.cov_ED, var_D], axis=-1).reshape(-1, 3, 3)
+
+    @property
     def cep(self) -> np.ndarray:
         """Circular error probable of the horizontal position, shape (K,) [m].
 
@@ -112,7 +126,9 @@ class CovarianceResult:
     def __add__(self, other: "CovarianceResult") -> "CovarianceResult":
         """Combines independent error sources: their variances add."""
         return CovarianceResult(self.t, self.var + other.var,
-                                self.cov_NE + other.cov_NE)
+                                self.cov_NE + other.cov_NE,
+                                self.cov_ND + other.cov_ND,
+                                self.cov_ED + other.cov_ED)
 
 
 class ErrorBudget(NamedTuple):
@@ -493,12 +509,13 @@ def error_budget(truth: "TruthTrajectory", spec: IMUSpec,
     scale[:, 6], scale[:, 7], scale[:, 8] = R_N + h, (R_E + h) * np.cos(L), -1.0
 
     var = np.zeros((len(terms), len(idx), 9))
-    cov_NE = np.zeros((len(terms), len(idx)))
+    cov = np.zeros((len(terms), 3, len(idx)))              # NE, ND and ED
     diag = np.arange(9)
 
     def record(k):
         var[:, k] = P[:, diag, diag] * scale[k] ** 2
-        cov_NE[:, k] = P[:, LAT, LON] * scale[k, 6] * scale[k, 7]
+        for c, (i, j) in enumerate(((LAT, LON), (LAT, HGT), (LON, HGT))):
+            cov[:, c, k] = P[:, i, j] * scale[k, i] * scale[k, j]
 
     record(0)
     tau_min = _shortest_time_constant(spec, baro_aiding)
@@ -521,9 +538,9 @@ def error_budget(truth: "TruthTrajectory", spec: IMUSpec,
         # --8<-- [end:propagation]
 
     t = np.asarray(truth.t)[idx]
-    by_source = {name: CovarianceResult(t, var[s], cov_NE[s])
+    by_source = {name: CovarianceResult(t, var[s], *cov[s])
                  for s, name in enumerate(ERROR_SOURCES)}
-    total = CovarianceResult(t, var.sum(axis=0), cov_NE.sum(axis=0))
+    total = CovarianceResult(t, var.sum(axis=0), *cov.sum(axis=0))
     return ErrorBudget(total, by_source)
 
 

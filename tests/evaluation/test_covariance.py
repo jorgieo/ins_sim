@@ -41,6 +41,8 @@ def test_the_sources_add_up_to_the_total(truth):
     assert list(budget.by_source) == list(ERROR_SOURCES)
     summed = reduce(operator.add, budget.by_source.values())
     np.testing.assert_allclose(summed.var, budget.total.var, rtol=1e-12)
+    np.testing.assert_allclose(summed.cov_delta_r_eb_n, budget.total.cov_delta_r_eb_n,
+                               rtol=1e-9, atol=1e-12)
     np.testing.assert_allclose(budget.total.var,
                                covariance_analysis(truth, spec).var, rtol=1e-12)
 
@@ -55,6 +57,26 @@ def test_only_the_error_source_that_is_on_contributes(truth):
     budget = error_budget(truth, IMUSpec(**{**ZERO_SENSORS, "gyro_br_std": 1e-7}))
     for name, part in budget.by_source.items():
         assert (part.var[-1].max() > 0.0) == (name == "Gyro biases")
+
+
+def test_the_position_covariance_has_the_down_terms_and_signs():
+    """Accelerometer scale factors on a steep climb: the closed form, 0.5·t² times the acceleration."""
+    slope = np.radians(20.0)
+    path = NEDSplinePath([[0.0, 0.0, 0.0],
+                          [6000.0 * np.cos(slope), 0.0, -6000.0 * np.sin(slope)]])
+    truth = TruthTrajectory.from_spline(path, speed=200.0, tau_i=0.1)
+    sf = 1e-4
+    cov = covariance_analysis(truth, IMUSpec(**ZERO_SENSORS, accel_sf_std=sf), baro_aiding=False)
+    C, f = truth.C_b_n[0].as_matrix(), truth.f_ib_b[0]
+    k = -3                                                # the spline's last sample stops dead
+    J = 0.5 * cov.t[k] ** 2 * C * f                       # error per unit scale factor, by axis
+    expected = sf ** 2 * J @ J.T
+    P = cov.cov_delta_r_eb_n
+    assert P.shape == (len(cov.t), 3, 3)
+    assert abs(expected[0, 2]) > 0.3 * expected[0, 0]     # a North-Down term worth checking
+    np.testing.assert_allclose(P[k], expected, atol=0.01 * expected.max())
+    np.testing.assert_array_equal(P[k], P[k].T)
+    np.testing.assert_array_equal(np.diagonal(P, axis1=1, axis2=2), cov.var[:, 6:9])
 
 
 def test_the_initial_spread_is_the_alignment_spread(truth):
