@@ -160,6 +160,14 @@ version may change the API.
   distance, duration, and start and end speeds, with the whole flight's
   distance and duration. `preview_track` returns the same summary with its
   track, as `summary`. ([#169])
+- **The probability of a successful landing.** `landing_assessment(truth,
+  mc)` in `ins_sim.evaluation.landing` takes each Monte Carlo trial's
+  position error at a landing's decision-height gate and gives the
+  azimuth and elevation errors of an aircraft guided by that estimate,
+  seen from where the glide path meets the runway. It returns the angles,
+  the share of trials within the landing's `assess` limits, and its 95%
+  Wilson interval. The truth of a mission lists its landings' gates as
+  `landings`. ([#172])
 
 ### Fixed
 
@@ -373,6 +381,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#165]: https://github.com/jorgieo/ins_sim/issues/165
 [#168]: https://github.com/jorgieo/ins_sim/issues/168
 [#169]: https://github.com/jorgieo/ins_sim/issues/169
+[#172]: https://github.com/jorgieo/ins_sim/issues/172
 
 ## [0.4.0] - 2026-11-23
 

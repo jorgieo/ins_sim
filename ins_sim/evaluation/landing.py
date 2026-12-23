@@ -1,0 +1,193 @@
+"""Landing assessment: how likely an INS-guided approach is to end in a landing.
+
+`landing_assessment` takes the navigation errors of a Monte Carlo run at
+each landing's decision-height gate and turns them into the angles a pilot
+would be off the approach, seen from the aim point. A trial succeeds when
+both angles are within the landing's limits, and the share that succeed
+estimates the probability of a successful landing.
+
+The aircraft is assumed to be guided by its INS estimate: the estimate
+follows the planned approach, so the aircraft itself is off the approach by
+the opposite of the navigation error.
+"""
+
+from typing import TYPE_CHECKING, NamedTuple
+
+import numpy as np
+import numpy.typing as npt
+
+from ins_sim.evaluation.errors import position_error
+
+if TYPE_CHECKING:
+    from ins_sim.evaluation.monte_carlo import MonteCarloResult
+    from ins_sim.trajectory.kinematics import LandingGate, TruthTrajectory
+
+__all__ = ["LandingSuccess", "landing_assessment", "approach_angles", "wilson_interval"]
+
+_Z95 = 1.959963984540054        # 97.5th percentile of the standard normal
+
+
+class LandingSuccess(NamedTuple):
+    """How the trials of a Monte Carlo run fare at one landing's gate.
+
+    Attributes:
+        gate: The landing's gate and limits.
+        azimuth: Azimuth error of each trial, positive right of the
+            approach as flown, shape (n_trials,) [rad].
+        elevation: Elevation error of each trial, positive above the glide
+            path, shape (n_trials,) [rad].
+        success: Whether each trial is within both limits, shape (n_trials,).
+        probability: Share of the trials that succeed; NaN without trials.
+        interval: The 95% Wilson interval (low, high) of the probability.
+    """
+
+    gate: "LandingGate"
+    azimuth: np.ndarray
+    elevation: np.ndarray
+    success: np.ndarray
+    probability: float
+    interval: tuple[float, float]
+
+
+def landing_assessment(truth: "TruthTrajectory", mc: "MonteCarloResult"
+                       ) -> list[LandingSuccess]:
+    """Estimates each landing's probability of success from a Monte Carlo run.
+
+    Each trial's position error is taken where the truth passes the gate,
+    interpolated between the samples on either side of it.
+
+    Args:
+        truth: The truth the trials were run on, built from a mission.
+        mc: The trials, from `ins_sim.evaluation.monte_carlo.run_monte_carlo`.
+
+    Returns:
+        list[LandingSuccess]: One per landing, in the order flown; empty
+            when the mission has none.
+
+    Raises:
+        ValueError: If the trials don't have the truth's number of samples.
+
+    Examples:
+        A five-minute flight to a field, on the default IMU:
+
+        >>> from ins_sim.config.checks import read_mission_text
+        >>> from ins_sim.evaluation.landing import landing_assessment
+        >>> from ins_sim.evaluation.monte_carlo import run_monte_carlo
+        >>> from ins_sim.sensors.imu import IMUSpec
+        >>> from ins_sim.trajectory.kinematics import build_trajectory_from_config
+        >>> mission = read_mission_text('''
+        ... format: 2
+        ... simulation_time: {dt_s: 0.5}
+        ... start:
+        ...   airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}
+        ... phases:
+        ...   - type: landing
+        ...     site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}
+        ...     approach: {speed_kt: 140}
+        ...     touchdown: {speed_kt: 120}
+        ... ''')
+        >>> truth = build_trajectory_from_config(mission).truth
+        >>> mc = run_monte_carlo(truth, IMUSpec(), n_trials=5)
+        >>> landing, = landing_assessment(truth, mc)
+        >>> landing.azimuth.shape
+        (5,)
+        >>> 0.0 <= landing.interval[0] <= landing.probability <= landing.interval[1] <= 1.0
+        True
+    """
+    if mc.est_L_b.shape[1] != len(truth.t):
+        raise ValueError(f"the trials have {mc.est_L_b.shape[1]} samples and the truth "
+                         f"{len(truth.t)}: they are not from the same run")
+    return [_assess(gate, _error_at(gate.t, truth, mc)) for gate in truth.landings]
+
+
+def approach_angles(gate: "LandingGate", delta_r_eb_n: npt.ArrayLike
+                    ) -> tuple[np.ndarray, np.ndarray]:
+    """Angles an INS-guided aircraft is off the approach at the gate, from the aim point.
+
+    The aircraft is at the gate less its position error. Its azimuth error
+    is the angle between the approach course and its direction from the aim
+    point, and its elevation error the elevation of that direction less the
+    glide path's.
+
+    Args:
+        gate: The landing's gate.
+        delta_r_eb_n: Position error at the gate, estimate minus truth,
+            resolved in NED, shape (..., 3) [m].
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: (azimuth, elevation) errors,
+            each of shape (...) [rad]: positive right of the approach as
+            flown, and above the glide path.
+
+    Examples:
+        An estimate 20 m too far left puts the aircraft 20 m to the right:
+
+        >>> import numpy as np
+        >>> from ins_sim.evaluation.landing import approach_angles
+        >>> from ins_sim.trajectory.kinematics import LandingGate
+        >>> gate = LandingGate(phase=0, label=None, t=0.0, heading=0.0, distance=1000.0,
+        ...                    height=50.0, azimuth_limit=0.04, elevation_limit=0.01)
+        >>> azimuth, elevation = approach_angles(gate, [0.0, -20.0, 0.0])
+        >>> round(float(np.degrees(azimuth)), 2)
+        1.15
+    """
+    delta_N, delta_E, delta_D = np.moveaxis(np.asarray(delta_r_eb_n, dtype=float), -1, 0)
+    cos_hdg, sin_hdg = np.cos(gate.heading), np.sin(gate.heading)
+    # Where the aircraft is, from the aim point: back along the approach,
+    # to its right, and up. The planned position is (distance, 0, height).
+    back = gate.distance + (delta_N * cos_hdg + delta_E * sin_hdg)
+    right = delta_N * sin_hdg - delta_E * cos_hdg
+    up = gate.height + delta_D
+    azimuth = np.arctan2(right, back)
+    elevation = (np.arctan2(up, np.hypot(back, right))
+                 - np.arctan2(gate.height, gate.distance))
+    return azimuth, elevation
+
+
+def wilson_interval(successes: int, n: int) -> tuple[float, float]:
+    """The 95% Wilson score interval of a probability, from n independent trials.
+
+    Unlike the normal approximation it stays within 0 to 1, and has a
+    sensible width when all or none of the trials succeed.
+
+    Args:
+        successes: Number of trials that succeed.
+        n: Number of trials.
+
+    Returns:
+        tuple[float, float]: (low, high). Without trials, (0, 1).
+
+    Examples:
+        >>> from ins_sim.evaluation.landing import wilson_interval
+        >>> low, high = wilson_interval(10, 10)
+        >>> round(low, 3), round(high, 3)
+        (0.722, 1.0)
+    """
+    if n == 0:
+        return 0.0, 1.0
+    p, z2 = successes / n, _Z95 ** 2
+    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
+    half = _Z95 / (1 + z2 / n) * np.sqrt(p * (1 - p) / n + z2 / (4 * n * n))
+    # At the ends the bound is exactly 0 or 1, but for rounding
+    return (0.0 if successes == 0 else float(centre - half),
+            1.0 if successes == n else float(centre + half))
+
+
+def _error_at(t, truth, mc):
+    """Each trial's position error at time t, shape (n_trials, 3) [m]."""
+    k = min(max(int(t / truth.tau_i), 0), len(truth.t) - 2)
+    at = slice(k, k + 2)
+    delta_r = position_error(mc.est_L_b[:, at], mc.est_lambda_b[:, at], mc.est_h_b[:, at],
+                             truth.L_b[at], truth.lambda_b[at], truth.h_b[at])
+    part = t / truth.tau_i - k
+    return (1.0 - part) * delta_r[:, 0] + part * delta_r[:, 1]
+
+
+def _assess(gate, delta_r):
+    """The `LandingSuccess` of trials with position errors delta_r at the gate."""
+    azimuth, elevation = approach_angles(gate, delta_r)
+    success = ((np.abs(azimuth) <= gate.azimuth_limit)
+               & (np.abs(elevation) <= gate.elevation_limit))
+    n, passed = len(success), int(np.count_nonzero(success))
+    return LandingSuccess(gate, azimuth, elevation, success,
+                          passed / n if n else float("nan"), wilson_interval(passed, n))

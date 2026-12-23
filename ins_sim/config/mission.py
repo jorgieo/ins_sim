@@ -380,7 +380,7 @@ class Touchdown:
 
     Attributes:
         distance_m: Where it touches down, past the threshold along the
-            runway [m]: the aim point.
+            runway [m].
         speed_kt: Speed at touchdown [kt].
     """
 
@@ -391,6 +391,9 @@ class Touchdown:
 @dataclass(kw_only=True)
 class LandingAssessment:
     """The gate and limits a landing is judged by: the file's `assess`.
+
+    The aim point is where the glide path meets the runway, short of the
+    touchdown.
 
     Attributes:
         decision_height_ft: The gate is where the glide path is this high
@@ -417,7 +420,7 @@ class Landing:
         site: Where the threshold is, the runway's elevation and heading,
             in place of a runway.
         approach: The final and its glide path.
-        touchdown: The aim point and the speed there.
+        touchdown: Where it touches down, and the speed there.
         after_touchdown: 'stop' to roll out to a stop, 'touch_and_go' to
             take off again, or 'end' to end the mission at touchdown.
         rollout_decel_mps2: Deceleration on a stop's rollout [m/s²], or

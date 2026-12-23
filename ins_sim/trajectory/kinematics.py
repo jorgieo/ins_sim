@@ -40,6 +40,34 @@ _TINY_TURN = np.radians(1e-6)           # a turn this small is never flown [rad]
 V_HOLD_HEADING = 1.0   # below this horizontal speed [m/s] the heading is held
 
 
+class LandingGate(NamedTuple):
+    """The decision-height gate of one landing, and the limits it is judged by there.
+
+    The gate is the point on the final where the glide path is the decision
+    height above the threshold. Its aim point is where the glide path meets
+    the runway, short of the touchdown, as the flare floats beyond it.
+
+    Attributes:
+        phase: Index in the mission's `phases` of the landing.
+        label: The landing's label, or None.
+        t: Time the truth passes the gate [s], between two samples.
+        heading: True heading of the final and the runway [rad].
+        distance: Ground distance from the gate to the aim point [m].
+        height: Height of the gate above the aim point [m].
+        azimuth_limit: Largest azimuth error, either side [rad].
+        elevation_limit: Largest elevation error, above or below [rad].
+    """
+
+    phase: int
+    label: str | None
+    t: float
+    heading: float
+    distance: float
+    height: float
+    azimuth_limit: float
+    elevation_limit: float
+
+
 def _euler_from_velocity(v_eb_n, tau_i, g_ref, edge_order=1):
     """Derives roll/pitch/heading Euler angles from a NED velocity profile.
 
@@ -149,7 +177,12 @@ class TruthTrajectory:
         oversample (int | None): Profile samples per IMU interval for
             integrated IMU outputs, or None for the exact inverse of the
             basic strapdown update.
+        landings (tuple[LandingGate, ...]): The gate of each landing, in
+            the order flown, when a mission with landings built the truth;
+            otherwise empty.
     """
+    landings: tuple[LandingGate, ...] = ()
+
     def __init__(self, pos_profile: np.ndarray, v_eb_n: np.ndarray,
                  euler_nb: np.ndarray, tau_i: float,
                  L_b0_deg: float = 38.97, lambda_b0_deg: float = -76.49,
@@ -1819,7 +1852,60 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
     truth = TruthTrajectory(flown.pos, flown.vel, euler, tau_i,
                             L_b0_deg=lat0_deg, lambda_b0_deg=lon0_deg,
                             h_b0=alt0_msl, oversample=oversample)
+    truth.landings = _landing_gates(cfg, truth, flown.phase_first)
     return MissionTrajectory(truth, flown.v_sprint, flown.R_turn)
+
+
+def _landing_gates(cfg, truth, phase_first):
+    """Finds where the truth passes each landing's decision-height gate.
+
+    Args:
+        cfg: The checked mission, as for `build_trajectory_from_config`.
+        truth: The mission's truth.
+        phase_first: The profile sample each phase starts on, one per phase.
+
+    Returns:
+        tuple[LandingGate, ...]: One gate per landing, in the order flown.
+    """
+    every = truth.oversample or 1           # profile samples per truth sample
+    gates = []
+    for i, phase in enumerate(cfg["phases"]):
+        if phase["type"] != "landing":
+            continue
+        approach, assess = ({**LANDING_SECTIONS[key], **(phase.get(key) or {})}
+                            for key in ("approach", "assess"))
+        site = phase["site"]
+        heading = np.radians(float(site["heading_deg"]))
+        tan_gamma = np.tan(np.radians(float(approach["glide_path_deg"])))
+        height = float(assess["decision_height_ft"]) * _FT
+        crossing = float(approach["threshold_crossing_height_ft"]) * _FT
+        before_threshold = (height - crossing) / tan_gamma
+
+        # How far before the threshold each sample of the landing is. The
+        # join may cross the gate's distance on the way out, so the gate is
+        # the last crossing inward.
+        first = phase_first[i] // every
+        end = -(-phase_first[i + 1] // every) + 1 if i + 1 < len(phase_first) else None
+        lat = np.radians(float(site["lat_deg"]))
+        R_N, R_E = _radii(lat)
+        d_lambda = truth.lambda_b[first:end] - np.radians(float(site["lon_deg"]))
+        d_lambda = (d_lambda + np.pi) % (2.0 * np.pi) - np.pi
+        h = float(site["elevation_ft"]) * _FT + height
+        before = -((truth.L_b[first:end] - lat) * (R_N + h) * np.cos(heading)
+                   + d_lambda * (R_E + h) * np.cos(lat) * np.sin(heading))
+        outside = np.flatnonzero(before >= before_threshold)
+        # A gate at the very start of the final may lie a hair outside the track
+        k = int(outside[-1]) if len(outside) else int(np.argmax(before))
+        k = min(k, len(before) - 2)
+        part = (before[k] - before_threshold) / (before[k] - before[k + 1])
+        t = truth.t[first + k] + float(np.clip(part, 0.0, 1.0)) * truth.tau_i
+
+        gates.append(LandingGate(
+            phase=i, label=phase.get("label"), t=float(t), heading=float(heading),
+            distance=float(height / tan_gamma), height=height,
+            azimuth_limit=float(np.radians(float(assess["azimuth_limit_deg"]))),
+            elevation_limit=float(np.radians(float(assess["elevation_limit_deg"])))))
+    return tuple(gates)
 
 
 class _Flown(NamedTuple):

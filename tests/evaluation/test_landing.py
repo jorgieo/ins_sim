@@ -1,0 +1,179 @@
+"""The landing assessment: the gate, the angles seen from the aim point, and the success share."""
+
+import numpy as np
+import pytest
+
+from ins_sim.config.checks import read_mission_text
+from ins_sim.core.earth_model import wgs84_radii
+from ins_sim.evaluation.landing import approach_angles, landing_assessment, wilson_interval
+from ins_sim.evaluation.monte_carlo import MonteCarloResult
+from ins_sim.trajectory.kinematics import LandingGate, _rhumb_line, build_trajectory_from_config
+
+FT = 0.3048
+SITE = (18.49, -67.13, 80.0, 237.0)     # lat_deg, lon_deg, heading_deg, elevation_ft
+
+# Two landings on the same site, with different gates and touchdowns. The
+# first is entered over the threshold, flying out along the approach, so it
+# passes the gate's distance on the way out too.
+MISSION = """format: 2
+simulation_time: {dt_s: 0.1}
+start:
+  airborne: {lat_deg: 18.49, lon_deg: -67.13, alt_ft: 2000, heading_deg: 260, speed_kt: 160}
+phases:
+  - type: landing
+    label: First
+    site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 125}
+    after_touchdown: touch_and_go
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - {type: climb, pitch_deg: 8, speed_kt: 160, to_altitude_ft: 2000}
+  - type: landing
+    site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}
+    approach: {speed_kt: 140, glide_path_deg: 3.5, threshold_crossing_height_ft: 60}
+    touchdown: {speed_kt: 125, distance_m: 420}
+    assess: {decision_height_ft: 300, azimuth_limit_deg: 1.5, elevation_limit_deg: 0.5}
+    after_touchdown: end
+"""
+# (phase, label, decision height [ft], crossing height [ft], glide path, limits [deg])
+EXPECTED = [(0, "First", 200.0, 50.0, 3.0, 2.5, 0.7), (3, None, 300.0, 60.0, 3.5, 1.5, 0.5)]
+
+
+@pytest.fixture(scope="module")
+def truth():
+    return build_trajectory_from_config(read_mission_text(MISSION), tau_i=0.1).truth
+
+
+def _gate(heading_deg=0.0, distance=1000.0, glide_deg=3.0, az_deg=2.5, el_deg=0.7):
+    return LandingGate(phase=0, label=None, t=0.0, heading=np.radians(heading_deg),
+                       distance=distance, height=distance * np.tan(np.radians(glide_deg)),
+                       azimuth_limit=np.radians(az_deg), elevation_limit=np.radians(el_deg))
+
+
+def _trials(truth, errors):
+    """A Monte Carlo result whose trials are off the truth by constant NED errors [m]."""
+    errors = np.asarray(errors, dtype=float).reshape(-1, 3)
+    R_N, R_E = wgs84_radii(truth.L_b)
+    unused = np.zeros((len(errors), 0, 3))
+    return MonteCarloResult(
+        est_r_lb_l=unused, est_euler_nb=unused, est_v_eb_n=unused, delta_psi_nb_n=unused,
+        est_L_b=truth.L_b + errors[:, :1] / (R_N + truth.h_b),
+        est_lambda_b=truth.lambda_b + errors[:, 1:2] / ((R_E + truth.h_b) * np.cos(truth.L_b)),
+        est_h_b=truth.h_b - errors[:, 2:])
+
+
+@pytest.mark.parametrize("tau_i, oversample", [(0.1, None), (1.0, None), (1.0, 10)])
+def test_the_truth_passes_each_gate_when_the_gate_says(tau_i, oversample):
+    truth = build_trajectory_from_config(read_mission_text(MISSION), tau_i=tau_i,
+                                         oversample=oversample).truth
+    lat, lon, hdg, elev_ft = SITE
+    assert len(truth.landings) == len(EXPECTED)
+    for gate, (phase, label, dh_ft, tch_ft, glide_deg, az, el) in zip(truth.landings, EXPECTED):
+        assert (gate.phase, gate.label) == (phase, label)
+        assert np.degrees([gate.heading, gate.azimuth_limit, gate.elevation_limit]
+                          ) == pytest.approx([hdg, az, el])
+        # The gate and the aim point are both on the glide path
+        tan_gamma = np.tan(np.radians(glide_deg))
+        assert gate.height == pytest.approx(dh_ft * FT)
+        assert gate.distance == pytest.approx(dh_ft * FT / tan_gamma)
+        # The truth is there then: on the centreline, at the decision height
+        L_b, lambda_b, h_b = (np.interp(gate.t, truth.t, x)
+                              for x in (truth.L_b, truth.lambda_b, truth.h_b))
+        bearing, dist = _rhumb_line(np.degrees(L_b), np.degrees(lambda_b), lat, lon, h_b)
+        assert dist == pytest.approx((dh_ft - tch_ft) * FT / tan_gamma, abs=0.5)
+        assert bearing == pytest.approx(hdg, abs=0.1)
+        assert h_b == pytest.approx((elev_ft + dh_ft) * FT, abs=0.5)
+    assert truth.landings[0].t < truth.landings[1].t
+
+
+def test_a_mission_without_landings_has_nothing_to_assess():
+    head = MISSION.split("phases:")[0]
+    truth = build_trajectory_from_config(read_mission_text(
+        head + "phases:\n  - {type: speed_ramp, duration_s: 5, speed_end_kt: 170}\n"),
+        tau_i=0.5).truth
+    assert truth.landings == ()
+    assert landing_assessment(truth, _trials(truth, [0, 0, 0])) == []
+
+
+def test_no_error_gives_no_angles(truth):
+    for landing in landing_assessment(truth, _trials(truth, [0, 0, 0])):
+        assert landing.azimuth == pytest.approx(0.0, abs=1e-9)
+        assert landing.elevation == pytest.approx(0.0, abs=1e-9)
+        assert landing.success.all() and landing.probability == 1.0
+
+
+@pytest.mark.parametrize("heading_deg", [0.0, 80.0, 215.0])
+def test_the_aircraft_is_off_by_the_opposite_of_the_error(heading_deg):
+    gate = _gate(heading_deg)
+    psi = np.radians(heading_deg)
+    ahead = np.array([np.cos(psi), np.sin(psi), 0.0])
+    right = np.array([-np.sin(psi), np.cos(psi), 0.0])
+    down = np.array([0.0, 0.0, 1.0])
+    H = gate.height
+
+    # The estimate to the right: the aircraft is to the left
+    azimuth, elevation = approach_angles(gate, 30.0 * right)
+    assert azimuth == pytest.approx(-np.arctan(30.0 / 1000.0))
+    assert elevation == pytest.approx(np.arctan(H / np.hypot(1000.0, 30.0)) - np.arctan(H / 1000.0))
+    # The estimate too low: the aircraft is too high
+    azimuth, elevation = approach_angles(gate, 10.0 * down)
+    assert azimuth == pytest.approx(0.0, abs=1e-12)
+    assert elevation == pytest.approx(np.arctan((H + 10.0) / 1000.0) - np.arctan(H / 1000.0))
+    # The estimate ahead: the aircraft is farther out, so below the glide path
+    azimuth, elevation = approach_angles(gate, 100.0 * ahead)
+    assert azimuth == pytest.approx(0.0, abs=1e-12)
+    assert elevation == pytest.approx(np.arctan(H / 1100.0) - np.arctan(H / 1000.0))
+
+
+def test_an_aircraft_past_the_aim_point_is_not_a_success():
+    # Estimated 3 km behind where it is: on the centreline, but beyond the runway
+    azimuth, _ = approach_angles(_gate(), [-3000.0, 0.0, 0.0])
+    assert abs(azimuth) == pytest.approx(np.pi)
+
+
+def test_trials_succeed_within_both_limits(truth):
+    gate = truth.landings[0]
+    psi = gate.heading
+    right = np.array([-np.sin(psi), np.cos(psi), 0.0])
+    down = np.array([0.0, 0.0, 1.0])
+    at_az = gate.distance * np.tan(gate.azimuth_limit)
+    glide = np.arctan(gate.height / gate.distance)
+    above, below = (abs(gate.distance * np.tan(glide + s * gate.elevation_limit) - gate.height)
+                    for s in (1, -1))
+    errors = [0.99 * at_az * right, -0.99 * at_az * right, 0.99 * above * down,
+              -0.99 * below * down,                                          # inside
+              1.01 * at_az * right, -1.01 * at_az * right, 1.01 * above * down,
+              -1.01 * below * down]                                          # outside
+    first = landing_assessment(truth, _trials(truth, errors))[0]
+    assert first.gate is gate
+    assert first.success.tolist() == [True] * 4 + [False] * 4
+    assert first.probability == 0.5
+    assert first.interval == wilson_interval(4, 8)
+
+
+def test_the_error_is_the_one_at_the_gate(truth):
+    # An estimate drifting downward from the start: each landing sees its own time's error
+    mc = _trials(truth, [0, 0, 0])
+    mc = mc._replace(est_h_b=mc.est_h_b - 0.02 * truth.t)
+    for gate, landing in zip(truth.landings, landing_assessment(truth, mc)):
+        expected = (np.arctan((gate.height + 0.02 * gate.t) / gate.distance)
+                    - np.arctan(gate.height / gate.distance))
+        assert landing.elevation == pytest.approx(expected, rel=1e-6)
+
+
+def test_a_run_cancelled_before_its_first_trial_says_nothing(truth):
+    for landing in landing_assessment(truth, _trials(truth, np.zeros((0, 3)))):
+        assert np.isnan(landing.probability) and landing.interval == (0.0, 1.0)
+
+
+def test_trials_of_another_run_are_refused(truth):
+    mc = _trials(truth, [0, 0, 0])
+    with pytest.raises(ValueError, match="not from the same run"):
+        landing_assessment(truth, mc._replace(est_L_b=mc.est_L_b[:, :-1]))
+
+
+@pytest.mark.parametrize("successes, n, expected", [
+    (8, 10, (0.4902, 0.9433)), (0, 10, (0.0, 0.2775)), (10, 10, (0.7225, 1.0)),
+    (50, 100, (0.4038, 0.5962))])
+def test_wilson_interval_matches_published_values(successes, n, expected):
+    assert wilson_interval(successes, n) == pytest.approx(expected, abs=1e-4)

@@ -396,9 +396,10 @@ about 8 s at rest first, and rolls again from where it stopped.
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
 | `speed_kt` | yes | kt | Speed at touchdown, above 0 and no faster than the approach speed |
-| `distance_m` | no, default 400 | m | Where it touches down, the aim point, past the threshold along the runway. It must give a flare of no more than 0.15 g that starts past the threshold, above. |
+| `distance_m` | no, default 400 | m | Where it touches down, past the threshold along the runway. It must give a flare of no more than 0.15 g that starts past the threshold, above. |
 
-`assess`, all optional:
+`assess`, all optional. The aim point is where the glide path meets the
+runway, a little short of the touchdown, because the flare floats beyond it:
 
 | Key | Default | Unit | Meaning |
 | --- | ------- | ---- | ------- |
