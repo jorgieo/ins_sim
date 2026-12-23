@@ -873,7 +873,7 @@ small to see at this scale.
 
 The [zero-noise round trip](../validation/index.md#zero-noise-round-trip)
 on the Validation page feeds these outputs back through the navigator, which
-reproduces the truth to \(1.1 \times 10^{-8}\) m. The
+reproduces the truth to \(2.4 \times 10^{-8}\) m. The
 [Strapdown mechanization](mechanization.md#what-it-looks-like) page plots
 that residual.
 

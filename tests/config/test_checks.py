@@ -20,6 +20,15 @@ IMU = Path(default_imu_spec_path()).read_text(encoding="utf-8")
 MISSION_2 = MISSION
 MISSION_1 = (Path(__file__).parents[1] / "fixtures" / "bqn_departure_format1.yaml").read_text(
     encoding="utf-8")
+# The start of the format 1 file, whose phases are the packaged mission's.
+FORMAT_1_SITE = ("    lat_deg: 18.4949\n    lon_deg: -67.1294\n"
+                 "    elevation_ft: 237.0\n    heading_deg: 82.0\n")
+
+
+def _with_start(body):
+    """The packaged mission with its `on_ground` block replaced."""
+    return re.sub(r"  on_ground:\n(    .*\n)+", "  on_ground:\n" + body, MISSION, count=1)
+
 
 
 def _write(tmp_path, text, name="bqn_copy.yaml"):
@@ -109,7 +118,7 @@ def test_a_format_1_file_reads_the_same_as_its_format_2_twin(tmp_path, marked):
     assert "format" not in MISSION_1
     text = re.sub(r"^name:", "format: 1\nname:", MISSION_1, count=1, flags=re.M) if marked else MISSION_1
     one = read_mission(_write(tmp_path, text, "one.yaml"))
-    two = read_mission(_write(tmp_path, MISSION_2, "two.yaml"))
+    two = read_mission(_write(tmp_path, _with_start(FORMAT_1_SITE), "two.yaml"))
     assert one == two
     assert one["format"] == 2 and "departure" not in one
 
@@ -282,7 +291,7 @@ def test_an_airborne_start_sets_the_altitude_for_a_mach_speed(tmp_path):
     (lambda t: t.replace("  on_ground:\n", "  airborn:\n"),
      r"^start:", "`start:` must hold one of `on_ground` or `airborne`, not neither "
                  "(is `airborn` a misspelling of it?)"),
-    (lambda t: re.sub(r"^    elevation_ft:.*\n", "", t, flags=re.M),
+    (lambda t: _with_start(FORMAT_1_SITE.replace("    elevation_ft: 237.0\n", "")),
      r"^  on_ground:", "`start`, `on_ground` has no `elevation_ft`"),
     (lambda t: re.sub(r"(type:\s+ground_roll\n)", r"\1    heading_deg: 83.0\n", t, count=1),
      r"heading_deg: 83.0", "phase 1 (ground_roll): format 2 takes the heading from `start`"),
@@ -331,7 +340,8 @@ def test_airborne_start_rules(tmp_path, edit, at, reason):
 
 def test_format_2_flies_the_same_truth_as_format_1(tmp_path):
     one = build_trajectory(str(_write(tmp_path, MISSION_1, "one.yaml")), tau_i=1.0).truth
-    two = build_trajectory(str(_write(tmp_path, MISSION_2, "two.yaml")), tau_i=1.0).truth
+    two = build_trajectory(str(_write(tmp_path, _with_start(FORMAT_1_SITE), "two.yaml")),
+                           tau_i=1.0).truth
     for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
         np.testing.assert_array_equal(getattr(two, name), getattr(one, name))
 
@@ -506,15 +516,6 @@ def test_a_text_name_is_kept_as_given(name):
 
 from ins_sim.config.runways import find_runway  # noqa: E402
 
-RUNWAY_START = (Path(__file__).parents[1] / "fixtures" / "bqn_runway_start.yaml").read_text(
-    encoding="utf-8")
-
-
-def _with_start(body):
-    """The runway-start mission with the `on_ground` block replaced."""
-    return re.sub(r"  on_ground:\n(    .*\n)+", "  on_ground:\n" + body, RUNWAY_START, count=1)
-
-
 def _site_of(end, elevation_ft=None):
     return {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
             "elevation_ft": end.elevation_ft if elevation_ft is None else elevation_ft,
@@ -522,7 +523,7 @@ def _site_of(end, elevation_ft=None):
 
 
 def test_a_runway_start_is_read_as_its_site():
-    start = read_mission_text(RUNWAY_START)["start"]["on_ground"]
+    start = read_mission_text(MISSION)["start"]["on_ground"]
     assert start["runway"] == {"airport": "TJBQ", "runway": "08"}
     assert {k: start[k] for k in ("lat_deg", "lon_deg", "elevation_ft", "heading_deg")} == \
         _site_of(find_runway("TJBQ", "08"))
@@ -608,7 +609,7 @@ def test_runway_reference_rules(tmp_path, body, at, reason):
 def test_a_runway_start_flies_the_same_truth_as_its_site(tmp_path):
     end = find_runway("TJBQ", "08")
     site = "".join(f"    {k}: {v!r}\n" for k, v in _site_of(end).items())
-    by_runway = build_trajectory(str(_write(tmp_path, RUNWAY_START, "runway.yaml")), tau_i=1.0).truth
+    by_runway = build_trajectory(str(_write(tmp_path, MISSION, "runway.yaml")), tau_i=1.0).truth
     by_site = build_trajectory(str(_write(tmp_path, _with_start(site), "site.yaml")), tau_i=1.0).truth
     for name in ("L_b", "lambda_b", "h_b", "v_eb_n", "euler_nb"):
         np.testing.assert_array_equal(getattr(by_runway, name), getattr(by_site, name))

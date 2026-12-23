@@ -6,7 +6,7 @@ import pytest
 import yaml
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import ConfigError
+from ins_sim.config.checks import ConfigError, read_mission
 from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
@@ -442,7 +442,7 @@ def test_heading_is_held_at_low_speed():
 @pytest.mark.parametrize("path", MISSIONS_WITH_WAYPOINTS, ids=lambda p: p.name)
 def test_a_mission_starts_on_its_runway_heading(path):
     truth = build_trajectory(str(path)).truth
-    heading = yaml.safe_load(path.read_text(encoding="utf-8"))["start"]["on_ground"]["heading_deg"]
+    heading = read_mission(path)["start"]["on_ground"]["heading_deg"]
     assert np.degrees(truth.euler_nb[0, 2]) % 360.0 == pytest.approx(heading % 360.0, abs=1e-6)
     assert abs(truth.euler_nb[0, 0]) < 1e-9
 

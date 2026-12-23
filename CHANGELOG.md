@@ -189,6 +189,17 @@ version may change the API.
   one row per landing, and `results.npz` each trial's angles and outcome
   at every landing. ([#178])
 
+### Changed
+
+- **The packaged mission starts on runway 08.** It started at BQN's
+  reference point, mid-field, on the runway's magnetic heading of 82°. It
+  now names its runway, `runway: {airport: TJBQ, runway: "08"}`, so it
+  starts at the threshold, 1.8 km farther west, on the true heading of
+  72°. The waypoints are the same and the flight is 42 s shorter, so its
+  results change slightly: the default run's CEP grows by 1.32 nmi/h
+  instead of 1.31. The app keeps a copy already in its `trajectories`
+  folder; delete it to get the new one. ([#246])
+
 ### Fixed
 
 - **Waypoint legs reach their waypoints.** A leg's heading and length
@@ -419,6 +430,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#177]: https://github.com/jorgieo/ins_sim/issues/177
 [#178]: https://github.com/jorgieo/ins_sim/issues/178
 [#201]: https://github.com/jorgieo/ins_sim/issues/201
+[#246]: https://github.com/jorgieo/ins_sim/issues/246
 
 ## [0.4.0] - 2026-11-23
 

@@ -257,7 +257,7 @@ def leg_summary(mission: Mission, tau_i: float | None = None) -> LegSummary:
         takeoff       1.1 nm   20 s  150 to 250 kt
         climb        13.2 nm  193 s  250 to 250 kt
         >>> round(summary.duration / 60)            # minutes of flight
-        78
+        77
     """
     _, flown, tau_i = _fly(mission, tau_i)
     return _summary(flown, tau_i)

@@ -1864,7 +1864,7 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         >>> from ins_sim.trajectory.kinematics import build_trajectory
         >>> truth, v_sprint, R_turn = build_trajectory(str(default_trajectory_path()), tau_i=5.0)
         >>> round(float(truth.t[-1]) / 60)          # minutes of flight
-        78
+        77
     """
     cfg = read_mission(yaml_path, need_dt=tau_i is None)
     return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample)

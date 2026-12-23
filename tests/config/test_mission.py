@@ -66,15 +66,18 @@ def test_every_packaged_docs_and_fixture_mission_converts(path):
 
 
 def test_a_format_1_file_gives_the_same_model_as_its_twin():
+    # The format 1 file has the packaged mission's phases, from its own site.
     one = mission_from_dict(read_mission(FIXTURES / "bqn_departure_format1.yaml"))
     two = mission_from_dict(read_mission(default_trajectory_path()))
+    assert one.start == OnGround(site=Site(lat_deg=18.4949, lon_deg=-67.1294,
+                                           elevation_ft=237.0, heading_deg=82.0))
+    one.start = two.start
     assert one == two
 
 
 def test_an_on_ground_start_and_its_phases(tmp_path):
     mission = mission_from_dict(read_mission(default_trajectory_path()))
-    assert mission.start == OnGround(site=Site(lat_deg=18.4949, lon_deg=-67.1294,
-                                               elevation_ft=237.0, heading_deg=82.0))
+    assert mission.start == OnGround(runway=RunwayRef(airport="TJBQ", runway="08"))
     assert mission.phases[0] == GroundRoll(run_length_m=1800.0, speed_final_kt=150.0)
     assert mission.phases[1] == Takeoff(pitch_deg=10.0, speed_kt=250.0, duration_s=20.0)
     assert mission.phases[2] == Climb(pitch_deg=10.0, speed_kt=250.0, to_altitude_ft=15000.0)
@@ -292,8 +295,7 @@ def test_the_round_trip_covers_every_kind_of_mission_file():
     names = {path.name for path in MISSION_FILES}
     assert {"bqn_departure.yaml", "training_flight.yaml", "tiny_phases.yaml",
             "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml",
-            "bqn_runway_start.yaml", "bqn_racetrack.yaml", "bqn_figure_eight.yaml",
-            "bqn_raster.yaml"} <= names
+            "bqn_racetrack.yaml", "bqn_figure_eight.yaml", "bqn_raster.yaml"} <= names
 
 
 @pytest.mark.parametrize("path", MISSION_FILES, ids=lambda p: p.name)
@@ -409,7 +411,7 @@ from ins_sim.config.mission import RunwayRef  # noqa: E402
 
 
 def test_a_runway_start_is_kept_as_a_reference():
-    mission = mission_from_dict(read_mission(FIXTURES / "bqn_runway_start.yaml"))
+    mission = mission_from_dict(read_mission(default_trajectory_path()))
     assert mission.start == OnGround(runway=RunwayRef(airport="TJBQ", runway="08"))
     assert '    runway:\n      airport: TJBQ\n      runway: "08"\n' in dump_mission(mission)
 
@@ -439,7 +441,7 @@ def test_validate_checks_the_start(start, reason):
 def test_an_unquoted_runway_number_keeps_its_leading_zero():
     # YAML reads `runway: 07` as 7; the model keeps the table's "07", so the
     # mission is written back quoted and reads back the same.
-    text = (FIXTURES / "bqn_runway_start.yaml").read_text(encoding="utf-8").replace(
+    text = Path(default_trajectory_path()).read_text(encoding="utf-8").replace(
         '{airport: TJBQ, runway: "08"}', "{airport: EDDS, runway: 07}")
     mission = mission_from_dict(read_mission_text(text))
     assert mission.start.runway == RunwayRef(airport="EDDS", runway="07")
