@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import plotly.graph_objects as go
+import pytest
 
 from ins_sim.evaluation.landing import landing_assessment, landing_prediction
 from ins_sim.gui import figures
@@ -304,13 +305,18 @@ def test_the_landing_ellipse_is_the_predicted_95_percent():
     np.testing.assert_allclose(distance2, 5.991464547)
 
 
-def test_no_landing_ellipse_without_a_budget_or_when_it_would_be_too_wide():
+def test_no_landing_ellipse_without_a_budget():
     plain = _with_landings(_synthetic_result(), [("Only", 1.0)])
     assert not _named(figures.figure_landings(plain), "Predicted 95% (covariance)")
 
+
+@pytest.mark.parametrize("axes", [(6, 7), (8,)], ids=["horizontal", "vertical"])
+def test_no_landing_ellipse_when_either_angle_would_be_too_wide(axes):
     wide = _with_landings(_with_budget(_synthetic_result()), [("Only", 1.0)])
     total = wide.budget.total
-    wide.budget = wide.budget._replace(total=replace(total, var=total.var + 1e8))
+    var = total.var.copy()
+    var[:, axes] += 1e8
+    wide.budget = wide.budget._replace(total=replace(total, var=var))
     fig = figures.figure_landings(wide)
     ellipse, = _named(fig, "Predicted 95% (covariance)")
     assert np.isnan(np.asarray(ellipse.x, float)).all()

@@ -350,10 +350,10 @@ def figure_error_budget(result, shares=None) -> go.Figure:
 # Landings
 # =========================================================================
 
-#: Widest azimuth half-width of a landing's 95% ellipse worth drawing [rad].
+#: Widest half-width of a landing's 95% ellipse worth drawing, in either angle [rad].
 #: Beyond it the position error rivals the distance to the aim point, and
 #: the angles no longer follow the first-order prediction.
-_MAX_ELLIPSE_AZIMUTH = np.pi / 2
+_MAX_ELLIPSE_ANGLE = np.pi / 2
 
 
 def landing_name(gate, number: int) -> str:
@@ -416,7 +416,7 @@ def figure_landings(result) -> go.Figure:
         ellipse = np.full((2, 1), np.nan)                    # drawn as nothing
         if prediction is not None:
             outline = np.rad2deg(_ellipse_95(prediction.cov_angles))
-            if np.max(outline[0]) <= np.rad2deg(_MAX_ELLIPSE_AZIMUTH):
+            if np.max(outline) <= np.rad2deg(_MAX_ELLIPSE_ANGLE):
                 ellipse = outline
             else:
                 fig.layout.annotations[i].text += (
