@@ -1,9 +1,13 @@
-"""The track preview: its points, phase starts, pattern outlines and leg summary (#168, #169)."""
+"""The track preview: points, phase starts, outlines, legs, accuracy and speed (#168 to #170)."""
+
+import time
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from ins_sim.config.checks import ConfigError, read_mission_text
+from ins_sim.config import default_trajectory_path
+from ins_sim.config.checks import ConfigError, read_mission, read_mission_text
 from ins_sim.config.mission import build, mission_from_dict
 from ins_sim.trajectory.kinematics import _rhumb_line, build_trajectory_from_config
 from ins_sim.trajectory.preview import leg_summary, preview_track
@@ -239,3 +243,64 @@ def test_a_phase_with_nothing_to_fly_keeps_the_speed():
 def test_leg_summary_refuses_a_bad_time_step(tau_i):
     with pytest.raises(ValueError, match="^tau_i must be a finite number above 0"):
         leg_summary(mission_from_dict(read_mission_text(AIRBORNE)), tau_i=tau_i)
+
+
+# =========================================================================
+# Accuracy and speed
+REPO = Path(__file__).parents[2]
+LANDINGS = """format: 2
+start:
+  airborne: {lat_deg: 18.6, lon_deg: -67.4, alt_ft: 3000, heading_deg: 90, speed_kt: 180}
+simulation_time: {dt_s: 0.1}
+phases:
+""" + LANDING + """    after_touchdown: touch_and_go
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+  - {type: climb, pitch_deg: 8, speed_kt: 180, to_altitude_ft: 3000}
+""" + LANDING + """  - {type: ground_roll, run_length_m: 1500, speed_final_kt: 150}
+  - {type: takeoff, pitch_deg: 10, speed_kt: 160, duration_s: 20}
+"""
+# Across 70 degrees of latitude, where the Earth's radii change the most
+FAR = """format: 2
+start:
+  airborne: {lat_deg: -5.0, lon_deg: -60.0, alt_ft: 35000, heading_deg: 20, speed_kt: 480}
+simulation_time: {dt_s: 1.0}
+phases:
+  - {type: waypoint, lat_deg: 65.0, lon_deg: -20.0, alt_ft: 35000}
+"""
+MISSIONS = {
+    "packaged": default_trajectory_path(),
+    "training flight": REPO / "docs/examples/missions/training_flight.yaml",
+    "raster": REPO / "tests/fixtures/bqn_raster.yaml",
+    "racetrack": REPO / "tests/fixtures/bqn_racetrack.yaml",
+    "figure-eight": REPO / "tests/fixtures/bqn_figure_eight.yaml",
+    "touch and go, then a stop": LANDINGS,
+    "far across latitudes": FAR,
+}
+
+
+@pytest.mark.parametrize("source", MISSIONS.values(), ids=MISSIONS.keys())
+def test_the_drawn_track_is_the_truths_at_every_moment(source):
+    mission = mission_from_dict(read_mission_text(source) if isinstance(source, str)
+                                else read_mission(source))
+    track, truth = preview_track(mission), build(mission).truth
+    assert track.t[-1] == pytest.approx(truth.t[-1])
+    assert track.summary.duration == pytest.approx(truth.t[-1])
+    # A map draws straight lines between the points. They cut the corners of
+    # turns by under 1 m, where a coarse step is 60 to 260 m of flight.
+    L_b, lambda_b, h_b = (np.interp(truth.t, track.t, x)
+                          for x in (track.L_b, track.lambda_b, track.h_b))
+    off_m = np.hypot(_off_m(L_b, lambda_b, truth, slice(None)), h_b - truth.h_b)
+    assert off_m.max() < 1.0
+
+
+def test_the_packaged_mission_previews_in_under_0_3_s():
+    mission = mission_from_dict(read_mission(default_trajectory_path()))
+    # Loose: one run in ten is enough, as a busy machine can slow any of them.
+    fastest = np.inf
+    for _ in range(10):
+        start = time.perf_counter()
+        preview_track(mission)
+        fastest = min(fastest, time.perf_counter() - start)
+        if fastest < 0.3:
+            break
+    assert fastest < 0.3
