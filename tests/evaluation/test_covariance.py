@@ -61,9 +61,10 @@ def test_only_the_error_source_that_is_on_contributes(truth):
 
 def test_the_position_covariance_has_the_down_terms_and_signs():
     """Accelerometer scale factors on a steep climb: the closed form, 0.5·t² times the acceleration."""
-    slope = np.radians(20.0)
+    slope, heading = np.radians(20.0), np.radians(40.0)   # off north, for both Down terms
     path = NEDSplinePath([[0.0, 0.0, 0.0],
-                          [6000.0 * np.cos(slope), 0.0, -6000.0 * np.sin(slope)]])
+                          [6000.0 * np.cos(slope) * np.cos(heading),
+                           6000.0 * np.cos(slope) * np.sin(heading), -6000.0 * np.sin(slope)]])
     truth = TruthTrajectory.from_spline(path, speed=200.0, tau_i=0.1)
     sf = 1e-4
     cov = covariance_analysis(truth, IMUSpec(**ZERO_SENSORS, accel_sf_std=sf), baro_aiding=False)
@@ -73,7 +74,7 @@ def test_the_position_covariance_has_the_down_terms_and_signs():
     expected = sf ** 2 * J @ J.T
     P = cov.cov_delta_r_eb_n
     assert P.shape == (len(cov.t), 3, 3)
-    assert abs(expected[0, 2]) > 0.3 * expected[0, 0]     # a North-Down term worth checking
+    assert np.abs(expected[:2, 2]).min() > 0.1 * expected.max()     # both worth checking
     np.testing.assert_allclose(P[k], expected, atol=0.01 * expected.max())
     np.testing.assert_array_equal(P[k], P[k].T)
     np.testing.assert_array_equal(np.diagonal(P, axis1=1, axis2=2), cov.var[:, 6:9])

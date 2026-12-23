@@ -207,11 +207,24 @@ def _covariance(truth, P):
     return CovarianceResult(np.linspace(0.0, truth.t[-1], 3), var, P[:, 0, 1], P[:, 0, 2], P[:, 1, 2])
 
 
-def _on_the_approach(gate, along, across, down):
-    """The NED covariance of independent errors along and across the approach, and down [m]."""
+def _on_the_approach(gate, along, across, down, correlation=0.0):
+    """The NED covariance of errors along and across the approach, and down [m].
+
+    They are independent, but for the correlation of those along and down.
+    """
     c, s = np.cos(gate.heading), np.sin(gate.heading)
     axes = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
-    return axes @ np.diag([along ** 2, across ** 2, down ** 2]) @ axes.T
+    P = np.diag([along ** 2, across ** 2, down ** 2])
+    P[0, 2] = P[2, 0] = correlation * along * down
+    return axes @ P @ axes.T
+
+
+def _sampled_probability(gate, P):
+    """The share of a million random errors of covariance P within the gate's limits."""
+    sampled = np.random.default_rng(0).multivariate_normal(np.zeros(3), P, size=1_000_000)
+    azimuth, elevation = approach_angles(gate, sampled)
+    return np.mean((np.abs(azimuth) <= gate.azimuth_limit)
+                   & (np.abs(elevation) <= gate.elevation_limit))
 
 
 @pytest.mark.parametrize("across, down", [(20.0, 5.0), (60.0, 15.0), (300.0, 40.0),
@@ -236,15 +249,22 @@ def test_the_prediction_matches_the_closed_form_of_independent_axes(truth, acros
 def test_the_prediction_counts_the_along_track_error(truth, along, across, down):
     gate = truth.landings[0]
     P = _on_the_approach(gate, along, across, down)
-    sampled = np.random.default_rng(0).multivariate_normal(np.zeros(3), P, size=1_000_000)
-    azimuth, elevation = approach_angles(gate, sampled)
-    expected = np.mean((np.abs(azimuth) <= gate.azimuth_limit)
-                       & (np.abs(elevation) <= gate.elevation_limit))
     probability = landing_prediction(truth, _covariance(truth, P))[0].probability
-    assert probability == pytest.approx(expected, abs=2e-3)
+    assert probability == pytest.approx(_sampled_probability(gate, P), abs=2e-3)
     # Leaving the along-track error out would promise far more
     without = _on_the_approach(gate, 0.0, across, down)
     assert landing_prediction(truth, _covariance(truth, without))[0].probability > 1.3 * probability
+
+
+def test_the_prediction_counts_the_correlation_with_the_vertical_error(truth):
+    # An aircraft farther out needs to be higher to stay on the glide path
+    gate = truth.landings[0]
+    probability = {}
+    for correlation in (-0.9, 0.0, 0.9):
+        P = _on_the_approach(gate, 300.0, 40.0, 15.0, correlation)
+        probability[correlation] = landing_prediction(truth, _covariance(truth, P))[0].probability
+        assert probability[correlation] == pytest.approx(_sampled_probability(gate, P), abs=2e-3)
+    assert probability[-0.9] + 0.05 < probability[0.0] < probability[0.9] - 0.05
 
 
 def test_the_prediction_is_the_one_at_the_gate(truth):
