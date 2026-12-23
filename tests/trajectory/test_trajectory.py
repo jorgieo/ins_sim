@@ -483,9 +483,9 @@ def test_waypoint_level_off(tmp_path, tau_i, leg):
 
 @pytest.mark.parametrize("tau_i", [0.1, 1.0])
 @pytest.mark.parametrize("alt_ft, defaults, limit", [
-    (7000, "", "15 deg"), (4000, "", "6 deg"), (6100, "", "0.5 g"),
-    (6000, "defaults: {max_climb_angle_deg: 4}\n", "4"),
-    (4500, "defaults: {max_descent_angle_deg: 2}\n", "2"),
+    (7000, "", "0.5 g"), (4000, "", "6 deg"), (6100, "", "0.5 g"),
+    (6000, "defaults: {max_climb_angle_deg: 4}\n", "max_climb_angle_deg = 4 deg"),
+    (4500, "defaults: {max_descent_angle_deg: 2}\n", "max_descent_angle_deg = 2 deg"),
 ])
 def test_unreachable_waypoint(tmp_path, tau_i, alt_ft, defaults, limit):
     path = tmp_path / "short.yaml"
@@ -497,6 +497,8 @@ def test_unreachable_waypoint(tmp_path, tau_i, alt_ft, defaults, limit):
         build_trajectory(str(path), tau_i=tau_i)
     assert exc.value.file == path.name and exc.value.line == len(text.splitlines())
     assert limit in exc.value.reason
+    # Only an angle error names the angle limit: raising it can't fix the others.
+    assert ("_angle_deg" in exc.value.reason) == ("angle limit" in exc.value.reason)
 
 
 @pytest.mark.parametrize("tau_i", [0.1, 0.3, 1.0, 1.5])

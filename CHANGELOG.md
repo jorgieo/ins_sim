@@ -22,10 +22,10 @@ version may change the API.
 - **Mission `defaults`, and format 1 files read as format 2.** A format 2
   file can set `bank_angle_deg`, `max_climb_angle_deg` and
   `max_descent_angle_deg` under `defaults` (25°, 15° and 6° when left
-  out; the climb and descent limits are not used yet). A format 1 file
-  still loads: `read_mission` returns it converted to format 2, with its
-  `departure` as an on-ground `start` on the ground roll's heading and
-  its `nav_bank_angle_deg` as the default bank angle. The packaged
+  out). A format 1 file still loads: `read_mission` returns it
+  converted to format 2, with its `departure` as an on-ground `start` on
+  the ground roll's heading and its `nav_bank_angle_deg` as the default
+  bank angle. The packaged
   mission and the docs' example are now format 2. A format 1 takeoff must
   come straight after the ground roll, on the same heading. ([#141])
 - **Missions that start in the air.** A format 2 mission with an
@@ -213,6 +213,18 @@ version may change the API.
   faster sample, and the start of the ground roll takes the heading of its
   first sample above 1 m/s. Results on the packaged missions don't
   change. ([#137])
+- **Climbs and descents level off before their waypoint.** The velocity
+  smoothing rounds off the end of a climb or descent, so a waypoint there
+  was passed high or low: by 3.7 m on the packaged mission, and by tens
+  of metres on short legs. The aircraft now levels off before the fix and
+  passes every waypoint within 1 m of its altitude. Some missions that
+  used to fly are now rejected: a waypoint leg too short to change
+  altitude within `defaults.max_climb_angle_deg` (15°),
+  `max_descent_angle_deg` (6°) or 0.5 g of vertical acceleration is an
+  error that names the waypoint and its line. Lengthen the leg, change
+  less altitude or, for an angle error, raise the limit. A format 1 file
+  is held to the default limits. Contributed by
+  [@C1801SYQ](https://github.com/C1801SYQ). ([#201])
 
 ## [0.5.0] - 2026-12-11
 
@@ -406,6 +418,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#176]: https://github.com/jorgieo/ins_sim/issues/176
 [#177]: https://github.com/jorgieo/ins_sim/issues/177
 [#178]: https://github.com/jorgieo/ins_sim/issues/178
+[#201]: https://github.com/jorgieo/ins_sim/issues/201
 
 ## [0.4.0] - 2026-11-23
 

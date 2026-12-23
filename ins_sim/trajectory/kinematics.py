@@ -534,7 +534,7 @@ def _climb(entry, hdg_deg, speed, alt_ned_start, alt_ned_end, pitch_deg=10.0, dt
     return pos, vel
 
 
-def _waypoint_slope(entry, hdg_deg, dist_m, speed, delta_down, angle_deg,
+def _waypoint_slope(entry, hdg_deg, dist_m, speed, delta_down, defaults,
                     dt, lead_s):
     """Fit the height change between two level portions of a waypoint leg."""
     duration = np.hypot(dist_m, delta_down) / speed
@@ -547,11 +547,14 @@ def _waypoint_slope(entry, hdg_deg, dist_m, speed, delta_down, angle_deg,
     # A preceding climb's own transition is independent of this leg.
     v_d = abs(delta_down) / slope_s
     max_v_d = 0.5 * _G0 * _SIGMA_T * sqrt(2 * pi)
-    if v_d > max_v_d:
-        raise ValueError("leg too short to level off within 0.5 g")
-    height_limit = dist_m * np.tan(np.radians(angle_deg))
-    if v_d > height_limit / duration:
-        raise ValueError("leg too short to reach altitude within the angle limit")
+    limit = "max_climb_angle_deg" if delta_down < 0 else "max_descent_angle_deg"
+    height_limit = dist_m * np.tan(np.radians(defaults[limit]))
+    if v_d > min(max_v_d, height_limit / duration):
+        # Name the tighter limit: a leg that meets it meets the other too.
+        if max_v_d <= height_limit / duration:
+            raise ValueError("leg too short to level off within 0.5 g")
+        raise ValueError("leg too short to reach altitude within the angle limit "
+                         f"({limit} = {defaults[limit]:g} deg)")
 
     # Round to the nearest step unless rounding down would break a limit.
     steps = round(duration / dt)
@@ -2204,16 +2207,15 @@ def _fly_phases(cfg, tau_i):
             # Fly to waypoint (with altitude change if needed)
             alt_diff = wp_alt_ned - state["alt_ned"]
             if abs(alt_diff) > 1e-8:
-                limit = "max_climb_angle_deg" if alt_diff < 0 else "max_descent_angle_deg"
-                angle = float(cfg["defaults"][limit])
                 try:
                     pos_s, vel_s = _waypoint_slope(
-                        pos_t[-1], exit_hdg, dist_h_m, wp_speed, alt_diff, angle,
-                        tau_i, max(0.0, level_needed_s - (len(pos_t) - 1) * tau_i))
+                        pos_t[-1], exit_hdg, dist_h_m, wp_speed, alt_diff,
+                        cfg["defaults"], tau_i,
+                        max(0.0, level_needed_s - (len(pos_t) - 1) * tau_i))
                 except ValueError as exc:
                     if abs(alt_diff) > 1.0:
                         raise ConfigError(cfg.source_name, phase.key_lines["alt_ft"],
-                                          f"waypoint {waypoint}: {exc} ({limit} = {angle:g} deg)") from exc
+                                          f"waypoint {waypoint}: {exc}") from exc
                     # A climb shorter than half a step can leave a small residual.
                     pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
             else:
