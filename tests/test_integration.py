@@ -1,9 +1,15 @@
+import io
+import re
+import sys
 import time
+from types import SimpleNamespace
 
 import numpy as np
 
 from ins_sim.trajectory.spline import NEDSplinePath
-from ins_sim.trajectory.kinematics import TruthTrajectory
+from ins_sim.config.checks import read_mission_text
+from ins_sim.evaluation.covariance import error_budget
+from ins_sim.trajectory.kinematics import TruthTrajectory, build_trajectory_from_config
 from ins_sim.sensors.imu import IMUSpec
 
 import main as main_module
@@ -65,3 +71,37 @@ def test_cli_parses_the_mechanization_and_oversampling():
     assert args.mechanization == "basic" and args.oversample is None
     args = main_module.parse_args(["--mechanization", "precision", "--oversample", "10"])
     assert args.mechanization == "precision" and args.oversample == 10
+
+
+_LANDING_MISSION = """format: 2
+simulation_time: {dt_s: 1.0}
+start:
+  airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}
+phases:
+  - type: landing
+    label: Pista \u6ed1
+    site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}
+    approach: {speed_kt: 140}
+    touchdown: {speed_kt: 120}
+"""
+
+
+def test_main_prints_each_landing_on_any_console(monkeypatch):
+    truth = build_trajectory_from_config(read_mission_text(_LANDING_MISSION)).truth
+    spec = IMUSpec()
+    mc, _ = main_module.simulate(truth, spec, n_trials=3)
+    result = SimpleNamespace(truth=truth, **mc._asdict(), budget=error_budget(truth, spec))
+
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")     # as when redirected on Windows
+    monkeypatch.setattr(sys, "stdout", out)
+    main_module.print_landings(result)
+    out.flush()
+    heading, line = out.buffer.getvalue().decode("cp1252").splitlines()
+    assert heading.startswith("Landings: P(success)")
+    assert re.fullmatch(r"  Pista \? +[<>]?\d+% \([<>]?\d+% to [<>]?\d+%\), predicted [<>]?\d+%",
+                        line)
+
+
+def test_main_prints_nothing_without_landings(capsys):
+    main_module.print_landings(SimpleNamespace(truth=_tiny_truth()))
+    assert capsys.readouterr().out == ""

@@ -356,9 +356,29 @@ def figure_error_budget(result, shares=None) -> go.Figure:
 _MAX_ELLIPSE_ANGLE = np.pi / 2
 
 
-def landing_name(gate, number: int) -> str:
-    """What a landing is called: its label, or its number (from 1) without one."""
-    return gate.label or f"Landing {number}"
+def landing_results(result) -> list[tuple]:
+    """Each landing's name, how the trials fare at it, and its prediction.
+
+    The cards, the Landings tab, the export and main.py all report these.
+
+    Args:
+        result: A SimulationResult (or an object shaped like one).
+
+    Returns:
+        list[tuple]: One ``(name, LandingSuccess, LandingPrediction)`` per
+            landing, in the order flown; empty when the mission has none.
+            The name is the landing's label, or its number, such as
+            "Landing 2". The prediction is None without a budget.
+    """
+    if not getattr(result.truth, "landings", ()):
+        return []
+    trials = landing_assessment(result.truth, result)
+    budget = getattr(result, "budget", None)
+    predicted = ([None] * len(trials) if budget is None
+                 else landing_prediction(result.truth, budget.total))
+    return [(landing.gate.label or f"Landing {number}", landing, prediction)
+            for number, (landing, prediction)
+            in enumerate(zip(trials, predicted, strict=True), start=1)]
 
 
 def _ellipse_95(cov, n=181):
@@ -384,22 +404,18 @@ def figure_landings(result) -> go.Figure:
     analysis's 95% ellipse when the result has a budget. A panel whose
     ellipse would be too wide to mean anything says so instead.
     """
-    trials = landing_assessment(result.truth, result)
-    budget = getattr(result, "budget", None)
-    predicted = ([None] * len(trials) if budget is None
-                 else landing_prediction(result.truth, budget.total))
-    n_cols = int(np.ceil(np.sqrt(len(trials))))
-    n_rows = -(-len(trials) // n_cols)
+    landings = landing_results(result)
+    n_cols = int(np.ceil(np.sqrt(len(landings))))
+    n_rows = -(-len(landings) // n_cols)
     # Labels are the user's text, and plotly reads <tags> in titles
-    names = [landing_name(landing.gate, i).replace("&", "&amp;").replace("<", "&lt;")
-             for i, landing in enumerate(trials, start=1)]
     fig = make_subplots(
         rows=n_rows, cols=n_cols, vertical_spacing=0.3 / n_rows, horizontal_spacing=0.2 / n_cols,
-        subplot_titles=[f"{name}: {np.count_nonzero(landing.success)} of "
+        subplot_titles=[f"{name.replace('&', '&amp;').replace('<', '&lt;')}: "
+                        f"{np.count_nonzero(landing.success)} of "
                         f"{len(landing.success)} trials within the limits"
-                        for name, landing in zip(names, trials)])
+                        for name, landing, _ in landings])
 
-    for i, (landing, prediction) in enumerate(zip(trials, predicted, strict=True)):
+    for i, (_, landing, prediction) in enumerate(landings):
         at = dict(row=i // n_cols + 1, col=i % n_cols + 1)
         first = i == 0
         azimuth, elevation = np.rad2deg(landing.azimuth), np.rad2deg(landing.elevation)

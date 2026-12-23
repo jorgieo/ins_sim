@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -14,7 +15,8 @@ from ins_sim.evaluation.covariance import error_budget
 from ins_sim.evaluation.errors import position_error
 from ins_sim.evaluation.monte_carlo import run_monte_carlo, percentile_envelope
 from ins_sim.evaluation.visualization import build_summary_figure
-from ins_sim.gui.figures import figure_map
+from ins_sim.gui.figures import figure_map, landing_results
+from ins_sim.gui.summary import percent
 from ins_sim.config import default_trajectory_path, default_imu_spec_path
 
 NM = 1852.0
@@ -150,6 +152,31 @@ def print_error_budget(budget, mc_cep_m: float) -> None:
           f"Monte Carlo: {mc_cep_m / NM:.2f} NM")
 
 
+def print_landings(result) -> None:
+    """Prints each landing's probability of success; nothing without landings.
+
+    Args:
+        result: The run, as `ins_sim.gui.figures.landing_results` takes it:
+            the truth, the trials' arrays and the error budget.
+
+    Returns:
+        None: Prints to stdout.
+    """
+    landings = landing_results(result)
+    if not landings:
+        return
+    print("Landings: P(success) at the decision height, from the trials (95% interval) "
+          "and as predicted")
+    encoding = sys.stdout.encoding or "utf-8"
+    for name, trials, prediction in landings:
+        # A label may hold characters the console can't print
+        name = name.encode(encoding, "replace").decode(encoding)
+        low, high = trials.interval
+        predicted = "" if prediction is None else f", predicted {percent(prediction.probability)}"
+        print(f"  {name:38s}{percent(trials.probability):>5s} "
+              f"({percent(low)} to {percent(high)}){predicted}")
+
+
 def parse_args(argv=None):
     """Parses the headless CLI arguments (defaults preserve legacy behavior).
 
@@ -225,6 +252,8 @@ def main(argv=None):
     delta_r_eb_n = position_error(mc.est_L_b[:, -1], mc.est_lambda_b[:, -1], mc.est_h_b[:, -1],
                                   truth.L_b[-1], truth.lambda_b[-1], truth.h_b[-1])
     print_error_budget(budget, float(np.median(np.hypot(delta_r_eb_n[:, 0], delta_r_eb_n[:, 1]))))
+    result = SimpleNamespace(truth=truth, **mc._asdict(), n_trials=n_trials, budget=budget)
+    print_landings(result)
 
     elapsed = datetime.now() - simulation_start
     hours, rem = divmod(elapsed.total_seconds(), 3600)
@@ -232,7 +261,7 @@ def main(argv=None):
     print(f"Monte Carlo simulation time: {int(hours)}h {int(minutes)}m {int(seconds)}s")
 
     fig  = build_summary_figure(truth, mc, r95)
-    fmap = figure_map(SimpleNamespace(truth=truth, **mc._asdict(), n_trials=n_trials))
+    fmap = figure_map(result)
 
     maps_dir = os.path.join(os.path.dirname(__file__), "maps")
     os.makedirs(maps_dir, exist_ok=True)

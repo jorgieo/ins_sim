@@ -82,6 +82,17 @@ Interactive map saved: .../ins_sim/maps/trajectory_map.html
   shorter one), then the predicted CEP of all sources. The last line
   compares the predicted CEP at the end with the trials' CEP, which 10
   trials pin down only to about 20%.
+- **The landings**, for a mission that has any: a line for each, after the
+  error budget, with its probability of success as in the app's
+  [summary cards](index.md#running). The packaged mission has none. For
+  example:
+
+    ```text
+    Landings: P(success) at the decision height, from the trials (95% interval) and as predicted
+      Touch and go                            42% (29% to 56%), predicted 41%
+      Landing 2                                6% (2% to 16%), predicted 9%
+    ```
+
 - **The run time**, including the covariance analysis.
 
 ## What it shows

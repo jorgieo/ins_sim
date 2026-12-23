@@ -196,9 +196,10 @@ earlier one. The subfolder holds:
 
 | File | Contents |
 | ---- | -------- |
-| `results.npz` | Every trial's arrays (`est_r_lb_l`, `est_euler_nb`, `est_L_b`, `est_lambda_b`, `est_v_eb_n`, `est_h_b`, `delta_psi_nb_n`), the 95th-percentile envelope `r95`, the truth as `truth_t`, `truth_L_b` and so on, and the error budget as `budget_t`, `budget_total_var`, `budget_total_cep`, `budget_sources`, `budget_source_var` and `budget_source_cep`. |
+| `results.npz` | Every trial's arrays (`est_r_lb_l`, `est_euler_nb`, `est_L_b`, `est_lambda_b`, `est_v_eb_n`, `est_h_b`, `delta_psi_nb_n`), the 95th-percentile envelope `r95`, the truth as `truth_t`, `truth_L_b` and so on, and the error budget as `budget_t`, `budget_total_var`, `budget_total_cep`, `budget_sources`, `budget_source_var` and `budget_source_cep`. For a mission with landings, also `landing_names`, and each trial's `landing_azimuth` and `landing_elevation` errors [rad] and `landing_success`, of shape (landings, trials). |
 | `summary.csv` | The table under the CEP tab, one row per hour. |
 | `budget.csv` | The table under the Error Budget tab, one row per hour. |
+| `landings.csv` | For a mission with landings, one row per landing: the time at its decision height, its limits, the trials and successes, P(success) with its 95% interval, and the predicted P(success), as numbers from 0 to 1. |
 | `config.json` | The run's settings, the seed, the number of trials completed and the ins_sim version. |
 | `plots/` | The result pages, which open in a browser; `plotly.min.js` sits beside the folder. |
 

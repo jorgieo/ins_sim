@@ -10,7 +10,6 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ins_sim.evaluation.landing import landing_assessment, landing_prediction
 from ins_sim.gui import figures
 
 #: The value shown before a run, and wherever a number doesn't apply.
@@ -106,10 +105,10 @@ def summary_cards(result, horiz_err_nm=None) -> list[Card]:
     return [cep_1h, cep_end, drift, error_end, largest, run, *landing_cards(result)]
 
 
-def _percent(p: float) -> str:
+def percent(p: float) -> str:
     """A probability as a whole percentage, never rounded to a certain 0% or 100%.
 
-    >>> [_percent(p) for p in (0.0, 0.002, 0.364, 0.998, 1.0)]
+    >>> [percent(p) for p in (0.0, 0.002, 0.364, 0.998, 1.0)]
     ['0%', '<1%', '36%', '>99%', '100%']
     """
     if 0.0 < p < 0.01:
@@ -132,18 +131,11 @@ def landing_cards(result) -> list[Card]:
     Returns:
         list[Card]: Empty when the mission has no landing.
     """
-    if not getattr(result.truth, "landings", ()):
-        return []
-    budget = getattr(result, "budget", None)
-    trials = landing_assessment(result.truth, result)
-    predicted = ([None] * len(trials) if budget is None
-                 else landing_prediction(result.truth, budget.total))
     cards = []
-    for number, (landing, prediction) in enumerate(zip(trials, predicted, strict=True), start=1):
+    for name, landing, prediction in figures.landing_results(result):
         low, high = landing.interval
-        detail = f"95% interval {_percent(low)} to {_percent(high)}"
+        detail = f"95% interval {percent(low)} to {percent(high)}"
         if prediction is not None:
-            detail += f", predicted {_percent(prediction.probability)}"
-        cards.append(Card(f"P(success): {figures.landing_name(landing.gate, number)}",
-                          _percent(landing.probability), detail))
+            detail += f", predicted {percent(prediction.probability)}"
+        cards.append(Card(f"P(success): {name}", percent(landing.probability), detail))
     return cards

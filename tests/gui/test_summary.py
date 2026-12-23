@@ -107,8 +107,8 @@ def test_each_landing_has_a_card_after_the_others():
     for card, landing, prediction in zip(cards[-2:], trials, predicted, strict=True):
         low, high = landing.interval
         assert card.value == f"{100 * landing.probability:.0f}%"
-        assert card.detail == (f"95% interval {summary._percent(low)} to {summary._percent(high)}, "
-                               f"predicted {summary._percent(prediction.probability)}")
+        assert card.detail == (f"95% interval {summary.percent(low)} to {summary.percent(high)}, "
+                               f"predicted {summary.percent(prediction.probability)}")
 
 
 @pytest.mark.parametrize("limit_deg, value, interval", [

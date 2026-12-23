@@ -7,6 +7,8 @@ subfolder of the chosen folder:
 - ``results.npz``: every per-trial array, the truth and the error budget;
 - ``summary.csv``: the table under the CEP tab, one row per hour;
 - ``budget.csv``: the table under the Error Budget tab, one row per time;
+- ``landings.csv``: each landing's probability of success, one row per
+  landing, when the mission has any;
 - ``config.json``: the run's settings, seed, trials completed and the
   ins_sim version;
 - ``plots/``: the HTML pages, with ``plotly.min.js`` beside the folder.
@@ -53,13 +55,15 @@ def export_run(result, folder: str | Path, now: datetime | None = None) -> Path:
     if budget is not None:
         _write_table(out / "budget.csv", "time",
                      budget_table(budget, figures.horizontal_shares(budget)))
+    if landings := figures.landing_results(result):
+        _write_landings(out / "landings.csv", landings)
     _write_config(out / "config.json", result, now)
     _copy_pages(result, out)
     return out
 
 
 def save_arrays(result, path: Path) -> None:
-    """Saves the result's arrays, its truth and its error budget to an npz file.
+    """Saves the result's arrays, truth, error budget and landings to an npz file.
 
     Uncompressed: the default run's arrays are about 290 MB, and compressing
     them would take tens of seconds.
@@ -78,6 +82,13 @@ def save_arrays(result, path: Path) -> None:
             budget_sources=np.array(sources),
             budget_source_var=np.stack([budget.by_source[s].var for s in sources]),
             budget_source_cep=np.stack([budget.by_source[s].cep for s in sources]),
+        )
+    if landings := figures.landing_results(result):
+        arrays.update(
+            landing_names=np.array([name for name, _, _ in landings]),
+            landing_azimuth=np.stack([trials.azimuth for _, trials, _ in landings]),
+            landing_elevation=np.stack([trials.elevation for _, trials, _ in landings]),
+            landing_success=np.stack([trials.success for _, trials, _ in landings]),
         )
     np.savez(path, **arrays)
 
@@ -110,6 +121,26 @@ def _write_table(path: Path, first: str, table: Table) -> None:
         writer.writerow([first, *table.rows])
         for col, label in enumerate(table.columns):
             writer.writerow([label, *(cells[col] for cells in table.cells)])
+
+
+def _write_landings(path: Path, landings) -> None:
+    """Writes figures.landing_results, probabilities from 0 to 1.
+
+    The prediction's column is empty for a result without a budget.
+    """
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["landing", "time at decision height (s)", "azimuth limit (deg)",
+                         "elevation limit (deg)", "trials", "successes", "P(success)",
+                         "95% interval low", "95% interval high", "predicted P(success)"])
+        for name, trials, prediction in landings:
+            gate = trials.gate
+            writer.writerow([
+                name, f"{gate.t:.1f}", f"{np.degrees(gate.azimuth_limit):g}",
+                f"{np.degrees(gate.elevation_limit):g}", len(trials.success),
+                np.count_nonzero(trials.success),
+                *(f"{p:.4f}" for p in (trials.probability, *trials.interval)),
+                "" if prediction is None else f"{prediction.probability:.4f}"])
 
 
 def _version() -> str:

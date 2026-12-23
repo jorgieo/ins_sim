@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from ins_sim.gui import export, figures, pages
-from test_figures import M, _synthetic_result, _with_budget
+from test_figures import M, N_TRIALS, _synthetic_result, _with_budget, _with_landings
 
 NOW = datetime(2026, 12, 3, 14, 15, 2)
 
@@ -124,3 +124,38 @@ def test_each_export_gets_its_own_folder(tmp_path):
     second = export.export_run(result, tmp_path, NOW)
     assert first.name == "bqn_departure_2026-12-03_141502"
     assert second.name == "bqn_departure_2026-12-03_141502-2"
+
+
+@pytest.mark.parametrize("budget", [True, False])
+def test_the_landings_are_exported(tmp_path, budget):
+    result = _with_landings(_result(tmp_path, budget=budget, with_pages=False),
+                            [("Full, stop", 1.0), (None, 3.0)])
+    out = export.export_run(result, tmp_path, NOW)
+    landings = figures.landing_results(result)
+
+    header, *rows = _read_csv(out / "landings.csv")
+    assert [row[0] for row in rows] == ["Full, stop", "Landing 2"]
+    for row, limit, (_, trials, prediction) in zip(rows, (1.0, 3.0), landings, strict=True):
+        cells = dict(zip(header, row, strict=True))
+        assert float(cells["time at decision height (s)"]) == pytest.approx(trials.gate.t, abs=0.05)
+        assert float(cells["azimuth limit (deg)"]) == float(cells["elevation limit (deg)"]) == limit
+        assert (int(cells["trials"]), int(cells["successes"])) == (N_TRIALS, trials.success.sum())
+        assert [float(cells[c]) for c in ("P(success)", "95% interval low", "95% interval high")
+                ] == pytest.approx([trials.probability, *trials.interval], abs=1e-4)
+        predicted = cells["predicted P(success)"]
+        assert (float(predicted) == pytest.approx(prediction.probability, abs=1e-4)
+                if budget else predicted == "")
+
+    with np.load(out / "results.npz") as data:
+        assert list(data["landing_names"]) == ["Full, stop", "Landing 2"]
+        for i, (_, trials, _) in enumerate(landings):
+            np.testing.assert_array_equal(data["landing_azimuth"][i], trials.azimuth)
+            np.testing.assert_array_equal(data["landing_elevation"][i], trials.elevation)
+            np.testing.assert_array_equal(data["landing_success"][i], trials.success)
+
+
+def test_nothing_is_exported_for_a_mission_without_landings(tmp_path):
+    out = export.export_run(_result(tmp_path, with_pages=False), tmp_path, NOW)
+    assert not (out / "landings.csv").exists()
+    with np.load(out / "results.npz") as data:
+        assert not [name for name in data if name.startswith("landing")]

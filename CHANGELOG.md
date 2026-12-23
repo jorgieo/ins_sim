@@ -183,6 +183,11 @@ version may change the API.
   landing's limits as a box and the covariance analysis's 95% ellipse.
   `LandingPrediction` gains `cov_angles`, the first-order covariance of
   the two angles. ([#177])
+- **Landings in `main.py` and the export.** `main.py` prints each
+  landing's probability of success with its 95% interval and the
+  prediction. An export of a mission with landings gains `landings.csv`,
+  one row per landing, and `results.npz` each trial's angles and outcome
+  at every landing. ([#178])
 
 ### Fixed
 
@@ -400,6 +405,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#173]: https://github.com/jorgieo/ins_sim/issues/173
 [#176]: https://github.com/jorgieo/ins_sim/issues/176
 [#177]: https://github.com/jorgieo/ins_sim/issues/177
+[#178]: https://github.com/jorgieo/ins_sim/issues/178
 
 ## [0.4.0] - 2026-11-23
 
