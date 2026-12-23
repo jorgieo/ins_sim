@@ -49,7 +49,8 @@ class LandingGate(NamedTuple):
 
     Attributes:
         phase: Index in the mission's `phases` of the landing.
-        label: The landing's label, or None.
+        label: The landing's label on one line, or None without one or
+            when it is blank.
         t: Time the truth passes the gate [s], between two samples.
         heading: True heading of the final and the runway [rad].
         distance: Ground distance from the gate to the aim point [m].
@@ -1911,7 +1912,9 @@ def _landing_gates(cfg, truth, phase_first):
         t = truth.t[first] + _last_crossing(before, before_threshold) * truth.tau_i
 
         gates.append(LandingGate(
-            phase=i, label=phase.get("label"), t=float(t), heading=float(heading),
+            # On one line, as in the checker's messages; a blank label names nothing
+            phase=i, label=" ".join(phase.get("label", "").split()) or None,
+            t=float(t), heading=float(heading),
             distance=float(height / tan_gamma), height=height,
             azimuth_limit=float(np.radians(float(assess["azimuth_limit_deg"]))),
             elevation_limit=float(np.radians(float(assess["elevation_limit_deg"])))))

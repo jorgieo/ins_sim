@@ -90,6 +90,14 @@ def test_the_truth_passes_each_gate_when_the_gate_says(tau_i, oversample):
     assert truth.landings[0].t < truth.landings[1].t
 
 
+@pytest.mark.parametrize("label, expected", [
+    ('"   "', None), ('"Full\\n  stop "', "Full stop")])
+def test_a_gate_label_is_on_one_line_and_never_blank(label, expected):
+    config = read_mission_text(MISSION.replace("label: First", f"label: {label}"))
+    truth = build_trajectory_from_config(config, tau_i=1.0).truth
+    assert [gate.label for gate in truth.landings] == [expected, None]
+
+
 @pytest.mark.parametrize("x, expected", [
     ([0.0, 9.0, 3.0, 8.0, 4.0, 0.0], 3.75),     # the last way down, not the first
     ([9.0, 5.0, 5.0, 1.0], 2.0),                # samples at the level itself
