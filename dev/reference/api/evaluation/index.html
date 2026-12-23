@@ -1835,6 +1835,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;landing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" landing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.LandingSuccess" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;LandingSuccess
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.landing_assessment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;landing_assessment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.approach_angles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;approach_angles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.wilson_interval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;wilson_interval
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ins_sim.evaluation.visualization" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2488,6 +2549,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;landing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" landing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.LandingSuccess" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;LandingSuccess
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.landing_assessment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;landing_assessment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.approach_angles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;approach_angles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.evaluation.landing.wilson_interval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;wilson_interval
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ins_sim.evaluation.visualization" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2548,8 +2670,8 @@
 
 <h1 id="evaluation">Evaluation<a class="headerlink" href="#evaluation" title="Permanent link">&para;</a></h1>
 <p>Monte Carlo runs, the covariance analysis and its error budget, the
-navigation-error definitions, and the summary figure of the command-line
-tool.</p>
+navigation-error definitions, the landing assessment, and the summary
+figure of the command-line tool.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -5495,6 +5617,658 @@ estimate 10 m too high is a −10 m Down error:</p>
 <span class="sd">        numpy.ndarray: delta_v_eb^n, shape (..., M, 3) [m/s].</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">est_v_eb_n</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_eb_n</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="ins_sim.evaluation.landing" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <span class="doc doc-object-name doc-module-name">ins_sim.evaluation.landing</span>
+
+
+<a href="#ins_sim.evaluation.landing" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Landing assessment: how likely an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>-guided approach is to end in a landing.</p>
+<p><code>landing_assessment</code> takes the navigation errors of a Monte Carlo run at
+each landing's decision-height gate and turns them into the angles a pilot
+would be off the approach, seen from the aim point. A trial succeeds when
+both angles are within the landing's limits, and the share that succeed
+estimates the probability of a successful landing.</p>
+<p>The aircraft is assumed to be guided by its <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> estimate: the estimate
+follows the planned approach, so the aircraft itself is off the approach by
+the opposite of the navigation error.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="ins_sim.evaluation.landing.LandingSuccess" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">LandingSuccess</span>
+
+
+<a href="#ins_sim.evaluation.landing.LandingSuccess" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code></p>
+
+
+
+        <p>How the trials of a Monte Carlo run fare at one landing's gate.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingSuccess.gate">gate</span></code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingGate&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.LandingGate&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.LandingGate">LandingGate</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The landing's gate and limits.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingSuccess.azimuth">azimuth</span></code></b>
+              (<code><span title="numpy.ndarray">ndarray</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Azimuth error of each trial, positive right of the
+approach as flown, shape (n_trials,) [rad].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingSuccess.elevation">elevation</span></code></b>
+              (<code><span title="numpy.ndarray">ndarray</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Elevation error of each trial, positive above the glide
+path, shape (n_trials,) [rad].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingSuccess.success">success</span></code></b>
+              (<code><span title="numpy.ndarray">ndarray</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Whether each trial is within both limits, shape (n_trials,).</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingSuccess.probability">probability</span></code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Share of the trials that succeed; NaN without trials.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.evaluation.landing.LandingSuccess.interval">interval</span></code></b>
+              (<code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>]</code>)
+          –
+          <div class="doc-md-description">
+            <p>The 95% Wilson interval (low, high) of the probability.</p>
+          </div>
+        </li>
+    </ul>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.evaluation.landing.landing_assessment" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">landing_assessment</span>
+
+
+<a href="#ins_sim.evaluation.landing.landing_assessment" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">landing_assessment</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></span><span class="p">,</span> <span class="n">mc</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MonteCarloResult&lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.monte_carlo.MonteCarloResult&lt;/code&gt;)" href="#ins_sim.evaluation.monte_carlo.MonteCarloResult">MonteCarloResult</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingSuccess&lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.landing.LandingSuccess&lt;/code&gt;)" href="#ins_sim.evaluation.landing.LandingSuccess">LandingSuccess</a></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Estimates each landing's probability of success from a Monte Carlo run.</p>
+<p>Each trial's position error is taken where the truth passes the gate,
+interpolated between the samples on either side of it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>truth</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The truth the trials were run on, built from a mission.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>mc</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MonteCarloResult&lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.monte_carlo.MonteCarloResult&lt;/code&gt;)" href="#ins_sim.evaluation.monte_carlo.MonteCarloResult">MonteCarloResult</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The trials, from <code>ins_sim.evaluation.monte_carlo.run_monte_carlo</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingSuccess&lt;/span&gt; (&lt;code&gt;ins_sim.evaluation.landing.LandingSuccess&lt;/code&gt;)" href="#ins_sim.evaluation.landing.LandingSuccess">LandingSuccess</a>]</code>
+          –
+          <div class="doc-md-description">
+            <p>list[LandingSuccess]: One per landing, in the order flown; empty
+when the mission has none.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the trials don't have the truth's number of samples.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A five-minute flight to a field, on the default <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_mission_text</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.landing</span><span class="w"> </span><span class="kn">import</span> <span class="n">landing_assessment</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.monte_carlo</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_monte_carlo</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.sensors.imu</span><span class="w"> </span><span class="kn">import</span> <span class="n">IMUSpec</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory_from_config</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mission</span> <span class="o">=</span> <span class="n">read_mission_text</span><span class="p">(</span><span class="s1">'''</span>
+<span class="gp">... </span><span class="s1">format: 2</span>
+<span class="gp">... </span><span class="s1">simulation_time: </span><span class="si">{dt_s: 0.5}</span>
+<span class="gp">... </span><span class="s1">start:</span>
+<span class="gp">... </span><span class="s1">  airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}</span>
+<span class="gp">... </span><span class="s1">phases:</span>
+<span class="gp">... </span><span class="s1">  - type: landing</span>
+<span class="gp">... </span><span class="s1">    site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}</span>
+<span class="gp">... </span><span class="s1">    approach: </span><span class="si">{speed_kt: 140}</span>
+<span class="gp">... </span><span class="s1">    touchdown: </span><span class="si">{speed_kt: 120}</span>
+<span class="gp">... </span><span class="s1">'''</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">truth</span> <span class="o">=</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">mission</span><span class="p">)</span><span class="o">.</span><span class="n">truth</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mc</span> <span class="o">=</span> <span class="n">run_monte_carlo</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">IMUSpec</span><span class="p">(),</span> <span class="n">n_trials</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">landing</span><span class="p">,</span> <span class="o">=</span> <span class="n">landing_assessment</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">mc</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">landing</span><span class="o">.</span><span class="n">azimuth</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">(5,)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="mf">0.0</span> <span class="o">&lt;=</span> <span class="n">landing</span><span class="o">.</span><span class="n">interval</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">landing</span><span class="o">.</span><span class="n">probability</span> <span class="o">&lt;=</span> <span class="n">landing</span><span class="o">.</span><span class="n">interval</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mf">1.0</span>
+<span class="go">True</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 52</span>
+<span class="normal"> 53</span>
+<span class="normal"> 54</span>
+<span class="normal"> 55</span>
+<span class="normal"> 56</span>
+<span class="normal"> 57</span>
+<span class="normal"> 58</span>
+<span class="normal"> 59</span>
+<span class="normal"> 60</span>
+<span class="normal"> 61</span>
+<span class="normal"> 62</span>
+<span class="normal"> 63</span>
+<span class="normal"> 64</span>
+<span class="normal"> 65</span>
+<span class="normal"> 66</span>
+<span class="normal"> 67</span>
+<span class="normal"> 68</span>
+<span class="normal"> 69</span>
+<span class="normal"> 70</span>
+<span class="normal"> 71</span>
+<span class="normal"> 72</span>
+<span class="normal"> 73</span>
+<span class="normal"> 74</span>
+<span class="normal"> 75</span>
+<span class="normal"> 76</span>
+<span class="normal"> 77</span>
+<span class="normal"> 78</span>
+<span class="normal"> 79</span>
+<span class="normal"> 80</span>
+<span class="normal"> 81</span>
+<span class="normal"> 82</span>
+<span class="normal"> 83</span>
+<span class="normal"> 84</span>
+<span class="normal"> 85</span>
+<span class="normal"> 86</span>
+<span class="normal"> 87</span>
+<span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
+<span class="normal"> 91</span>
+<span class="normal"> 92</span>
+<span class="normal"> 93</span>
+<span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">landing_assessment</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="s2">"TruthTrajectory"</span><span class="p">,</span> <span class="n">mc</span><span class="p">:</span> <span class="s2">"MonteCarloResult"</span>
+                       <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">LandingSuccess</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Estimates each landing's probability of success from a Monte Carlo run.</span>
+
+<span class="sd">    Each trial's position error is taken where the truth passes the gate,</span>
+<span class="sd">    interpolated between the samples on either side of it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        truth: The truth the trials were run on, built from a mission.</span>
+<span class="sd">        mc: The trials, from `ins_sim.evaluation.monte_carlo.run_monte_carlo`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list[LandingSuccess]: One per landing, in the order flown; empty</span>
+<span class="sd">            when the mission has none.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If the trials don't have the truth's number of samples.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        A five-minute flight to a field, on the default IMU:</span>
+
+<span class="sd">        &gt;&gt;&gt; from ins_sim.config.checks import read_mission_text</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.evaluation.landing import landing_assessment</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.evaluation.monte_carlo import run_monte_carlo</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.sensors.imu import IMUSpec</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import build_trajectory_from_config</span>
+<span class="sd">        &gt;&gt;&gt; mission = read_mission_text('''</span>
+<span class="sd">        ... format: 2</span>
+<span class="sd">        ... simulation_time: {dt_s: 0.5}</span>
+<span class="sd">        ... start:</span>
+<span class="sd">        ...   airborne: {lat_deg: 18.5, lon_deg: -67.4, alt_ft: 2000, heading_deg: 80, speed_kt: 160}</span>
+<span class="sd">        ... phases:</span>
+<span class="sd">        ...   - type: landing</span>
+<span class="sd">        ...     site: {lat_deg: 18.5, lon_deg: -67.1, elevation_ft: 200, heading_deg: 80}</span>
+<span class="sd">        ...     approach: {speed_kt: 140}</span>
+<span class="sd">        ...     touchdown: {speed_kt: 120}</span>
+<span class="sd">        ... ''')</span>
+<span class="sd">        &gt;&gt;&gt; truth = build_trajectory_from_config(mission).truth</span>
+<span class="sd">        &gt;&gt;&gt; mc = run_monte_carlo(truth, IMUSpec(), n_trials=5)</span>
+<span class="sd">        &gt;&gt;&gt; landing, = landing_assessment(truth, mc)</span>
+<span class="sd">        &gt;&gt;&gt; landing.azimuth.shape</span>
+<span class="sd">        (5,)</span>
+<span class="sd">        &gt;&gt;&gt; 0.0 &lt;= landing.interval[0] &lt;= landing.probability &lt;= landing.interval[1] &lt;= 1.0</span>
+<span class="sd">        True</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">mc</span><span class="o">.</span><span class="n">est_L_b</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the trials have </span><span class="si">{</span><span class="n">mc</span><span class="o">.</span><span class="n">est_L_b</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> samples and the truth "</span>
+                         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">)</span><span class="si">}</span><span class="s2">: they are not from the same run"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">_assess</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">_error_at</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">mc</span><span class="p">))</span> <span class="k">for</span> <span class="n">gate</span> <span class="ow">in</span> <span class="n">truth</span><span class="o">.</span><span class="n">landings</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.evaluation.landing.approach_angles" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">approach_angles</span>
+
+
+<a href="#ins_sim.evaluation.landing.approach_angles" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingGate&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.LandingGate&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.LandingGate">LandingGate</a></span><span class="p">,</span> <span class="n">delta_r_eb_n</span><span class="p">:</span> <span class="n"><span title="numpy.typing.ArrayLike">ArrayLike</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Angles an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>-guided aircraft is off the approach at the gate, from the aim point.</p>
+<p>The aircraft is at the gate less its position error. Its azimuth error
+is the angle between the approach course and its direction from the aim
+point, and its elevation error the elevation of that direction less the
+glide path's.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>gate</code></b>
+              (<code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingGate&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.LandingGate&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.LandingGate">LandingGate</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The landing's gate.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>delta_r_eb_n</code></b>
+              (<code><span title="numpy.typing.ArrayLike">ArrayLike</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Position error at the gate, estimate minus truth,
+resolved in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, shape (..., 3) [m].</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="tuple">tuple</span>[<span title="numpy.ndarray">ndarray</span>, <span title="numpy.ndarray">ndarray</span>]</code>
+          –
+          <div class="doc-md-description">
+            <p>tuple[numpy.ndarray, numpy.ndarray]: (azimuth, elevation) errors,
+each of shape (...) [rad]: positive right of the approach as
+flown, and above the glide path.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>An estimate 20 m too far left puts the aircraft 20 m to the right:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.landing</span><span class="w"> </span><span class="kn">import</span> <span class="n">approach_angles</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">LandingGate</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">gate</span> <span class="o">=</span> <span class="n">LandingGate</span><span class="p">(</span><span class="n">phase</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">heading</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">distance</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span>
+<span class="gp">... </span>                   <span class="n">height</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span> <span class="n">azimuth_limit</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">elevation_limit</span><span class="o">=</span><span class="mf">0.01</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">azimuth</span><span class="p">,</span> <span class="n">elevation</span> <span class="o">=</span> <span class="n">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">20.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">azimuth</span><span class="p">)),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">1.15</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">:</span> <span class="s2">"LandingGate"</span><span class="p">,</span> <span class="n">delta_r_eb_n</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span>
+                    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Angles an INS-guided aircraft is off the approach at the gate, from the aim point.</span>
+
+<span class="sd">    The aircraft is at the gate less its position error. Its azimuth error</span>
+<span class="sd">    is the angle between the approach course and its direction from the aim</span>
+<span class="sd">    point, and its elevation error the elevation of that direction less the</span>
+<span class="sd">    glide path's.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        gate: The landing's gate.</span>
+<span class="sd">        delta_r_eb_n: Position error at the gate, estimate minus truth,</span>
+<span class="sd">            resolved in NED, shape (..., 3) [m].</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple[numpy.ndarray, numpy.ndarray]: (azimuth, elevation) errors,</span>
+<span class="sd">            each of shape (...) [rad]: positive right of the approach as</span>
+<span class="sd">            flown, and above the glide path.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        An estimate 20 m too far left puts the aircraft 20 m to the right:</span>
+
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.evaluation.landing import approach_angles</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import LandingGate</span>
+<span class="sd">        &gt;&gt;&gt; gate = LandingGate(phase=0, label=None, t=0.0, heading=0.0, distance=1000.0,</span>
+<span class="sd">        ...                    height=50.0, azimuth_limit=0.04, elevation_limit=0.01)</span>
+<span class="sd">        &gt;&gt;&gt; azimuth, elevation = approach_angles(gate, [0.0, -20.0, 0.0])</span>
+<span class="sd">        &gt;&gt;&gt; round(float(np.degrees(azimuth)), 2)</span>
+<span class="sd">        1.15</span>
+<span class="sd">    """</span>
+    <span class="n">delta_N</span><span class="p">,</span> <span class="n">delta_E</span><span class="p">,</span> <span class="n">delta_D</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">delta_r_eb_n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">cos_hdg</span><span class="p">,</span> <span class="n">sin_hdg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">heading</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">heading</span><span class="p">)</span>
+    <span class="c1"># Where the aircraft is, from the aim point: back along the approach,</span>
+    <span class="c1"># to its right, and up. The planned position is (distance, 0, height).</span>
+    <span class="n">back</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span> <span class="o">+</span> <span class="p">(</span><span class="n">delta_N</span> <span class="o">*</span> <span class="n">cos_hdg</span> <span class="o">+</span> <span class="n">delta_E</span> <span class="o">*</span> <span class="n">sin_hdg</span><span class="p">)</span>
+    <span class="n">right</span> <span class="o">=</span> <span class="n">delta_N</span> <span class="o">*</span> <span class="n">sin_hdg</span> <span class="o">-</span> <span class="n">delta_E</span> <span class="o">*</span> <span class="n">cos_hdg</span>
+    <span class="n">up</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">height</span> <span class="o">+</span> <span class="n">delta_D</span>
+    <span class="n">azimuth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">back</span><span class="p">)</span>
+    <span class="n">elevation</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">up</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">back</span><span class="p">,</span> <span class="n">right</span><span class="p">))</span>
+                 <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">azimuth</span><span class="p">,</span> <span class="n">elevation</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.evaluation.landing.wilson_interval" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">wilson_interval</span>
+
+
+<a href="#ins_sim.evaluation.landing.wilson_interval" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">wilson_interval</span><span class="p">(</span><span class="n">successes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The 95% Wilson score interval of a probability, from n independent trials.</p>
+<p>Unlike the normal approximation it stays within 0 to 1, and has a
+sensible width when all or none of the trials succeed.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>successes</code></b>
+              (<code><span title="int">int</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Number of trials that succeed.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>n</code></b>
+              (<code><span title="int">int</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Number of trials.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>]</code>
+          –
+          <div class="doc-md-description">
+            <p>tuple[float, float]: (low, high). Without trials, (0, 1).</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>successes</code> is not between 0 and <code>n</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.landing</span><span class="w"> </span><span class="kn">import</span> <span class="n">wilson_interval</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">wilson_interval</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">high</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">(0.722, 1.0)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wilson_interval</span><span class="p">(</span><span class="n">successes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The 95% Wilson score interval of a probability, from n independent trials.</span>
+
+<span class="sd">    Unlike the normal approximation it stays within 0 to 1, and has a</span>
+<span class="sd">    sensible width when all or none of the trials succeed.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        successes: Number of trials that succeed.</span>
+<span class="sd">        n: Number of trials.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple[float, float]: (low, high). Without trials, (0, 1).</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If `successes` is not between 0 and `n`.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.evaluation.landing import wilson_interval</span>
+<span class="sd">        &gt;&gt;&gt; low, high = wilson_interval(10, 10)</span>
+<span class="sd">        &gt;&gt;&gt; round(low, 3), round(high, 3)</span>
+<span class="sd">        (0.722, 1.0)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">successes</span> <span class="o">&lt;=</span> <span class="n">n</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"successes must be between 0 and n = </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">successes</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span>
+    <span class="n">p</span><span class="p">,</span> <span class="n">z2</span> <span class="o">=</span> <span class="n">successes</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="n">_Z95</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">centre</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">n</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">half</span> <span class="o">=</span> <span class="n">_Z95</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">n</span> <span class="o">*</span> <span class="n">n</span><span class="p">))</span>
+    <span class="c1"># At the ends the bound is exactly 0 or 1, but for rounding</span>
+    <span class="k">return</span> <span class="p">(</span><span class="mf">0.0</span> <span class="k">if</span> <span class="n">successes</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">centre</span> <span class="o">-</span> <span class="n">half</span><span class="p">),</span>
+            <span class="mf">1.0</span> <span class="k">if</span> <span class="n">successes</span> <span class="o">==</span> <span class="n">n</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">centre</span> <span class="o">+</span> <span class="n">half</span><span class="p">))</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

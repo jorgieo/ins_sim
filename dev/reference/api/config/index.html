@@ -5372,7 +5372,7 @@ in place of a runway.</p>
   &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Touchdown&lt;/code&gt;)" href="#ins_sim.config.mission.Touchdown">Touchdown</a></code>)
           –
           <div class="doc-md-description">
-            <p>The aim point and the speed there.</p>
+            <p>Where it touches down, and the speed there.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5567,7 +5567,7 @@ threshold [ft].</p>
           –
           <div class="doc-md-description">
             <p>Where it touches down, past the threshold along the
-runway [m]: the aim point.</p>
+runway [m].</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5630,6 +5630,8 @@ runway [m]: the aim point.</p>
 
 
         <p>The gate and limits a landing is judged by: the file's <code>assess</code>.</p>
+<p>The aim point is where the glide path meets the runway, short of the
+touchdown.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -5755,10 +5757,7 @@ becomes text.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">587</span>
-<span class="normal">588</span>
-<span class="normal">589</span>
-<span class="normal">590</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">590</span>
 <span class="normal">591</span>
 <span class="normal">592</span>
 <span class="normal">593</span>
@@ -5784,7 +5783,10 @@ becomes text.</p>
 <span class="normal">613</span>
 <span class="normal">614</span>
 <span class="normal">615</span>
-<span class="normal">616</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mission_from_dict</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mission</span><span class="p">:</span>
+<span class="normal">616</span>
+<span class="normal">617</span>
+<span class="normal">618</span>
+<span class="normal">619</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mission_from_dict</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mission</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a `Mission` from a checked format 2 mission mapping.</span>
 
 <span class="sd">    Args:</span>
@@ -5914,10 +5916,7 @@ written as a literal block.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">671</span>
-<span class="normal">672</span>
-<span class="normal">673</span>
-<span class="normal">674</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">674</span>
 <span class="normal">675</span>
 <span class="normal">676</span>
 <span class="normal">677</span>
@@ -5974,7 +5973,10 @@ written as a literal block.</p>
 <span class="normal">728</span>
 <span class="normal">729</span>
 <span class="normal">730</span>
-<span class="normal">731</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="normal">731</span>
+<span class="normal">732</span>
+<span class="normal">733</span>
+<span class="normal">734</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Writes a mission as format 2 YAML.</span>
 
 <span class="sd">    The text is block style, with the keys in a fixed order: `format`,</span>
@@ -6124,10 +6126,7 @@ label when it has one; their line numbers count lines of the written
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">744</span>
-<span class="normal">745</span>
-<span class="normal">746</span>
-<span class="normal">747</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">747</span>
 <span class="normal">748</span>
 <span class="normal">749</span>
 <span class="normal">750</span>
@@ -6153,7 +6152,10 @@ label when it has one; their line numbers count lines of the written
 <span class="normal">770</span>
 <span class="normal">771</span>
 <span class="normal">772</span>
-<span class="normal">773</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">773</span>
+<span class="normal">774</span>
+<span class="normal">775</span>
+<span class="normal">776</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Checks a mission against the rules of the mission reference.</span>
 
 <span class="sd">    The mission is written with `dump_mission` and checked as</span>
@@ -6279,10 +6281,7 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">776</span>
-<span class="normal">777</span>
-<span class="normal">778</span>
-<span class="normal">779</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">779</span>
 <span class="normal">780</span>
 <span class="normal">781</span>
 <span class="normal">782</span>
@@ -6302,7 +6301,10 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 <span class="normal">796</span>
 <span class="normal">797</span>
 <span class="normal">798</span>
-<span class="normal">799</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">799</span>
+<span class="normal">800</span>
+<span class="normal">801</span>
+<span class="normal">802</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
           <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"MissionTrajectory"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Flies a mission, as `build_trajectory` flies a file.</span>
 

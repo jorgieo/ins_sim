@@ -3020,7 +3020,7 @@ Give the final speed either in knots or as a Mach number.</p>
 </table>
 <h3 id="landing">landing<a class="headerlink" href="#landing" title="Permanent link">&para;</a></h3>
 <p>Flies a straight-in approach to a runway or a site, flares and touches
-down at the aim point, then stops, takes off again or ends the mission.
+down past the threshold, then stops, takes off again or ends the mission.
 Fixed-wing only; published approach procedures are not modelled.</p>
 <p>The aircraft joins the extended centreline at least two turn radii
 before the final approach fix (FAF), at <code>final_length_nm</code> from the
@@ -3077,7 +3077,7 @@ about 8 s at rest first, and rolls again from where it stopped.
 <td><code>touchdown</code></td>
 <td>yes</td>
 <td>–</td>
-<td>Where it touches down, the aim point, and its speed, below</td>
+<td>Where it touches down, and its speed there, below</td>
 </tr>
 <tr>
 <td><code>after_touchdown</code></td>
@@ -3157,11 +3157,12 @@ about 8 s at rest first, and rolls again from where it stopped.
 <td><code>distance_m</code></td>
 <td>no, default 400</td>
 <td>m</td>
-<td>Where it touches down, the aim point, past the threshold along the runway. It must give a flare of no more than 0.15 g that starts past the threshold, above.</td>
+<td>Where it touches down, past the threshold along the runway. It must give a flare of no more than 0.15 g that starts past the threshold, above.</td>
 </tr>
 </tbody>
 </table>
-<p><code>assess</code>, all optional:</p>
+<p><code>assess</code>, all optional. The aim point is where the glide path meets the
+runway, a little short of the touchdown, because the flare floats beyond it:</p>
 <table>
 <thead>
 <tr>
