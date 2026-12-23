@@ -2129,7 +2129,7 @@ at a 0.01 s time step would need about 56 GB. Before a run whose results
 would need more than half of the computer's memory, <strong>Run Simulation</strong>
 says how much it needs and asks whether to go ahead; fewer trials or a
 larger time step need less.</p>
-<p>A row of cards above the tabs gives the run's headline numbers:</p>
+<p>Cards above the tabs give the run's headline numbers:</p>
 <table>
 <thead>
 <tr>
@@ -2162,11 +2162,16 @@ larger time step need less.</p>
 <td>Run</td>
 <td>The trials completed, the mechanization, the vertical channel and the run time</td>
 </tr>
+<tr>
+<td>P(success)</td>
+<td>One card per <a href="../reference/mission-yaml/#landing">landing</a> of the mission, in a row below: the share of the trials within the landing's <code>assess</code> limits at its decision height, and beneath it the 95% interval of that share and the covariance analysis's predicted probability</td>
+</tr>
 </tbody>
 </table>
 <p>The numbers match the tables under the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> and Error Budget tabs. A
 flight shorter than an hour has no value at 1 h and no drift. Before a
-run, and after <strong>Clear results</strong>, the cards show dashes.</p>
+run, and after <strong>Clear results</strong>, the cards show dashes, and there are no
+landing cards.</p>
 <p>Every run uses the same random seed, 42, so the same files and settings
 always give the same results. On the same mission and time step, changing
 the <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec changes the results only through that change: see
