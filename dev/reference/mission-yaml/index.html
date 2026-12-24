@@ -2450,10 +2450,10 @@ turn or climb would otherwise reach back to it.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="nt">start</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
-<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">18.4900</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-67.1454</span>
 <span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">82.0</span>
+<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">72.0</span>
 </code></pre></div>
 <p>or, from runway 08 at Rafael Hernández Airport:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
@@ -3255,10 +3255,8 @@ heading into the start, and turn each <code>loiter</code> into
 
 <span class="nt">start</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
-<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
-<span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span><span class="w">  </span><span class="c1"># MSL elevation of runway threshold</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">82.0</span><span class="w">   </span><span class="c1"># runway heading, flown by the ground roll and takeoff</span>
+<span class="w">    </span><span class="c1"># Runway 08's threshold, elevation and true heading, from the runway table</span>
+<span class="w">    </span><span class="nt">runway</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">airport</span><span class="p">:</span><span class="w"> </span><span class="nv">TJBQ</span><span class="p p-Indicator">,</span><span class="nt"> runway</span><span class="p">:</span><span class="w"> </span><span class="s">"08"</span><span class="p p-Indicator">}</span>
 
 <span class="nt">defaults</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">   </span><span class="c1"># bank angle for inter-waypoint turns</span>

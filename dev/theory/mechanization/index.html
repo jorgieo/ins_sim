@@ -2493,8 +2493,8 @@ compares the two mechanizations on the packaged mission.</p>
 <h2 id="what-it-looks-like">What it looks like<a class="headerlink" href="#what-it-looks-like" title="Permanent link">&para;</a></h2>
 <p><img alt="Navigator minus truth, on a logarithmic scale, when the navigator is fed the truth's own IMU outputs" src="../../assets/theory/round_trip.png" /></p>
 <p>The navigator, fed the ideal outputs of the packaged mission's truth,
-reproduces the truth to within <span class="arithmatex">\(1.1 \times 10^{-8}\)</span> m over the whole
-78 minutes. The difference is floating-point rounding, which accumulates in
+reproduces the truth to within <span class="arithmatex">\(2.4 \times 10^{-8}\)</span> m over the whole
+77 minutes. The difference is floating-point rounding, which accumulates in
 small steps. This is the
 <a href="../../validation/#zero-noise-round-trip">zero-noise round trip</a> of the
 Validation page. It proves that the navigator and the truth generator are
@@ -2654,17 +2654,17 @@ integrating <abbr title="Inertial measurement unit: three gyros and three accele
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>Truth oversampling: off
   basic      largest horizontal error       0 m
-  precision  largest horizontal error   18345 m
+  precision  largest horizontal error   18702 m
 Truth oversampling: 10
-  basic      largest horizontal error   18483 m
-  precision  largest horizontal error     190 m
+  basic      largest horizontal error   18828 m
+  precision  largest horizontal error     227 m
 </code></pre></div>
 </div>
 </div>
 </div>
 <p>Each mechanization is exact on the outputs it was built for and about
-18 km off on the other's. On the integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> the precision update is
-100 times closer; the 190 m it keeps comes from the roll into each turn,
+19 km off on the other's. On the integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> the precision update is
+about 80 times closer; the 230 m it keeps comes from the roll into each turn,
 which at 6 °/s is fast for a 1 s step. At the app's 0.1 s it is about 2 m.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <div class="footnote">

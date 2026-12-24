@@ -2207,7 +2207,7 @@ so 10k m is 10 km.</p>
 miles (<abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr>), against time in hours.</p>
 <ul>
 <li>The dashed line is a straight-line fit to the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> over the first hour,
-  marked by the dotted line. Its slope, 1.31 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>/h here, is the usual
+  marked by the dotted line. Its slope, 1.32 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>/h here, is the usual
   figure of merit of an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>. The line starts slightly below zero because
   the errors grow slowly at first.</li>
 <li>The dashed crimson line is the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> the covariance analysis predicts.</li>
@@ -2216,7 +2216,7 @@ miles (<abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbrevia
   hour of flight. Flights shorter than an hour have no table.</li>
 </ul>
 <p>The trials fan out because each one has different sensor errors. One
-unlucky trial here ends 6.7 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> off while others end within 0.5 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>, which
+unlucky trial here ends 6.3 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> off while others end within 0.5 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>, which
 is why the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> and the 95th percentile, not a single run, describe the
 navigator.</p>
 <h2 id="attitude-errors">Attitude Errors<a class="headerlink" href="#attitude-errors" title="Permanent link">&para;</a></h2>
@@ -2229,7 +2229,7 @@ angles mean the same thing whatever the aircraft's attitude. The
 <a href="../../theory/frames-attitude/">Frames &amp; attitude</a> page defines them.</p>
 <ul>
 <li>The tilts stay below about 0.03° (3σ). Each wobble in the bands comes
-  from a turn of the holding patterns, at about 9–23 and 46–61 minutes.</li>
+  from a turn of the holding patterns, at about 9–21 and 45–59 minutes.</li>
 <li>The heading error starts at the alignment spread, 0.12° (3σ), and grows
   in steps during the holding patterns, where the gyros' axis
   misalignments act on the turn rate. It barely changes on the straight
@@ -2250,7 +2250,7 @@ within about 0.2 m/s, held by the barometric loop.</p>
 <h2 id="position-errors">Position Errors<a class="headerlink" href="#position-errors" title="Permanent link">&para;</a></h2>
 <p><img alt="North, East and Down position errors with ±3σ bands" src="../../assets/plots/position_error.png" /></p>
 <p>The position errors are the integral of the velocity errors. By the end of
-the 78-minute flight the bands reach about ±10 km North and ±5 km East.
+the 77-minute flight the bands reach about ±10 km North and ±5 km East.
 The Down band grows to about ±250 m during the climb and then stays there.
 That is the barometer's error, which the navigator's height follows: mostly
 its temperature scale factor, which grows with the height above the
@@ -2269,7 +2269,7 @@ error, so with baro aiding it is a flat ribbon: kilometres wide but only
 metres tall. Distances are in kilometres from the starting point, East,
 North and Up.</p>
 <p>The axes are not to the same scale: the plot stretches the 4.5 km of
-climb to the same size as the 440 km the track spans from north to south.
+climb to the same size as the 430 km the track spans from north to south.
 Drag to rotate the view, or scroll to zoom into the climb.</p>
 <h2 id="map">Map<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
 <p><img alt="The Map tab: the track over Puerto Rico with its 95th-percentile error band" src="../../assets/gui/map_tab.png" /></p>

@@ -2107,12 +2107,12 @@ control panel show.</p>
 <h2 id="2-look-at-the-mission-and-the-imu">2. Look at the mission and the <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr><a class="headerlink" href="#2-look-at-the-mission-and-the-imu" title="Permanent link">&para;</a></h2>
 <p>Two files describe a simulation:</p>
 <ul>
-<li><strong>The mission</strong> (<em>Trajectory</em> list): <code>bqn_departure.yaml</code>. A 78-minute
-  flight from Rafael Hernández Airport (<abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>) at the north-west corner of
+<li><strong>The mission</strong> (<em>Trajectory</em> list): <code>bqn_departure.yaml</code>. A 77-minute
+  flight from runway 08 of Rafael Hernández Airport (<abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>) at the north-west corner of
   Puerto Rico. The aircraft takes off, climbs to 15,000 ft and flies five
   circles in a holding pattern off the north coast. It then crosses the
   island to hold again south of it, and finally accelerates to Mach 0.8 for
-  a sprint to the south-west: 427 nautical miles in all.</li>
+  a sprint to the south-west: 424 nautical miles in all.</li>
 <li><strong>The <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr></strong> (<em><abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec</em> list): <code>imu_spec.yaml</code>. A navigation-grade unit,
   of the ring-laser-gyro kind that airliners carry. Its gyro biases drift
   by about 0.01 °/h.</li>
@@ -2141,18 +2141,18 @@ truth, horizontally, in nautical miles, over the flight's 1.3 hours. Every
 faint line is one trial.</p>
 <ul>
 <li>The trials spread out because each one drew different sensor errors.
-  Ten trials of the same <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> end anywhere from 0.2 to 3.7 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> off.</li>
+  Ten trials of the same <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> end anywhere from 0.7 to 3.6 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> off.</li>
 <li>The <strong><abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr></strong>, the circular error probable, is the radius that holds half
   of the trials. The table under the plot gives it at each whole hour:
-  0.76 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> after one hour, while 95% of the trials are within 2.54 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>.</li>
+  1.08 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> after one hour, while 95% of the trials are within 2.34 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>.</li>
 <li>The dashed orange line is a straight-line fit to the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> over the first
-  hour. Its slope, here 0.91 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> per hour, is the usual one-number summary
+  hour. Its slope, here 1.20 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> per hour, is the usual one-number summary
   of an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>: this <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> makes a "one nautical mile per hour" navigator, as
   expected of navigation grade.</li>
 <li>The dashed crimson line, and the table's last row, is the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> that a
   <a href="../../theory/covariance/">covariance analysis</a> predicts without random
-  trials: 1.17 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> after one hour. Ten trials are few, so their <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> of
-  0.76 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> differs from it; with more trials the two come together. The
+  trials: 1.19 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> after one hour. Ten trials are few, so their <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> of
+  1.08 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> differs from it; with more trials the two come together. The
   <strong>Error Budget</strong> tab shows which error source contributes most.</li>
 </ul>
 <p>The app always uses the same random seed, so the same settings give the
@@ -2180,10 +2180,10 @@ simulator, unless you switch it off.</p>
 <strong>Position Errors</strong>:</p>
 <p><img alt="The Position Errors tab without baro aiding: the Down error grows without bound" src="../../assets/gui/free_inertial.png" /></p>
 <p>The Down error now grows roughly tenfold every 20 minutes: about 630 m
-(3σ) after 10 minutes, 35 km after 40 minutes and 1,900 km by the end. The
+(3σ) after 10 minutes, 35 km after 40 minutes and 1,800 km by the end. The
 axis labels use SI prefixes: 50k is 50 km and 2M is 2,000 km. The height
 error also corrupts the horizontal solution: the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> after one hour is now
-2.7 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> instead of 0.8. The <a href="../../theory/vertical-channel/">Vertical channel</a>
+2.5 <abbr title="Nautical mile: 1,852 m.">nmi</abbr> instead of 1.1. The <a href="../../theory/vertical-channel/">Vertical channel</a>
 page explains the instability and the loop that tames it.</p>
 <p>Check the box again before your next run.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>

@@ -3445,7 +3445,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">truth</span><span class="p">,</span> <span class="n">v_sprint</span><span class="p">,</span> <span class="n">R_turn</span> <span class="o">=</span> <span class="n">build_trajectory</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">default_trajectory_path</span><span class="p">()),</span> <span class="n">tau_i</span><span class="o">=</span><span class="mf">5.0</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="mi">60</span><span class="p">)</span>          <span class="c1"># minutes of flight</span>
-<span class="go">78</span>
+<span class="go">77</span>
 </code></pre></div>
 
 
@@ -3534,7 +3534,7 @@ whole steps, so coarse sampling shortens it slightly):</p>
 <span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import build_trajectory</span>
 <span class="sd">        &gt;&gt;&gt; truth, v_sprint, R_turn = build_trajectory(str(default_trajectory_path()), tau_i=5.0)</span>
 <span class="sd">        &gt;&gt;&gt; round(float(truth.t[-1]) / 60)          # minutes of flight</span>
-<span class="sd">        78</span>
+<span class="sd">        77</span>
 <span class="sd">    """</span>
     <span class="n">cfg</span> <span class="o">=</span> <span class="n">read_mission</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="n">tau_i</span><span class="p">,</span> <span class="n">oversample</span><span class="o">=</span><span class="n">oversample</span><span class="p">)</span>
@@ -4750,7 +4750,7 @@ seconds and knots:</p>
 <span class="go">takeoff       1.1 nm   20 s  150 to 250 kt</span>
 <span class="go">climb        13.2 nm  193 s  250 to 250 kt</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">duration</span> <span class="o">/</span> <span class="mi">60</span><span class="p">)</span>            <span class="c1"># minutes of flight</span>
-<span class="go">78</span>
+<span class="go">77</span>
 </code></pre></div>
 
 
@@ -4831,7 +4831,7 @@ seconds and knots:</p>
 <span class="sd">        takeoff       1.1 nm   20 s  150 to 250 kt</span>
 <span class="sd">        climb        13.2 nm  193 s  250 to 250 kt</span>
 <span class="sd">        &gt;&gt;&gt; round(summary.duration / 60)            # minutes of flight</span>
-<span class="sd">        78</span>
+<span class="sd">        77</span>
 <span class="sd">    """</span>
     <span class="n">_</span><span class="p">,</span> <span class="n">flown</span><span class="p">,</span> <span class="n">tau_i</span> <span class="o">=</span> <span class="n">_fly</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_summary</span><span class="p">(</span><span class="n">flown</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>

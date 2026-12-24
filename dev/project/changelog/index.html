@@ -1844,6 +1844,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1883,7 +1894,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1933,7 +1944,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1961,7 +1972,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2039,7 +2050,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2159,6 +2170,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2198,7 +2220,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2248,7 +2270,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2276,7 +2298,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2354,7 +2376,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2588,6 +2610,17 @@ version may change the API.</p>
   one row per landing, and <code>results.npz</code> each trial's angles and outcome
   at every landing. (<a href="https://github.com/jorgieo/ins_sim/issues/178">#178</a>)</li>
 </ul>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The packaged mission starts on runway 08.</strong> It started at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>'s
+  reference point, mid-field, on the runway's magnetic heading of 82°. It
+  now names its runway, <code>runway: {airport: TJBQ, runway: "08"}</code>, so it
+  starts at the threshold, 1.8 km farther west, on the true heading of
+  72°. The waypoints are the same and the flight is 42 s shorter, so its
+  results change slightly: the default run's <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> grows by 1.32 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>/h
+  instead of 1.31. The app keeps a copy already in its <code>trajectories</code>
+  folder; delete it to get the new one. (<a href="https://github.com/jorgieo/ins_sim/issues/246">#246</a>)</li>
+</ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Waypoint legs reach their waypoints.</strong> A leg's heading and length
@@ -2706,7 +2739,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.</p>
   packaged app start through the new <code>ins_sim.gui.startup</code> module, which
   needs only Qt. (<a href="https://github.com/jorgieo/ins_sim/issues/26">#26</a>)</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A status bar shows the run's progress.</strong> Along the bottom of the
   window it names the stage (building the truth, trial 37/50, the
@@ -2800,7 +2833,7 @@ runs unchanged. The app's default results change, because the packaged
   attitude, velocity and position tabs and has a new <strong>Error Budget</strong> tab;
   <code>main.py</code> prints the budget. The Monte Carlo results are unchanged.</li>
 </ul>
-<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The packaged <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec has a barometer</strong>, typical of an aircraft
   air-data system, so the app's default results differ from 0.3.0. The
@@ -2818,7 +2851,7 @@ carefully, and adds complete documentation. <strong>The Python API changes, and
 results differ from 0.2.0.</strong> The
 <a href="https://jorgieo.github.io/ins_sim/0.3/project/migrating-from-0.2/">Migrating from 0.2</a>
 guide lists every change.</p>
-<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
+<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The Python API is renamed after the Groves symbols.</strong> For example,
   <code>pos_n</code> becomes <code>r_lb_l</code>, <code>lat</code>, <code>lon</code> and <code>alt</code> become <code>L_b</code>,
@@ -2897,7 +2930,7 @@ guide lists every change.</p>
 <li>Third-party license notices and texts in the downloadable app.</li>
 </ul>
 <h2 id="011-2026-07-20"><a href="https://github.com/jorgieo/ins_sim/compare/v0.1.0...v0.1.1">0.1.1</a> - 2026-07-20<a class="headerlink" href="#011-2026-07-20" title="Permanent link">&para;</a></h2>
-<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
+<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A smaller downloadable app: packages the app does not use are left out.</li>
 </ul>
