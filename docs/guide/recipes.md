@@ -71,8 +71,8 @@ sampling noise even for a source whose contribution is small.
 --8<-- "docs/examples/error_budget.py"
 ```
 
-On the half-hour training flight of [Writing a mission](missions.md) it
-prints:
+On the half-hour training flight of
+[Writing a mission](missions.md#a-shorter-flight) it prints:
 
 ```text
 --8<-- "docs/examples/error_budget.txt"

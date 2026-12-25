@@ -270,6 +270,7 @@ phases:
 MISSIONS = {
     "packaged": default_trajectory_path(),
     "training flight": REPO / "docs/examples/missions/training_flight.yaml",
+    "training sortie": REPO / "docs/examples/missions/training_sortie.yaml",
     "raster": REPO / "tests/fixtures/bqn_raster.yaml",
     "racetrack": REPO / "tests/fixtures/bqn_racetrack.yaml",
     "figure-eight": REPO / "tests/fixtures/bqn_figure_eight.yaml",

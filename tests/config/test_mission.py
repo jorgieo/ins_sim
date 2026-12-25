@@ -295,7 +295,8 @@ def test_left_out_values_are_not_written(tmp_path):
 
 def test_the_round_trip_covers_every_kind_of_mission_file():
     names = {path.name for path in MISSION_FILES}
-    assert {"bqn_departure.yaml", "training_flight.yaml", "tiny_phases.yaml",
+    assert {"bqn_departure.yaml", "training_flight.yaml",
+            "training_sortie.yaml", "tiny_phases.yaml",
             "bqn_departure_format1.yaml", "bqn_departure_dumped.yaml",
             "bqn_racetrack.yaml", "bqn_figure_eight.yaml", "bqn_raster.yaml"} <= names
 

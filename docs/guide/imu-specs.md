@@ -41,7 +41,7 @@ button at the top right of each file copies it):
 ### How fast each grade drifts
 
 This script flies the three specs through the half-hour training flight of
-[Writing a mission](missions.md):
+[Writing a mission](missions.md#a-shorter-flight):
 
 ```python
 --8<-- "docs/examples/imu_grades.py"
@@ -52,8 +52,8 @@ This script flies the three specs through the half-hour training flight of
 ```
 
 Each step down in grade costs more than an order of magnitude. After ten
-minutes the tactical-grade unit is about 25 times further off than the
-navigation-grade one, and the MEMS unit about 400 times. The MEMS unit is
+minutes the tactical-grade unit is about 27 times further off than the
+navigation-grade one, and the MEMS unit about 460 times. The MEMS unit is
 kilometres off within five minutes. That is why such units are always
 paired with GNSS or other aiding, which ins_sim does not model.
 

@@ -288,7 +288,7 @@ biases, whose error keeps growing, catch up with them by the end.
 | Dashed lines and Error Budget tab | – | `figure_error_budget` and `_bands_figure` in `ins_sim/gui/figures.py` |
 
 This example prints the error budget of the half-hour training flight of
-[Writing a mission](../guide/missions.md), and the CEP of 50 Monte Carlo
+[Writing a mission](../guide/missions.md#a-shorter-flight), and the CEP of 50 Monte Carlo
 trials of the same flight for comparison:
 
 === "Script"

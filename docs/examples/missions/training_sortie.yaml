@@ -1,0 +1,79 @@
+format: 2
+name: BQN training sortie
+description: >
+  Take off from runway 08 at Rafael Hernández Airport (BQN), Puerto Rico,
+  survey a box off the north coast, hold, then land back on runway 08.
+
+start:
+  on_ground:
+    runway: {airport: TJBQ, runway: "08"}   # position, elevation and heading from the table
+
+defaults:
+  bank_angle_deg: 25.0           # for every turn that gives no bank angle of its own
+
+simulation_time:
+  dt_s: 0.1                      # used only when a script gives no time step
+
+phases:
+
+  - type:           ground_roll  # from rest to lift-off speed
+    run_length_m:   1800.0
+    speed_final_kt: 150.0
+
+  - type:       takeoff          # rotate to 10° pitch while accelerating
+    pitch_deg:  10.0
+    speed_kt:   220.0
+    duration_s: 20.0
+
+  - type:           climb        # straight ahead
+    pitch_deg:      8.0
+    speed_kt:       220.0
+    to_altitude_ft: 6000.0
+
+  - type:     waypoint           # six survey lines, flown east and west in turn
+    label:    Survey box
+    lat_deg:  18.80
+    lon_deg:  -66.90
+    alt_ft:   6000.0
+    speed_kt: 180.0
+    pattern:
+      type:           raster
+      track_deg:      90.0
+      line_length_nm: 8.0
+      line_spacing_m: 1500.0
+      lines:          6
+      first_turn:     left       # so each line is north of the one before
+
+  - type:     waypoint           # descend to the hold, and lose height in it
+    label:    Hold
+    lat_deg:  18.70
+    lon_deg:  -67.40
+    alt_ft:   4000.0
+    speed_kt: 200.0
+    pattern:
+      type:               racetrack
+      inbound_course_deg: 80.0
+      leg_time_min:       1.0
+      turns:              right
+      laps:               2
+      exit: {alt_ft: 2500.0, speed_kt: 160.0}
+
+  - type:         speed_ramp     # slow down for the approach
+    speed_end_kt: 150.0
+    duration_s:   20.0
+
+  - type:   landing
+    label:  Home
+    runway: {airport: TJBQ, runway: "08"}
+    approach:
+      final_length_nm: 5.0
+      glide_path_deg:  3.0
+      speed_kt:        140.0
+    touchdown:
+      distance_m: 400.0
+      speed_kt:   125.0
+    after_touchdown: stop
+    assess:                      # the limits of the landing-success estimate
+      decision_height_ft:  200.0
+      azimuth_limit_deg:   2.5
+      elevation_limit_deg: 0.7

@@ -188,6 +188,11 @@ version may change the API.
   prediction. An export of a mission with landings gains `landings.csv`,
   one row per landing, and `results.npz` each trial's angles and outcome
   at every landing. ([#178])
+- **An example sortie.** The "Writing a mission"
+  guide now walks through `training_sortie.yaml`: a takeoff, a raster
+  survey, a racetrack hold with a descent, and a landing. The docs'
+  shorter example, `training_flight.yaml`, now starts on BQN's runway 08
+  by name; it started mid-field, on the magnetic heading. ([#181])
 
 ### Changed
 
@@ -446,6 +451,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#177]: https://github.com/jorgieo/ins_sim/issues/177
 [#178]: https://github.com/jorgieo/ins_sim/issues/178
 [#201]: https://github.com/jorgieo/ins_sim/issues/201
+[#181]: https://github.com/jorgieo/ins_sim/issues/181
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
