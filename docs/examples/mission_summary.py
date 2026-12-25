@@ -31,12 +31,17 @@ print(f"Steepest bank {np.abs(bank).max():.0f} deg, pitch {pitch.min():.1f} to {
 # How close the track first passes each waypoint, from the latitude and
 # longitude differences converted to metres with the WGS-84 radii of curvature.
 # A pattern can bring the aircraft back over its fix later, at another altitude.
-for wp in (phase for phase in mission.phases if phase.TYPE == "waypoint"):
+waypoints = [phase for phase in mission.phases if phase.TYPE == "waypoint"]
+for n, wp in enumerate(waypoints, start=1):
     L_wp, lambda_wp = np.deg2rad(wp.lat_deg), np.deg2rad(wp.lon_deg)
     R_N, R_E = wgs84_radii(L_wp)
     miss = np.hypot((truth.L_b - L_wp) * R_N,
                     (truth.lambda_b - lambda_wp) * R_E * np.cos(L_wp))
-    arrives = np.argmax(miss < 500.0)           # the first sample within 500 m
-    k = arrives + np.argmin(miss[arrives:arrives + 10])
-    print(f"{wp.label}: passes {miss[k]:.0f} m from the fix at {truth.t[k] / 60:.1f} min, "
+    near = np.flatnonzero(miss < 500.0)
+    if near.size:                               # the first time within 500 m
+        near = near[:np.flatnonzero(np.diff(near, append=np.inf) > 1)[0] + 1]
+        k = near[miss[near].argmin()]
+    else:
+        k = miss.argmin()
+    print(f"{wp.label or f'Waypoint {n}'}: passes {miss[k]:.0f} m from the fix at {truth.t[k] / 60:.1f} min, "
           f"at {truth.h_b[k] / FT:.0f} ft (planned {wp.alt_ft:.0f} ft)")
