@@ -40,6 +40,10 @@ gives the factors.
 runway's painted number and most charts are magnetic: at BQN, runway 08
 points 82° magnetic but 72° true.
 
+**Positions.** Every `lat_deg` must be between -90 and 90, and every
+`lon_deg` between -180 and 180. A leg can cross the date line: it goes the
+shorter way round, so from 179.8 to -179.8 it flies east.
+
 ## Top level
 
 | Key | Required | Contents |
@@ -586,11 +590,6 @@ Whether a waypoint's leg is
 [long enough for its altitude change](#waypoint) is checked only when the
 mission is flown, so in the app that message appears once the run has
 started.
-
-One rule isn't checked yet: that the speeds, lengths and durations of a
-`ground_roll`, `takeoff`, `climb`, `waypoint` or `speed_ramp` are above 0.
-A value of 0 or less there can stop the run with an unclear error, such as
-`float division by zero`.
 
 Keys that this page doesn't list are ignored. The exceptions are the
 [format 1](#format-1) keys, which are errors in a format 2 file. If a

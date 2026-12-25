@@ -272,8 +272,8 @@ def test_a_multiline_description_is_a_literal_block(tmp_path):
 @pytest.mark.parametrize("value", [18.4949, 0.1, 1e-05, 123456.789, 1 / 3, -67.1294, 2e17])
 def test_floats_read_back_exactly(tmp_path, value):
     mission = _model(tmp_path, AIRBORNE)
-    mission.start.lat_deg = value
-    assert _reread(tmp_path, mission).start.lat_deg == value
+    mission.start.heading_deg = value       # any size and sign may be given
+    assert _reread(tmp_path, mission).start.heading_deg == value
 
 
 def test_left_out_values_are_not_written(tmp_path):

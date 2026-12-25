@@ -236,6 +236,13 @@ version may change the API.
   less altitude or, for an angle error, raise the limit. A format 1 file
   is held to the default limits. Contributed by
   [@C1801SYQ](https://github.com/C1801SYQ). ([#201])
+- **Speeds, lengths and positions that can't be flown are errors.** A
+  speed, `run_length_m` or `duration_s` of 0 or less in a phase stopped
+  the run with an error such as `float division by zero`, and a latitude
+  of 95° was flown. Each is now an error that names the file, line and
+  key. A `duration_s: 0`, which used to fly, is one too, as is a longitude
+  outside -180° to 180°, such as 200°: write it as -160°. This also
+  applies to format 1 files. ([#271])
 
 ## [0.5.0] - 2026-12-11
 
@@ -431,6 +438,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#178]: https://github.com/jorgieo/ins_sim/issues/178
 [#201]: https://github.com/jorgieo/ins_sim/issues/201
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
+[#271]: https://github.com/jorgieo/ins_sim/issues/271
 
 ## [0.4.0] - 2026-11-23
 
