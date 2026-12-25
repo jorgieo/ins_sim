@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1385,6 +1387,34 @@
     
   
     Earth model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/atmosphere/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard atmosphere
   
 
     
@@ -2665,6 +2695,14 @@ version may change the API.</p>
   key. A <code>duration_s: 0</code>, which used to fly, is one too, as is a longitude
   outside -180° to 180°, such as 200°: write it as -160°. This also
   applies to format 1 files. (<a href="https://github.com/jorgieo/ins_sim/issues/271">#271</a>)</li>
+<li><strong>Mach numbers above 36,089 ft.</strong> <code>speed_end_mach</code> was converted with an
+  air temperature that kept falling with altitude, but in the standard
+  atmosphere it is constant from 11 to 20 km. The speed came out too low:
+  by 2.3% at 41,000 ft and 4.2% at 45,000 ft. Results change for missions
+  with a Mach <code>speed_ramp</code> above 36,089 ft; the packaged mission's, at
+  15,000 ft, don't. Above 20 km (65,616 ft), where the temperature rises
+  again, a Mach number is now an error that names the file and line: give
+  <code>speed_end_kt</code> there. (<a href="https://github.com/jorgieo/ins_sim/issues/274">#274</a>)</li>
 </ul>
 <h2 id="050-2026-12-11"><a href="https://github.com/jorgieo/ins_sim/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-11<a class="headerlink" href="#050-2026-12-11" title="Permanent link">&para;</a></h2>
 <p>Version 0.5.0 makes the app faster and easier to use. A default run

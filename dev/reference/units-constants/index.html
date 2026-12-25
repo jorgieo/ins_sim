@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1392,6 +1394,34 @@
     
   
     Earth model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/atmosphere/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard atmosphere
   
 
     
@@ -2243,17 +2273,21 @@ bank angle into a turn radius when a mission is built. Elsewhere the
 simulator uses normal gravity, which varies with latitude and height.</p>
 <h2 id="atmosphere">Atmosphere<a class="headerlink" href="#atmosphere" title="Permanent link">&para;</a></h2>
 <p>A Mach number in a mission file becomes a speed through the speed of sound
-of the International Standard Atmosphere at the altitude <span class="arithmatex">\(h\)</span> of the last
-<code>climb</code> or <code>waypoint</code>:</p>
+of the International Standard Atmosphere at the altitude <span class="arithmatex">\(h\)</span> the flight
+has reached:</p>
 <div class="arithmatex">\[
 a = 340.294\ \text{m/s} \times \sqrt{\frac{T}{288.15\ \text{K}}},
 \qquad
-T = 288.15\ \text{K} - 0.0065\ \text{K/m} \times h
+T = 288.15\ \text{K} - 0.0065\ \text{K/m} \times \min(h,\ 11{,}000\ \text{m})
 \]</div>
 <p>where <span class="arithmatex">\(a\)</span> is the speed of sound, <span class="arithmatex">\(T\)</span> the air temperature and <span class="arithmatex">\(h\)</span> the
-altitude in metres. The formula is that of the lowest layer of the
-atmosphere, valid up to 11 km (36,089 ft). At 15,000 ft it gives
-322.3 m/s, so Mach 0.8 is 501 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>.</p>
+altitude in metres. The air cools with altitude up to 11 km (36,089 ft),
+the tropopause, and stays at 216.65 K from there to 20 km (65,616 ft).
+Above 20 km it warms again, which ins_sim doesn't model, so a Mach number
+there is an error. The speed of sound is 322.3 m/s at 15,000 ft, so
+Mach 0.8 is 501 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>; from 36,089 ft up it is 295.1 m/s, and Mach 0.8 is
+459 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>. The conversion is
+<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;mach_to_speed&lt;/span&gt;" href="../api/atmosphere/#ins_sim.core.atmosphere.mach_to_speed"><code>mach_to_speed</code></a>.</p>
 <h2 id="fixed-settings">Fixed settings<a class="headerlink" href="#fixed-settings" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

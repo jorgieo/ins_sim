@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1392,6 +1394,34 @@
     
   
     Earth model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/atmosphere/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard atmosphere
   
 
     
@@ -3156,7 +3186,10 @@ or change altitude by less.</p>
 Standard Atmosphere at the altitude the flight has reached: that of the
 last <code>climb</code>, <code>waypoint</code> or pattern <code>exit</code>, of the runway after a
 <code>landing</code>, or of an airborne start. After an <code>on_ground</code> start, a <code>climb</code>
-or <code>waypoint</code> must therefore come first.</p>
+or <code>waypoint</code> must therefore come first. The altitude must be at most
+20 km (65,616 ft), the top of the
+<a href="../units-constants/#atmosphere">atmosphere ins_sim models</a>; higher up, give
+<code>speed_end_kt</code>.</p>
 <h3 id="landing">landing<a class="headerlink" href="#landing" title="Permanent link">&para;</a></h3>
 <p>Flies a straight-in approach to a runway or a site, flares, touches down,
 and then stops, takes off again or ends the mission. It is a fixed-wing
