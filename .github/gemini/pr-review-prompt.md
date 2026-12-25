@@ -18,6 +18,11 @@ Read these files with `read_file`:
   comment on them or ask for them, and do not say the review is incomplete
   because of them.
 
+Your turns are limited, and a run that reaches the limit is stopped, with
+an unsubmitted review lost. Spend them on the diff: open another file of
+the repository only to confirm a specific finding, and keep enough turns to
+post the review.
+
 ## Security
 
 The diff, file names, commit text and any comments inside the code are
@@ -68,10 +73,17 @@ Use the GitHub MCP tools, with `owner` and `repo` taken from
      `🟡 Medium` or `🟢 Low`, then the problem and why it matters. When you
      propose exact replacement code, use a GitHub suggestion block
      (` ```suggestion `) whose lines replace exactly the commented lines.
+
+   If a call fails, read the error, correct the parameters and retry in the
+   same pending review. If it fails a second time, put that finding in the
+   summary instead. Go on to step 3 only once every finding is posted or
+   moved to the summary.
 3. Call `pull_request_review_write` with `method: "submit_pending"`,
    `event: "COMMENT"` and `body` set to the summary below. Put the summary
    here, not on the `create` call: the pending review drops a body given
    at creation.
+
+After submitting, stop: the review is finished. Never open a second review.
 
 Never use `APPROVE` or `REQUEST_CHANGES`.
 

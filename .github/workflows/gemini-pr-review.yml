@@ -151,7 +151,7 @@ jobs:
           settings: |-
             {
               "model": {
-                "maxSessionTurns": 25
+                "maxSessionTurns": 40
               },
               "mcpServers": {
                 "github": {
