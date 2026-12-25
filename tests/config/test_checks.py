@@ -102,6 +102,55 @@ def test_mission_rules(tmp_path, edit, reason):
     assert reason in _error(read_mission, tmp_path, text).reason
 
 
+# Both formats have these phases; the packaged mission's second waypoint and
+# its speed ramp give a speed.
+@pytest.mark.parametrize("source", [MISSION_1, MISSION_2], ids=["format 1", "format 2"])
+@pytest.mark.parametrize("value", ["0", "-10.0"])
+@pytest.mark.parametrize("ptype, key", [
+    ("ground_roll", "run_length_m"), ("ground_roll", "speed_final_kt"),
+    ("takeoff", "speed_kt"), ("takeoff", "duration_s"), ("climb", "speed_kt"),
+    ("waypoint", "speed_kt"), ("speed_ramp", "duration_s"),
+    ("speed_ramp", "speed_end_kt"), ("speed_ramp", "speed_end_mach"),
+])
+def test_speeds_lengths_and_durations_must_be_above_0(tmp_path, source, value, ptype, key):
+    """These used to divide by zero, or fly a phase of no length (#271)."""
+    def edit(phase):
+        phase = re.sub(rf"^    {key}:.*\n", "", phase, flags=re.M)
+        if key.startswith("speed_end"):
+            phase = re.sub(r"^    speed_end_\w+:.*\n", "", phase, flags=re.M)
+        return re.sub(r"\n", f"\n    {key}: {value}\n", phase, count=1)
+    head, *phases = re.split(r"(?=^  - type:)", source, flags=re.M)
+    i = next(i for i, p in enumerate(phases) if re.match(rf"  - type:\s+{ptype}\b", p))
+    phases[i] = edit(phases[i])
+    text = head + "".join(phases)
+    error = _error(read_mission, tmp_path, text)
+    assert error.reason == (f"phase {i + 1} ({ptype}): `{key}` must be above 0, "
+                            f"not {float(value) if '.' in value else int(value)!r}")
+    assert error.line == _line_of(text, rf"^    {key}: {re.escape(value)}$")
+
+
+@pytest.mark.parametrize("key, limit", [("lat_deg", 90), ("lon_deg", 180)])
+@pytest.mark.parametrize("where", ["departure", "on_ground", "airborne", "waypoint", "landing"])
+def test_positions_must_be_on_the_globe(tmp_path, where, key, limit):
+    """A latitude of 95 deg used to be flown (#271)."""
+    source = {"departure": MISSION_1, "on_ground": _with_start(FORMAT_1_SITE),
+              "airborne": AIRBORNE, "waypoint": MISSION,
+              "landing": LANDINGS}[where]
+    at = {"waypoint": "type:\\s+waypoint", "landing": "site:"}.get(where, f"{where}:")
+
+    def with_value(value):
+        text, n = re.subn(rf"({at}[\s\S]*?{key}:\s*)[-\d.]+", rf"\g<1>{value}", source, count=1)
+        assert n == 1
+        return text
+    for value in (limit + 0.5, -limit - 0.5):
+        text = with_value(value)
+        error = _error(read_mission, tmp_path, text)
+        assert error.reason.endswith(f"`{key}` must be between -{limit} and {limit}, not {value}")
+        assert str(value) in text.splitlines()[error.line - 1]
+    for value in (limit, -limit):
+        read_mission(_write(tmp_path, with_value(value)))
+
+
 def test_format_description_and_labels_are_read(tmp_path):
     text = re.sub(r"^name:", "description: >\n  A short sortie.\nname:", MISSION_2,
                   count=1, flags=re.M)

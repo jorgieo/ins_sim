@@ -39,6 +39,11 @@ PHASE_KEYS = {
     "speed_ramp": ("duration_s",),
     "landing": (),              # its keys are checked by `_check_landing`
 }
+#: The phases' speeds, lengths and durations, which must be above 0.
+_PHASE_ABOVE_ZERO = {"run_length_m", "speed_final_kt", "speed_kt", "duration_s",
+                     "speed_end_kt", "speed_end_mach"}
+#: The largest size of a position's angles [deg], wherever one is given.
+_POSITION_LIMITS = {"lat_deg": 90, "lon_deg": 180}
 
 _IMU_SECTIONS = {
     "gyro": ("arw_deg_per_rt_hr", "bias_instab_deg_per_hr", "bias_tau_s",
@@ -233,6 +238,10 @@ class _Checker:
             self.fail(line, f"{where}: `{key}` must be below {below}, not {value!r}")
         if minimum is not None and value < minimum:
             self.fail(line, f"{where}: `{key}` must be {minimum} or more, not {value!r}")
+        limit = _POSITION_LIMITS.get(key)
+        if limit is not None and abs(value) > limit:
+            self.fail(line, f"{where}: `{key}` must be between -{limit} and {limit}, "
+                            f"not {value!r}")
         if nonzero and value == 0:
             self.fail(line, f"{where}: `{key}` must not be 0")
 
@@ -410,10 +419,11 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         known = required + optional
         for key in required:
             check.number(phase, key, where, known=known,
+                         above=0 if key in _PHASE_ABOVE_ZERO else None,
                          nonzero=(ptype == "climb" and key == "pitch_deg"))
 
         if ptype == "waypoint":
-            check.number(phase, "speed_kt", where, required=False)
+            check.number(phase, "speed_kt", where, required=False, above=0)
             if fmt == 1:
                 if "pattern" in phase:
                     check.fail(phase.key_lines["pattern"],
@@ -433,14 +443,14 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                            phases[i] if i < len(phases) else None)
         elif ptype == "speed_ramp":
             if "speed_end_mach" in phase:
-                check.number(phase, "speed_end_mach", where)
+                check.number(phase, "speed_end_mach", where, above=0)
                 if not altitude_set:
                     check.fail(phase.key_lines["speed_end_mach"],
                                f"{where}: speed_end_mach needs an earlier 'climb' or "
                                "'waypoint' phase to set the altitude that fixes the "
                                "speed of sound")
             elif "speed_end_kt" in phase:
-                check.number(phase, "speed_end_kt", where)
+                check.number(phase, "speed_end_kt", where, above=0)
             else:
                 check.fail(phase.line, f"{where} has neither `speed_end_kt` nor "
                                        f"`speed_end_mach`{check._hint(phase, 'speed_end_kt', known)}")
