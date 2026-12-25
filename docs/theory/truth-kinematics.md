@@ -43,8 +43,9 @@ flowchart LR
 
 A mission is a list of phases flown one after another: a ground roll, the
 takeoff, a climb, legs to waypoints with optional patterns (orbits,
-racetracks, figure-eights and rasters), and speed changes. Each phase produces a stretch of position and velocity in metres
-from the start point, in that point's North, East and Down axes:
+racetracks, figure-eights and rasters), speed changes, and landings. Each
+phase produces a stretch of position and velocity in metres from the start
+point, in that point's North, East and Down axes:
 
 | Phase | Motion |
 | ----- | ------ |
@@ -53,6 +54,7 @@ from the start point, in that point's North, East and Down axes:
 | `climb` | Constant speed and flight-path angle, up to a target altitude |
 | `waypoint` | A coordinated turn at `defaults.bank_angle_deg` onto the [rhumb line to the waypoint](#waypoint-legs), then a straight or climbing leg along it; optionally a [pattern](#patterns) at the fix, an orbit of whole circles, laps of a racetrack, loops of a figure-eight or the lines of a raster survey, at its own bank angle or `defaults.bank_angle_deg` |
 | `speed_ramp` | A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude |
+| `landing` | A turn onto the extended centreline and a [glide path](#landing-approach) to the threshold, a [flare](#flare) to touchdown, then a stop or a roll [on the runway](#on-the-runway) |
 
 A turn at speed \(v\) and bank angle \(\phi\) has radius
 \(v^2/(g_0\tan\phi)\), with \(g_0\) = 9.80665 m/s². The phases join with
@@ -446,6 +448,12 @@ millimetre.
 A pattern starts at its waypoint, at the leg's altitude and speed, and
 is built from the same turns and straights as a leg, on whole steps.
 
+![Four tracks seen from above: an orbit, a racetrack with its join, a figure-eight with its join, and a raster with bulb turns, each with its waypoint marked](../assets/theory/patterns.png)
+
+*The four patterns as flown, at 180 kt and 25° of bank. The aircraft
+reaches each fix from the south-west, so all but the orbit start with a
+join, in grey.*
+
 An **orbit** is whole circles from the fix on the course flown in. Its
 turn rate is scaled so the last circle closes on a sample, back on the
 fix.
@@ -635,6 +643,12 @@ glide path within 0.05°, and crosses the threshold within 1 m.
 
 ### Flare { #flare }
 
+![Height above the runway against distance from the threshold, for the flown landing and the glide path extended to the aim point](../assets/theory/landing_profile.png)
+
+*The end of a landing with the default values, flown at 140 kt to a
+touchdown at 125 kt. Heights are drawn about 7 times larger than
+distances.*
+
 The glide path meets the runway \(x_{GP} = h_{TCH}/\tan\gamma_{GP}\) past
 the threshold. The flare leaves it at \(x_f\), a height \(h_f\) above the
 runway, on a curve whose slope changes steadily with the distance
@@ -686,9 +700,26 @@ a curve lifts it, by about \(a\sigma^2/2\) for a vertical acceleration
 several seconds. Before the flare the velocity is steady on the glide
 path, so the smoothed part meets the flare without a step. Pitch then
 follows the flight path smoothly from −3° to about −0.5° at touchdown,
-at under 1°/s. As everywhere in the truth, the nose points along the
-velocity, with no angle of attack, so it pitches up only as far as the
-path does.
+at under 1°/s.
+
+**No angle of attack.** As everywhere in the truth, the nose points along
+the velocity. A real aircraft holds its nose several degrees above its path
+to make lift at approach speed, and raises it further in the flare as it
+slows. The truth instead crosses the threshold 3° nose down and touches
+down half a degree nose down. For the simulation this means:
+
+- **The path is realistic, the attitude is not.** The position, velocity
+  and sink rate are those of a normal flare, but don't read the truth's
+  pitch as the aircraft's deck angle.
+- **The IMU outputs are those of an IMU mounted along the path.** A real
+  IMU, fixed to the airframe, would be tilted by the angle of attack, so
+  gravity would divide differently between its x and z accelerometers. The
+  specific force in North, East and Down is the same.
+- **The navigation errors barely change.** An error in a sensor would act
+  along an axis tilted by a few degrees, for the few minutes of the
+  approach. The [landing assessment](monte-carlo.md#landing-success) looks
+  only at the position, before the flare starts, so the flare's attitude
+  doesn't enter it.
 
 === "Code"
 
@@ -899,6 +930,10 @@ that residual.
       from the end of its turn to the fix, so it follows the WGS-84 rhumb
       line, not the shorter great circle. See
       [Waypoint legs](#waypoint-legs).
+    - **Landings are idealized.** The flare has no angle of attack (see
+      [Flare](#flare)), the touchdown stops the sink in one step, and the
+      aircraft holds the centreline without wind or steering errors. Only
+      straight-in approaches are flown, not published procedures.
     - **Standard atmosphere.** Mach numbers are converted to speed with the
       ISA temperature at the current altitude, up to 20 km. The departure
       altitude, given above mean sea level, is used as the ellipsoidal
@@ -914,6 +949,7 @@ that residual.
 | Ideal IMU outputs | \(\fvec{ib}{b}\), \(\wvec{ib}{b}\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
 | Patterns | Orbit, racetrack, figure-eight, raster, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_raster`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
+| Landings | \(h_{GP}(x)\), \(h(s)\), rollout | `_approach`, `_flare_plan`, `_flare` and the rollout in `ins_sim/trajectory/kinematics.py`; the gates are [`LandingGate`][ins_sim.trajectory.kinematics.LandingGate] |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |
 
 This example builds the packaged mission at \(\tau_i\) = 1 s, prints the

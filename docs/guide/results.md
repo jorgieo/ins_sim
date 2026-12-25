@@ -176,7 +176,9 @@ to the right of the approach and elevation above the glide path.
 
 The dark blue box is the landing's `assess` limits. A trial inside it, a
 filled dot, is a success; one outside is an open dot. The share inside is
-the P(success) of the landing's [summary card](index.md#running). The
+the P(success) of the landing's [summary card](index.md#running), and
+[Landing success](../theory/monte-carlo.md#landing-success) explains how it
+is worked out. The
 dashed crimson ellipse is the covariance analysis's prediction, which
 about 95% of the trials should fall in.
 

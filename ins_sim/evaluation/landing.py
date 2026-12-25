@@ -217,6 +217,7 @@ def approach_angles(gate: "LandingGate", delta_r_eb_n: npt.ArrayLike
         1.15
     """
     delta_N, delta_E, delta_D = np.moveaxis(np.asarray(delta_r_eb_n, dtype=float), -1, 0)
+    # --8<-- [start:approach_angles]
     cos_hdg, sin_hdg = np.cos(gate.heading), np.sin(gate.heading)
     # Where the aircraft is, from the aim point: back along the approach,
     # to its right, and up. The planned position is (distance, 0, height).
@@ -226,6 +227,7 @@ def approach_angles(gate: "LandingGate", delta_r_eb_n: npt.ArrayLike
     azimuth = np.arctan2(right, back)
     elevation = (np.arctan2(up, np.hypot(back, right))
                  - np.arctan2(gate.height, gate.distance))
+    # --8<-- [end:approach_angles]
     return azimuth, elevation
 
 
@@ -255,9 +257,11 @@ def wilson_interval(successes: int, n: int) -> tuple[float, float]:
         raise ValueError(f"successes must be between 0 and n = {n}, not {successes}")
     if n == 0:
         return 0.0, 1.0
+    # --8<-- [start:wilson]
     p, z2 = successes / n, _Z95 ** 2
     centre = (p + z2 / (2 * n)) / (1 + z2 / n)
     half = _Z95 / (1 + z2 / n) * np.sqrt(p * (1 - p) / n + z2 / (4 * n * n))
+    # --8<-- [end:wilson]
     # At the ends the bound is exactly 0 or 1, but for rounding
     return (0.0 if successes == 0 else float(centre - half),
             1.0 if successes == n else float(centre + half))
@@ -288,10 +292,12 @@ def _normal_points(n=2 ** 17):
 
 def _probability(gate, P):
     """The probability of success with a position-error covariance P at the gate, (3, 3) [m²]."""
+    # --8<-- [start:landing_probability]
     # A square root by eigenvalues, as P may be singular
     variances, axes = np.linalg.eigh(P)
     root = axes * np.sqrt(np.maximum(variances, 0.0))
     return float(np.mean(_within_limits(gate, *approach_angles(gate, _normal_points() @ root.T))))
+    # --8<-- [end:landing_probability]
 
 
 def _angle_jacobian(gate):
