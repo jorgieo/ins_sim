@@ -61,19 +61,23 @@ simulator uses normal gravity, which varies with latitude and height.
 ## Atmosphere
 
 A Mach number in a mission file becomes a speed through the speed of sound
-of the International Standard Atmosphere at the altitude \(h\) of the last
-`climb` or `waypoint`:
+of the International Standard Atmosphere at the altitude \(h\) the flight
+has reached:
 
 $$
 a = 340.294\ \text{m/s} \times \sqrt{\frac{T}{288.15\ \text{K}}},
 \qquad
-T = 288.15\ \text{K} - 0.0065\ \text{K/m} \times h
+T = 288.15\ \text{K} - 0.0065\ \text{K/m} \times \min(h,\ 11{,}000\ \text{m})
 $$
 
 where \(a\) is the speed of sound, \(T\) the air temperature and \(h\) the
-altitude in metres. The formula is that of the lowest layer of the
-atmosphere, valid up to 11 km (36,089 ft). At 15,000 ft it gives
-322.3 m/s, so Mach 0.8 is 501 kt.
+altitude in metres. The air cools with altitude up to 11 km (36,089 ft),
+the tropopause, and stays at 216.65 K from there to 20 km (65,616 ft).
+Above 20 km it warms again, which ins_sim doesn't model, so a Mach number
+there is an error. The speed of sound is 322.3 m/s at 15,000 ft, so
+Mach 0.8 is 501 kt; from 36,089 ft up it is 295.1 m/s, and Mach 0.8 is
+459 kt. The conversion is
+[`mach_to_speed`][ins_sim.core.atmosphere.mach_to_speed].
 
 ## Fixed settings
 

@@ -70,6 +70,7 @@ nav:
       - Python API:
           - reference/api/index.md
           - Earth model: reference/api/earth-model.md
+          - Standard atmosphere: reference/api/atmosphere.md
           - Trajectory: reference/api/trajectory.md
           - Sensors: reference/api/sensors.md
           - Navigation: reference/api/navigation.md

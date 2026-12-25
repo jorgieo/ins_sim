@@ -14,6 +14,7 @@ for a navigation estimate, `delta_` for an error.
 | Page | What it covers | Start with |
 | ---- | -------------- | ---------- |
 | [Earth model](earth-model.md) | WGS-84 radii of curvature, Earth rate, transport rate, gravity | `normal_gravity`, `wgs84_radii` |
+| [Standard atmosphere](atmosphere.md) | Speeds from Mach numbers in the standard atmosphere | `mach_to_speed` |
 | [Trajectory](trajectory.md) | The truth trajectory from a mission YAML, and the ideal IMU outputs along it | `build_trajectory`, `TruthTrajectory` |
 | [Sensors](sensors.md) | The IMU and barometer error models | `load_imu_spec`, `generate_imu_samples`, `generate_baro_samples` |
 | [Navigation](navigation.md) | The strapdown mechanization | `strapdown_navgrade` |

@@ -304,7 +304,10 @@ A Mach number is converted with the speed of sound of the International
 Standard Atmosphere at the altitude the flight has reached: that of the
 last `climb`, `waypoint` or pattern `exit`, of the runway after a
 `landing`, or of an airborne start. After an `on_ground` start, a `climb`
-or `waypoint` must therefore come first.
+or `waypoint` must therefore come first. The altitude must be at most
+20 km (65,616 ft), the top of the
+[atmosphere ins_sim models](units-constants.md#atmosphere); higher up, give
+`speed_end_kt`.
 
 ### landing
 

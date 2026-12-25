@@ -900,8 +900,9 @@ that residual.
       line, not the shorter great circle. See
       [Waypoint legs](#waypoint-legs).
     - **Standard atmosphere.** Mach numbers are converted to speed with the
-      ISA temperature at the current altitude. The departure altitude, given
-      above mean sea level, is used as the ellipsoidal height.
+      ISA temperature at the current altitude, up to 20 km. The departure
+      altitude, given above mean sea level, is used as the ellipsoidal
+      height.
 
 ## In the code
 
