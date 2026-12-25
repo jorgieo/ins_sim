@@ -6538,7 +6538,9 @@ flown, and above the glide path.</p>
 <span class="normal">226</span>
 <span class="normal">227</span>
 <span class="normal">228</span>
-<span class="normal">229</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">:</span> <span class="s2">"LandingGate"</span><span class="p">,</span> <span class="n">delta_r_eb_n</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">:</span> <span class="s2">"LandingGate"</span><span class="p">,</span> <span class="n">delta_r_eb_n</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span>
                     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Angles an INS-guided aircraft is off the approach at the gate, from the aim point.</span>
 
@@ -6570,6 +6572,7 @@ flown, and above the glide path.</p>
 <span class="sd">        1.15</span>
 <span class="sd">    """</span>
     <span class="n">delta_N</span><span class="p">,</span> <span class="n">delta_E</span><span class="p">,</span> <span class="n">delta_D</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">delta_r_eb_n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="c1"># --8&lt;-- [start:approach_angles]</span>
     <span class="n">cos_hdg</span><span class="p">,</span> <span class="n">sin_hdg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">heading</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">heading</span><span class="p">)</span>
     <span class="c1"># Where the aircraft is, from the aim point: back along the approach,</span>
     <span class="c1"># to its right, and up. The planned position is (distance, 0, height).</span>
@@ -6579,6 +6582,7 @@ flown, and above the glide path.</p>
     <span class="n">azimuth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">back</span><span class="p">)</span>
     <span class="n">elevation</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">up</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">back</span><span class="p">,</span> <span class="n">right</span><span class="p">))</span>
                  <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span><span class="p">))</span>
+    <span class="c1"># --8&lt;-- [end:approach_angles]</span>
     <span class="k">return</span> <span class="n">azimuth</span><span class="p">,</span> <span class="n">elevation</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -6659,9 +6663,7 @@ sensible width when all or none of the trials succeed.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/evaluation/landing.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">232</span>
-<span class="normal">233</span>
-<span class="normal">234</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">234</span>
 <span class="normal">235</span>
 <span class="normal">236</span>
 <span class="normal">237</span>
@@ -6690,7 +6692,11 @@ sensible width when all or none of the trials succeed.</p>
 <span class="normal">260</span>
 <span class="normal">261</span>
 <span class="normal">262</span>
-<span class="normal">263</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wilson_interval</span><span class="p">(</span><span class="n">successes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wilson_interval</span><span class="p">(</span><span class="n">successes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The 95% Wilson score interval of a probability, from n independent trials.</span>
 
 <span class="sd">    Unlike the normal approximation it stays within 0 to 1, and has a</span>
@@ -6716,9 +6722,11 @@ sensible width when all or none of the trials succeed.</p>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"successes must be between 0 and n = </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">successes</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span>
+    <span class="c1"># --8&lt;-- [start:wilson]</span>
     <span class="n">p</span><span class="p">,</span> <span class="n">z2</span> <span class="o">=</span> <span class="n">successes</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="n">_Z95</span> <span class="o">**</span> <span class="mi">2</span>
     <span class="n">centre</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">n</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span>
     <span class="n">half</span> <span class="o">=</span> <span class="n">_Z95</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">n</span> <span class="o">*</span> <span class="n">n</span><span class="p">))</span>
+    <span class="c1"># --8&lt;-- [end:wilson]</span>
     <span class="c1"># At the ends the bound is exactly 0 or 1, but for rounding</span>
     <span class="k">return</span> <span class="p">(</span><span class="mf">0.0</span> <span class="k">if</span> <span class="n">successes</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">centre</span> <span class="o">-</span> <span class="n">half</span><span class="p">),</span>
             <span class="mf">1.0</span> <span class="k">if</span> <span class="n">successes</span> <span class="o">==</span> <span class="n">n</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">centre</span> <span class="o">+</span> <span class="n">half</span><span class="p">))</span>

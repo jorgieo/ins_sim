@@ -1278,6 +1278,45 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#landing-success" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Landing success
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Landing success">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#landing-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the default limits mean
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-long-an-ins-can-guide-a-landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long an INS can guide a landing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#random-streams" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1331,6 +1370,17 @@
     <span class="md-ellipsis">
       
         In the code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -2115,6 +2165,45 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#landing-success" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Landing success
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Landing success">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#landing-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the default limits mean
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-long-an-ins-can-guide-a-landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long an INS can guide a landing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#random-streams" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2168,6 +2257,17 @@
     <span class="md-ellipsis">
       
         In the code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -2305,6 +2405,102 @@ estimated standard deviation is about <span class="arithmatex">\(1/\sqrt{2(N - 1
 <p>Tails converge more slowly than the middle. With 50 trials the 95th
 percentile rests on the two or three largest errors, so the error tube
 settles only with more trials than the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> needs.</p>
+<h3 id="landing-success">Landing success<a class="headerlink" href="#landing-success" title="Permanent link">&para;</a></h3>
+<p>For each <a href="../../reference/mission-yaml/#landing">landing</a> of a mission, a
+run also estimates how likely an aircraft guided by its <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> alone would be
+to land. The aircraft steers its <em>estimate</em> along the planned approach, so
+the aircraft itself is off the approach by the opposite of the navigation
+error: if the estimate is 20 m too far left, the aircraft is 20 m to the
+right.</p>
+<p><strong>The gate.</strong> The error is taken at one point, where the glide path is the
+decision height <span class="arithmatex">\(h_{DH}\)</span> above the threshold. That is where a pilot must
+see the runway or go around, so it is the last point where the guidance
+matters. The angles are seen from the aim point, where the glide path at
+angle <span class="arithmatex">\(\gamma_{GP}\)</span> meets the runway, so the gate is a height <span class="arithmatex">\(h_{DH}\)</span>
+above it and a ground distance</p>
+<div class="arithmatex">\[
+d = \frac{h_{DH}}{\tan\gamma_{GP}}
+\]</div>
+<p>out: 1,163 m for 200 ft and 3°.</p>
+<p><strong>The angles.</strong> With the approach on the heading <span class="arithmatex">\(\psi_r\)</span>, and the
+position error <span class="arithmatex">\(\delta\rvec{eb}{n} = (\delta r_N, \delta r_E, \delta r_D)\)</span>,
+the aircraft is a distance <span class="arithmatex">\(x\)</span> back along the approach from the aim
+point, <span class="arithmatex">\(y\)</span> to the right of it and <span class="arithmatex">\(z\)</span> above it:</p>
+<div class="arithmatex">\[
+\begin{aligned}
+x &amp;= d + \delta r_N\cos\psi_r + \delta r_E\sin\psi_r \\
+y &amp;= \delta r_N\sin\psi_r - \delta r_E\cos\psi_r \\
+z &amp;= h_{DH} + \delta r_D
+\end{aligned}
+\]</div>
+<p>Its azimuth and elevation errors are</p>
+<div class="arithmatex">\[
+\alpha = \operatorname{atan2}(y, x),
+\qquad
+\varepsilon = \operatorname{atan2}\!\left(z, \sqrt{x^2 + y^2}\right) - \gamma_{GP}
+\]</div>
+<p>The trial succeeds when both <span class="arithmatex">\(|\alpha|\)</span> and <span class="arithmatex">\(|\varepsilon|\)</span> are within
+the landing's <code>assess</code> limits. The angles are exact, so they hold for
+errors larger than <span class="arithmatex">\(d\)</span>, too: an aircraft that is already past the aim point
+has an azimuth error of more than 90°.</p>
+<p><strong>The interval.</strong> The share of successes <span class="arithmatex">\(\hat p\)</span> among <span class="arithmatex">\(N\)</span> trials
+estimates the probability P(success). Its 95% interval is Wilson's score
+interval,<sup id="fnref:wilson"><a class="footnote-ref" href="#fn:wilson">1</a></sup> with <span class="arithmatex">\(z\)</span> = 1.96:</p>
+<div class="arithmatex">\[
+\frac{1}{1 + z^2/N}\left(\hat p + \frac{z^2}{2N}
+\pm z\sqrt{\frac{\hat p(1 - \hat p)}{N} + \frac{z^2}{4N^2}}\right)
+\]</div>
+<p>The usual <span class="arithmatex">\(\hat p \pm z\sqrt{\hat p(1 - \hat p)/N}\)</span> would have no width
+when every trial fails or every one succeeds. Wilson's doesn't: 0 of 50
+gives 0% to 7%.</p>
+<p><strong>The prediction.</strong> The <a href="../covariance/">covariance analysis</a> gives the
+covariance <span class="arithmatex">\(\mathbf{P}_r\)</span> of <span class="arithmatex">\(\delta\rvec{eb}{n}\)</span> at the gate. The
+predicted probability is the share of the normal distribution
+<span class="arithmatex">\(\mathcal{N}(\mathbf{0}, \mathbf{P}_r)\)</span> whose exact angles are within the
+limits, summed over 131,072 fixed, evenly spread points, so it is
+repeatable. It uses the whole 3 × 3 matrix, because the along-track error
+matters as well: an aircraft that is further along than it thinks is above
+the glide path.</p>
+<h4 id="landing-limits">What the default limits mean<a class="headerlink" href="#landing-limits" title="Permanent link">&para;</a></h4>
+<p>The defaults, 2.5° in azimuth and 0.7° in elevation, are about the
+full-scale needle deflections of an instrument landing system (ILS). They
+are a starting point, not a certification standard. At the default gate
+they allow 51 m to either side, and 14 m above or below the glide path.</p>
+<ul>
+<li><strong>In elevation</strong> the comparison is direct. An ILS glide-slope beam is
+  1.4° wide, 0.7° to each side, and its transmitter stands near the aim
+  point.<sup id="fnref:aim"><a class="footnote-ref" href="#fn:aim">2</a></sup></li>
+<li><strong>In azimuth ins_sim is stricter than an ILS.</strong> The localizer's angle is
+  measured from its antenna at the <em>far</em> end of the runway, and it is set to
+  350 ft (107 m) to either side at the threshold.<sup id="fnref2:aim"><a class="footnote-ref" href="#fn:aim">2</a></sup> The same angle seen
+  from the aim point is much tighter: ins_sim allows 51 m at the gate, which
+  is still 870 m short of the threshold. To allow 107 m there, set
+  <code>azimuth_limit_deg</code> to about 5.2.</li>
+</ul>
+<h4 id="how-long-an-ins-can-guide-a-landing">How long an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> can guide a landing<a class="headerlink" href="#how-long-an-ins-can-guide-a-landing" title="Permanent link">&para;</a></h4>
+<p>The example <a href="#in-the-code">below</a> flies straight in to the same runway
+from farther and farther out, with the packaged navigation-grade <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>:</p>
+<div class="highlight"><pre><span></span><code>The gate is 1163 m from the aim point and 61 m above it.
+Within the limits: 51 m to either side, 14 m low to 14 m high
+
+               1-sigma error at the gate             P(success)
+     Time      across  glide path  predicted   100 trials (95% interval)
+   10 min       117 m        31 m      11.9%     7% (3% to 14%)
+   22 min       536 m        40 m       2.3%     4% (2% to 10%)
+   44 min      1955 m        97 m       0.3%     0% (0% to 4%)
+</code></pre></div>
+<p>Two different errors stand in the way:</p>
+<ul>
+<li><strong>Across the approach</strong>, the error is the <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>'s own drift. It passes the
+  51 m limit within the first ten minutes and keeps growing.</li>
+<li><strong>Off the glide path</strong>, the error is about 31 m from the start, twice the
+  14 m allowed. That is the <a href="../vertical-channel/#barometer-error-model">barometer</a>,
+  which holds the height, so a better <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> doesn't reduce it. Later the
+  along-track drift adds to it through the slope of the glide path.</li>
+</ul>
+<p>This is why aircraft don't land on inertial guidance alone. The estimate is
+most useful for comparing IMUs, or for seeing how soon after losing its
+other aids an aircraft would have to land.</p>
 <h3 id="random-streams">Random streams<a class="headerlink" href="#random-streams" title="Permanent link">&para;</a></h3>
 <p>The random numbers come from a tree of independent streams, spawned from
 the seed: one per trial, then one per error source within the trial (the
@@ -2434,6 +2630,37 @@ r_{95}(t) = \text{95th percentile over the trials of } \left|\delta\rvec{eb}{n}(
 </div>
 </div>
 </div>
+<p><strong>6. Landing success</strong> at each gate. The position error is interpolated
+between the samples on either side of the gate:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:3"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><input id="__tabbed_6_3" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Angles</label><label for="__tabbed_6_2">Interval</label><label for="__tabbed_6_3">Prediction</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">cos_hdg</span><span class="p">,</span> <span class="n">sin_hdg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">heading</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">heading</span><span class="p">)</span>
+<span class="c1"># Where the aircraft is, from the aim point: back along the approach,</span>
+<span class="c1"># to its right, and up. The planned position is (distance, 0, height).</span>
+<span class="n">back</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span> <span class="o">+</span> <span class="p">(</span><span class="n">delta_N</span> <span class="o">*</span> <span class="n">cos_hdg</span> <span class="o">+</span> <span class="n">delta_E</span> <span class="o">*</span> <span class="n">sin_hdg</span><span class="p">)</span>
+<span class="n">right</span> <span class="o">=</span> <span class="n">delta_N</span> <span class="o">*</span> <span class="n">sin_hdg</span> <span class="o">-</span> <span class="n">delta_E</span> <span class="o">*</span> <span class="n">cos_hdg</span>
+<span class="n">up</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">height</span> <span class="o">+</span> <span class="n">delta_D</span>
+<span class="n">azimuth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">back</span><span class="p">)</span>
+<span class="n">elevation</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">up</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">back</span><span class="p">,</span> <span class="n">right</span><span class="p">))</span>
+             <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span><span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">p</span><span class="p">,</span> <span class="n">z2</span> <span class="o">=</span> <span class="n">successes</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="n">_Z95</span> <span class="o">**</span> <span class="mi">2</span>
+<span class="n">centre</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">n</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">half</span> <span class="o">=</span> <span class="n">_Z95</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span> <span class="o">+</span> <span class="n">z2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">n</span> <span class="o">*</span> <span class="n">n</span><span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="c1"># A square root by eigenvalues, as P may be singular</span>
+<span class="n">variances</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">P</span><span class="p">)</span>
+<span class="n">root</span> <span class="o">=</span> <span class="n">axes</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">variances</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+<span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">_within_limits</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="o">*</span><span class="n">approach_angles</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">_normal_points</span><span class="p">()</span> <span class="o">@</span> <span class="n">root</span><span class="o">.</span><span class="n">T</span><span class="p">))))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 <h2 id="what-it-looks-like">What it looks like<a class="headerlink" href="#what-it-looks-like" title="Permanent link">&para;</a></h2>
 <p><img alt="North, East and Down position errors with ±3σ bands over 50 trials of the packaged mission" src="../../assets/plots/position_error.png" /></p>
 <p>The <em>Position Errors</em> tab for 50 trials of the packaged mission with the
@@ -2468,6 +2695,10 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 <abbr title="Nautic
 <li><strong>Normality is not assumed, but the bands read best with it.</strong> The
   ±3σ bands hold 99.7% of trials only if the errors are normally
   distributed. The <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> and percentiles make no such assumption.</li>
+<li><strong>A landing is judged at one point.</strong> P(success) looks only at the
+  position error at the decision height, for an aircraft that follows
+  its estimate perfectly. Autopilot errors, wind, the velocity and
+  attitude errors, and what happens after the gate are left out.</li>
 </ul>
 </div>
 <h2 id="in-the-code">In the code<a class="headerlink" href="#in-the-code" title="Permanent link">&para;</a></h2>
@@ -2499,6 +2730,11 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 <abbr title="Nautic
 <td>Error tube</td>
 <td>Horizontal and vertical 95th percentiles</td>
 <td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;tube_envelopes&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.monte_carlo.tube_envelopes"><code>tube_envelopes</code></a>, <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;tube_rings&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.monte_carlo.tube_rings"><code>tube_rings</code></a></td>
+</tr>
+<tr>
+<td>Landing success</td>
+<td><span class="arithmatex">\(\alpha\)</span>, <span class="arithmatex">\(\varepsilon\)</span>, P(success)</td>
+<td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;landing_assessment&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.landing.landing_assessment"><code>landing_assessment</code></a>, <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;landing_prediction&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.landing.landing_prediction"><code>landing_prediction</code></a>, <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;approach_angles&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.landing.approach_angles"><code>approach_angles</code></a>, <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;wilson_interval&lt;/span&gt;" href="../../reference/api/evaluation/#ins_sim.evaluation.landing.wilson_interval"><code>wilson_interval</code></a></td>
 </tr>
 <tr>
 <td>Bands and <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr></td>
@@ -2543,6 +2779,69 @@ them:</p>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  CEP, the median horizontal error: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">horizontal</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  95th percentile of the 3-D error: </span><span class="si">{</span><span class="n">percentile_envelope</span><span class="p">(</span><span class="n">delta_r_eb_n</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="o">=</span><span class="mi">95</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m"</span><span class="p">)</span>
 </code></pre></div>
+<p>This one prints the <a href="#how-long-an-ins-can-guide-a-landing">landing table</a>
+above:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""How likely an INS-guided landing is after a longer and longer flight without aiding."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_imu_spec_path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_mission_text</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.covariance</span><span class="w"> </span><span class="kn">import</span> <span class="n">covariance_analysis</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.landing</span><span class="w"> </span><span class="kn">import</span> <span class="n">landing_assessment</span><span class="p">,</span> <span class="n">landing_prediction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.evaluation.monte_carlo</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_monte_carlo</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.sensors.imu</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_imu_spec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory_from_config</span>
+
+<span class="c1"># Straight in from the west to runway 08 at BQN, starting farther and farther out</span>
+<span class="n">MISSION</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">format: 2</span>
+<span class="s2">simulation_time: {{dt_s: 1.0}}</span>
+<span class="s2">start:</span>
+<span class="s2">  airborne: {{lat_deg: 18.3, lon_deg: </span><span class="si">{lon_deg}</span><span class="s2">, alt_ft: 5000, heading_deg: 80, speed_kt: 200}}</span>
+<span class="s2">phases:</span>
+<span class="s2">  - type: landing</span>
+<span class="s2">    runway: {{airport: TJBQ, runway: "08"}}</span>
+<span class="s2">    approach: {{speed_kt: 140}}</span>
+<span class="s2">    touchdown: {{speed_kt: 125}}</span>
+<span class="s2">"""</span>
+<span class="n">N_TRIALS</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">spec</span> <span class="o">=</span> <span class="n">load_imu_spec</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">default_imu_spec_path</span><span class="p">()))</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">lon_deg</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mf">67.6</span><span class="p">,</span> <span class="o">-</span><span class="mf">68.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">69.3</span><span class="p">):</span>
+    <span class="n">truth</span> <span class="o">=</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">read_mission_text</span><span class="p">(</span><span class="n">MISSION</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">lon_deg</span><span class="o">=</span><span class="n">lon_deg</span><span class="p">)))</span><span class="o">.</span><span class="n">truth</span>
+    <span class="n">predicted</span><span class="p">,</span> <span class="o">=</span> <span class="n">landing_prediction</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">covariance_analysis</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">spec</span><span class="p">))</span>
+    <span class="n">trials</span><span class="p">,</span> <span class="o">=</span> <span class="n">landing_assessment</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">run_monte_carlo</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">N_TRIALS</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">))</span>
+    <span class="n">gate</span><span class="p">,</span> <span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span> <span class="o">=</span> <span class="n">trials</span><span class="o">.</span><span class="n">gate</span><span class="p">,</span> <span class="n">trials</span><span class="o">.</span><span class="n">interval</span>
+    <span class="c1"># First-order spreads, back from angles to metres at the gate</span>
+    <span class="n">across</span><span class="p">,</span> <span class="n">off_path</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">predicted</span><span class="o">.</span><span class="n">cov_angles</span><span class="p">))</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">gate</span><span class="o">.</span><span class="n">t</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">5.0f</span><span class="si">}</span><span class="s2"> min </span><span class="si">{</span><span class="n">across</span><span class="si">:</span><span class="s2">9.0f</span><span class="si">}</span><span class="s2"> m </span><span class="si">{</span><span class="n">off_path</span><span class="si">:</span><span class="s2">9.0f</span><span class="si">}</span><span class="s2"> m </span><span class="si">{</span><span class="n">predicted</span><span class="o">.</span><span class="n">probability</span><span class="si">:</span><span class="s2">10.1%</span><span class="si">}</span><span class="s2">"</span>
+                <span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">trials</span><span class="o">.</span><span class="n">probability</span><span class="si">:</span><span class="s2">4.0%</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">low</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">high</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+
+<span class="n">across_max</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">azimuth_limit</span><span class="p">)</span>
+<span class="n">glide</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">gate</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span><span class="p">)</span>
+<span class="n">low_m</span><span class="p">,</span> <span class="n">high_m</span> <span class="o">=</span> <span class="n">gate</span><span class="o">.</span><span class="n">distance</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="n">glide</span> <span class="o">+</span> <span class="n">gate</span><span class="o">.</span><span class="n">elevation_limit</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]))</span> <span class="o">-</span> <span class="n">gate</span><span class="o">.</span><span class="n">height</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The gate is </span><span class="si">{</span><span class="n">gate</span><span class="o">.</span><span class="n">distance</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> m from the aim point and </span><span class="si">{</span><span class="n">gate</span><span class="o">.</span><span class="n">height</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> m above it."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Within the limits: </span><span class="si">{</span><span class="n">across_max</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> m to either side, </span><span class="si">{</span><span class="o">-</span><span class="n">low_m</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> m low to </span><span class="si">{</span><span class="n">high_m</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> m high</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"               1-sigma error at the gate             P(success)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"     Time      across  glide path  predicted   </span><span class="si">{</span><span class="n">N_TRIALS</span><span class="si">}</span><span class="s2"> trials (95% interval)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+</code></pre></div>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<div class="footnote">
+<hr />
+<ol>
+<li id="fn:wilson">
+<p><a href="../../reference/bibliography/#wilson1927">Wilson (1927)</a> for the
+score interval of a proportion.&#160;<a class="footnote-backref" href="#fnref:wilson" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+</li>
+<li id="fn:aim">
+<p><a href="../../reference/bibliography/#faa-aim">FAA, <em>Aeronautical Information Manual</em></a>,
+section 1-1-9, for the widths of the localizer and glide slope.&#160;<a class="footnote-backref" href="#fnref:aim" title="Jump back to footnote 2 in the text">&#8617;</a><a class="footnote-backref" href="#fnref2:aim" title="Jump back to footnote 2 in the text">&#8617;</a></p>
+</li>
+</ol>
+</div>
 
 
 

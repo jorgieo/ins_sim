@@ -2336,8 +2336,9 @@ pick in the GUI is the one this page builds.</p>
     V --&gt; I</code></pre>
 <p>A mission is a list of phases flown one after another: a ground roll, the
 takeoff, a climb, legs to waypoints with optional patterns (orbits,
-racetracks, figure-eights and rasters), and speed changes. Each phase produces a stretch of position and velocity in metres
-from the start point, in that point's North, East and Down axes:</p>
+racetracks, figure-eights and rasters), speed changes, and landings. Each
+phase produces a stretch of position and velocity in metres from the start
+point, in that point's North, East and Down axes:</p>
 <table>
 <thead>
 <tr>
@@ -2365,6 +2366,10 @@ from the start point, in that point's North, East and Down axes:</p>
 <tr>
 <td><code>speed_ramp</code></td>
 <td>A linear change of speed, optionally to a Mach number at the standard-atmosphere temperature of the current altitude</td>
+</tr>
+<tr>
+<td><code>landing</code></td>
+<td>A turn onto the extended centreline and a <a href="#landing-approach">glide path</a> to the threshold, a <a href="#flare">flare</a> to touchdown, then a stop or a roll <a href="#on-the-runway">on the runway</a></td>
 </tr>
 </tbody>
 </table>
@@ -2798,6 +2803,10 @@ millimetre.</p>
 <h3 id="patterns">Patterns<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h3>
 <p>A pattern starts at its waypoint, at the leg's altitude and speed, and
 is built from the same turns and straights as a leg, on whole steps.</p>
+<p><img alt="Four tracks seen from above: an orbit, a racetrack with its join, a figure-eight with its join, and a raster with bulb turns, each with its waypoint marked" src="../../assets/theory/patterns.png" /></p>
+<p><em>The four patterns as flown, at 180 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> and 25° of bank. The aircraft
+reaches each fix from the south-west, so all but the orbit start with a
+join, in grey.</em></p>
 <p>An <strong>orbit</strong> is whole circles from the fix on the course flown in. Its
 turn rate is scaled so the last circle closes on a sample, back on the
 fix.</p>
@@ -3103,6 +3112,10 @@ glide path within 0.05°, and crosses the threshold within 1 m.</p>
 </div>
 </div>
 <h3 id="flare">Flare<a class="headerlink" href="#flare" title="Permanent link">&para;</a></h3>
+<p><img alt="Height above the runway against distance from the threshold, for the flown landing and the glide path extended to the aim point" src="../../assets/theory/landing_profile.png" /></p>
+<p><em>The end of a landing with the default values, flown at 140 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> to a
+touchdown at 125 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>. Heights are drawn about 7 times larger than
+distances.</em></p>
 <p>The glide path meets the runway <span class="arithmatex">\(x_{GP} = h_{TCH}/\tan\gamma_{GP}\)</span> past
 the threshold. The flare leaves it at <span class="arithmatex">\(x_f\)</span>, a height <span class="arithmatex">\(h_f\)</span> above the
 runway, on a curve whose slope changes steadily with the distance
@@ -3156,9 +3169,26 @@ a curve lifts it, by about <span class="arithmatex">\(a\sigma^2/2\)</span> for a
 several seconds. Before the flare the velocity is steady on the glide
 path, so the smoothed part meets the flare without a step. Pitch then
 follows the flight path smoothly from −3° to about −0.5° at touchdown,
-at under 1°/s. As everywhere in the truth, the nose points along the
-velocity, with no angle of attack, so it pitches up only as far as the
-path does.</p>
+at under 1°/s.</p>
+<p><strong>No angle of attack.</strong> As everywhere in the truth, the nose points along
+the velocity. A real aircraft holds its nose several degrees above its path
+to make lift at approach speed, and raises it further in the flare as it
+slows. The truth instead crosses the threshold 3° nose down and touches
+down half a degree nose down. For the simulation this means:</p>
+<ul>
+<li><strong>The path is realistic, the attitude is not.</strong> The position, velocity
+  and sink rate are those of a normal flare, but don't read the truth's
+  pitch as the aircraft's deck angle.</li>
+<li><strong>The <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> outputs are those of an <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> mounted along the path.</strong> A real
+  <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>, fixed to the airframe, would be tilted by the angle of attack, so
+  gravity would divide differently between its x and z accelerometers. The
+  specific force in North, East and Down is the same.</li>
+<li><strong>The navigation errors barely change.</strong> An error in a sensor would act
+  along an axis tilted by a few degrees, for the few minutes of the
+  approach. The <a href="../monte-carlo/#landing-success">landing assessment</a> looks
+  only at the position, before the flare starts, so the flare's attitude
+  doesn't enter it.</li>
+</ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="19:1"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -3418,6 +3448,10 @@ that residual.</p>
   from the end of its turn to the fix, so it follows the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> rhumb
   line, not the shorter great circle. See
   <a href="#waypoint-legs">Waypoint legs</a>.</li>
+<li><strong>Landings are idealized.</strong> The flare has no angle of attack (see
+  <a href="#flare">Flare</a>), the touchdown stops the sink in one step, and the
+  aircraft holds the centreline without wind or steering errors. Only
+  straight-in approaches are flown, not published procedures.</li>
 <li><strong>Standard atmosphere.</strong> Mach numbers are converted to speed with the
   <abbr title="International Standard Atmosphere: the reference profile of temperature and pressure with altitude.">ISA</abbr> temperature at the current altitude, up to 20 km. The departure
   altitude, given above mean sea level, is used as the ellipsoidal
@@ -3463,6 +3497,11 @@ that residual.</p>
 <td>Patterns</td>
 <td>Orbit, racetrack, figure-eight, raster, Dubins join</td>
 <td><code>_orbit</code>, <code>_racetrack</code>, <code>_figure_eight</code>, <code>_raster</code>, <code>_Flight</code> and <code>_dubins</code> in <code>ins_sim/trajectory/kinematics.py</code></td>
+</tr>
+<tr>
+<td>Landings</td>
+<td><span class="arithmatex">\(h_{GP}(x)\)</span>, <span class="arithmatex">\(h(s)\)</span>, rollout</td>
+<td><code>_approach</code>, <code>_flare_plan</code>, <code>_flare</code> and the rollout in <code>ins_sim/trajectory/kinematics.py</code>; the gates are <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LandingGate&lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.kinematics.LandingGate"><code>LandingGate</code></a></td>
 </tr>
 <tr>
 <td>Smooth test paths</td>

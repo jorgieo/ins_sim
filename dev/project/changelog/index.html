@@ -2647,15 +2647,39 @@ version may change the API.</p>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>The packaged mission starts on runway 08.</strong> It started at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>'s
+<li><strong>Check these when upgrading from 0.5.0.</strong> Mission files without a
+  <code>format</code> still load, but this release can break or change:<ul>
+<li><strong>Results.</strong> Nearly every mission's truth changes: legs now reach
+  their waypoints and phases end where they should, so don't compare a
+  run with one from 0.5.0. A Mach <code>speed_ramp</code> above 36,089 ft is also
+  faster.</li>
+<li><strong>Missions that used to run.</strong> Some are now rejected, with the line:
+  a leg too short for its altitude change, a speed, length or duration
+  of 0 or less, a latitude or longitude out of range, a Mach number
+  above 65,616 ft, and a <code>takeoff</code> that doesn't come straight after the
+  <code>ground_roll</code> on the same heading.</li>
+<li><strong>Files moved to <code>format: 2</code>.</strong> <code>departure</code> becomes <code>start</code>, the
+  heading moves there from the ground roll and takeoff,
+  <code>nav_bank_angle_deg</code> becomes <code>defaults.bank_angle_deg</code>, and <code>loiter</code>
+  becomes a <code>pattern</code> of type <code>orbit</code>.</li>
+<li><strong>Scripts that read a mission.</strong> <code>read_mission</code> returns format 2 for
+  every file, so look for <code>start</code> and <code>pattern</code> instead of <code>departure</code>
+  and <code>loiter</code>.</li>
+<li><strong>Scripts that build a <code>CovarianceResult</code>.</strong> It now requires <code>cov_ND</code>
+  and <code>cov_ED</code>.</li>
+</ul>
+</li>
+</ul>
+<p>The <a href="https://jorgieo.github.io/ins_sim/latest/reference/mission-yaml/#format-1">mission reference</a>
+  lists the differences between the formats. (<a href="https://github.com/jorgieo/ins_sim/issues/182">#182</a>)
+- <strong>The packaged mission starts on runway 08.</strong> It started at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>'s
   reference point, mid-field, on the runway's magnetic heading of 82°. It
   now names its runway, <code>runway: {airport: TJBQ, runway: "08"}</code>, so it
   starts at the threshold, 1.8 km farther west, on the true heading of
   72°. The waypoints are the same and the flight is 42 s shorter, so its
   results change slightly: the default run's <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> grows by 1.32 <abbr title="Nautical mile: 1,852 m.">nmi</abbr>/h
   instead of 1.31. The app keeps a copy already in its <code>trajectories</code>
-  folder; delete it to get the new one. (<a href="https://github.com/jorgieo/ins_sim/issues/246">#246</a>)</li>
-</ul>
+  folder; delete it to get the new one. (<a href="https://github.com/jorgieo/ins_sim/issues/246">#246</a>)</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Waypoint legs reach their waypoints.</strong> A leg's heading and length
