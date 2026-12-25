@@ -297,8 +297,9 @@ Changes speed steadily, keeping the heading and altitude.
 
 A Mach number is converted with the speed of sound of the International
 Standard Atmosphere at the altitude the flight has reached: that of the
-last `climb`, `waypoint` or pattern `exit`, or of an airborne start. After
-an `on_ground` start, a `climb` or `waypoint` must therefore come first.
+last `climb`, `waypoint` or pattern `exit`, of the runway after a
+`landing`, or of an airborne start. After an `on_ground` start, a `climb`
+or `waypoint` must therefore come first.
 
 ### landing
 
@@ -585,6 +586,11 @@ Whether a waypoint's leg is
 [long enough for its altitude change](#waypoint) is checked only when the
 mission is flown, so in the app that message appears once the run has
 started.
+
+One rule isn't checked yet: that the speeds, lengths and durations of a
+`ground_roll`, `takeoff`, `climb`, `waypoint` or `speed_ramp` are above 0.
+A value of 0 or less there can stop the run with an unclear error, such as
+`float division by zero`.
 
 Keys that this page doesn't list are ignored. The exceptions are the
 [format 1](#format-1) keys, which are errors in a format 2 file. If a
