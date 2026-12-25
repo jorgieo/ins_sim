@@ -24,6 +24,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 from ins_sim.config.checks import (ConfigError, LANDING_SECTIONS, ROLLOUT_DECEL_MPS2,
                                     flare_shape, read_mission)
+from ins_sim.core.atmosphere import mach_to_speed
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
@@ -2049,10 +2050,6 @@ def _fly_phases(cfg, tau_i):
     hdg0_deg     = float(dep["heading_deg"])
     nav_bank_deg = float(cfg["defaults"]["bank_angle_deg"])
 
-    def _isa_speed(mach, alt_m_msl):
-        T_isa = 288.15 - 0.0065 * alt_m_msl
-        return mach * 340.294 * np.sqrt(T_isa / 288.15)
-
     # An airborne start's altitude fixes the speed of sound for a Mach
     # speed_ramp before any climb or waypoint.
     ALT_CRUISE     = alt0_msl if airborne else None
@@ -2257,7 +2254,7 @@ def _fly_phases(cfg, tau_i):
         elif ptype == "speed_ramp":
             v_start = state["speed"]
             if "speed_end_mach" in phase:
-                v_end_val = _isa_speed(float(phase["speed_end_mach"]), ALT_CRUISE)
+                v_end_val = mach_to_speed(float(phase["speed_end_mach"]), ALT_CRUISE)
                 v_sprint = v_end_val
             else:
                 v_end_val = float(phase["speed_end_kt"]) * KT

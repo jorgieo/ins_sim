@@ -1139,3 +1139,33 @@ def test_format_1_has_no_landing(tmp_path):
     error = _error(read_mission, tmp_path, text)
     assert error.line == _line_of(text, r"type: landing")
     assert error.reason.endswith("(landing): a 'landing' needs `format: 2`")
+
+
+def _mach_ramp_at(alt_ft, label=""):
+    """An airborne mission that starts with a Mach ramp at an altitude."""
+    return AIRBORNE.replace("alt_ft: 5000", f"alt_ft: {alt_ft}", 1).replace(
+        "  - type: waypoint", "  - {type: speed_ramp, duration_s: 20, speed_end_mach: 0.8"
+                              f"{label}}}\n  - type: waypoint", 1)
+
+
+@pytest.mark.parametrize("alt_ft, shown", [(65_617, "65,617"), (150_000, "150,000")])
+def test_a_mach_number_above_the_modelled_atmosphere_is_an_error(tmp_path, alt_ft, shown):
+    text = _mach_ramp_at(alt_ft, ", label: Dash")
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, "speed_end_mach")
+    assert error.reason == (
+        f'phase 1 (speed_ramp "Dash"): `speed_end_mach` can\'t be converted to a speed at {shown} '
+        "ft, as the standard atmosphere is modelled only up to 65,616 ft; give `speed_end_kt` "
+        "instead")
+
+
+def test_a_mach_number_at_the_top_of_the_modelled_atmosphere_is_read(tmp_path):
+    assert read_mission(_write(tmp_path, _mach_ramp_at(65_616)))
+
+
+def test_a_mach_number_too_high_in_a_format_1_file_is_an_error(tmp_path):
+    text, ramp = re.subn(r"alt_ft:( +)15000(\.0)?", r"alt_ft:\g<1>70000", MISSION_1)
+    assert ramp
+    error = _error(read_mission, tmp_path, text)
+    assert error.line == _line_of(text, "speed_end_mach")
+    assert "`speed_end_mach` can't be converted to a speed at 70,000 ft" in error.reason

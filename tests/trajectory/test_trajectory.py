@@ -637,6 +637,16 @@ def test_an_airborne_start_sets_the_speed_of_sound_for_a_mach_ramp(tmp_path):
     assert np.linalg.norm(truth.v_eb_n[-1]) == pytest.approx(0.5 * a_5000_ft, rel=1e-3)
 
 
+def test_a_mach_ramp_above_the_tropopause_flies_the_constant_speed_of_sound(tmp_path):
+    mission = tmp_path / "high.yaml"
+    text = (AIRBORNE_START + FIRST_PHASES["mach"]).replace("alt_ft: 5000.0", "alt_ft: 45000.0")
+    mission.write_text(text.replace("speed_end_mach: 0.5", "speed_end_mach: 0.8"),
+                       encoding="utf-8")
+    result = build_trajectory(str(mission), tau_i=0.1)
+    assert result.v_sprint / KT == pytest.approx(458.9, abs=0.05)
+    assert np.linalg.norm(result.truth.v_eb_n[-1]) / KT == pytest.approx(458.9, rel=1e-3)
+
+
 def test_an_airborne_mission_passes_the_zero_noise_round_trip(tmp_path):
     from tools.validation_scenarios import navigate
     mission = tmp_path / "airborne.yaml"

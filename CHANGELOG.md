@@ -244,6 +244,14 @@ version may change the API.
   key. A `duration_s: 0`, which used to fly, is one too, as is a longitude
   outside -180° to 180°, such as 200°: write it as -160°. This also
   applies to format 1 files. ([#271])
+- **Mach numbers above 36,089 ft.** `speed_end_mach` was converted with an
+  air temperature that kept falling with altitude, but in the standard
+  atmosphere it is constant from 11 to 20 km. The speed came out too low:
+  by 2.3% at 41,000 ft and 4.2% at 45,000 ft. Results change for missions
+  with a Mach `speed_ramp` above 36,089 ft; the packaged mission's, at
+  15,000 ft, don't. Above 20 km (65,616 ft), where the temperature rises
+  again, a Mach number is now an error that names the file and line: give
+  `speed_end_kt` there. ([#274])
 
 ## [0.5.0] - 2026-12-11
 
@@ -440,6 +448,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#201]: https://github.com/jorgieo/ins_sim/issues/201
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
+[#274]: https://github.com/jorgieo/ins_sim/issues/274
 
 ## [0.4.0] - 2026-11-23
 

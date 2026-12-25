@@ -30,6 +30,8 @@ from pathlib import Path
 
 import yaml
 
+from ins_sim.core.atmosphere import ISA_TOP, mach_to_speed
+
 #: The required keys of each phase type, in the order the reference lists them.
 PHASE_KEYS = {
     "ground_roll": ("heading_deg", "run_length_m", "speed_final_kt"),
@@ -379,10 +381,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                                   "are ground_roll, takeoff, climb, waypoint, speed_ramp "
                                   "and landing")
         check.text(phase, "label", f"phase {i} ({ptype})")
-        # On one line, so a folded or multi-line label keeps the message
-        # whole; a blank label names nothing.
-        label = " ".join(phase.get("label", "").split())
-        where = f'phase {i} ({ptype} "{label}")' if label else f"phase {i} ({ptype})"
+        where = _phase_name(i, phase)
         if i == 1 and ptype != "ground_roll" and start_kind == "on_ground":
             check.fail(type_line, "the first phase must be a 'ground_roll': a mission "
                                   "starts from rest at the departure point")
@@ -463,8 +462,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
     if fmt == 1:
         _convert_format_1(data)
     data["defaults"] = {**DEFAULTS, **(data.get("defaults") or {})}
-    if fmt == 2:
-        _check_pattern_flight(check, data)
+    _check_flight(check, data)
     data.source_name = check.name  # Geometry errors are found when flying the mission.
     return data
 
@@ -891,11 +889,6 @@ def _check_exit(check: _Checker, pattern: _Map, where: str) -> None:
                    f"{where}: `change` must be spread or last_leg, not {change!r}")
 
 
-def _isa_speed_kt(mach: float, alt_m: float) -> float:
-    """A Mach number's speed [kt] at an altitude of the standard atmosphere, as the builder sets it."""
-    return mach * 340.294 * math.sqrt((288.15 - 0.0065 * alt_m) / 288.15) / 0.514444
-
-
 #: The shortest time a racetrack leg or a raster line may take [s]. The
 #: truth's velocity is smoothed over about 2 s either side of a change
 #: (`build_trajectory`), so a leg needs a few of those to roll level
@@ -903,12 +896,24 @@ def _isa_speed_kt(mach: float, alt_m: float) -> float:
 MIN_LEG_S = 10.0
 
 
-def _check_pattern_flight(check: _Checker, data: dict) -> None:
-    """Checks each pattern's legs and its exit climb or descent, at the speeds it is flown.
+def _phase_name(i: int, phase: dict) -> str:
+    """Names phase i in a message by its type and, if it has one, its label.
+
+    The label is put on one line, so a folded or multi-line one keeps the
+    message whole; a blank label names nothing.
+    """
+    label = " ".join(phase.get("label", "").split())
+    return f'phase {i} ({phase["type"]} "{label}")' if label else f"phase {i} ({phase['type']})"
+
+
+def _check_flight(check: _Checker, data: dict) -> None:
+    """Checks what depends on the speed and altitude reached: Mach numbers and patterns.
 
     The speed and altitude are followed through the phases, as the
-    builder flies them. A racetrack's legs and a raster's lines must
-    take at least `MIN_LEG_S` at the faster of the pattern's two speeds.
+    builder flies them. A Mach number needs an altitude of at most
+    `ISA_TOP`, as the standard atmosphere is modelled no higher. A
+    racetrack's legs and a raster's lines must take at least `MIN_LEG_S`
+    at the faster of the pattern's two speeds.
     A climb or descent must be no steeper than the `defaults` limits,
     over the pattern's nominal length, at the
     radius of the faster of its two speeds: an orbit's circles, a
@@ -930,8 +935,16 @@ def _check_pattern_flight(check: _Checker, data: dict) -> None:
             speed_kt = float(phase["touchdown"]["speed_kt"])
             alt_ft = float(phase["site"]["elevation_ft"])
         elif ptype == "speed_ramp":
-            speed_kt = (_isa_speed_kt(float(phase["speed_end_mach"]), alt_ft * 0.3048)
-                        if "speed_end_mach" in phase else float(phase["speed_end_kt"]))
+            if "speed_end_mach" not in phase:
+                speed_kt = float(phase["speed_end_kt"])
+            elif alt_ft * 0.3048 > ISA_TOP:
+                check.fail(phase.key_lines["speed_end_mach"],
+                           f"{_phase_name(i, phase)}: `speed_end_mach` can't be converted to a "
+                           f"speed at {alt_ft:,.0f} ft, as the standard atmosphere is modelled "
+                           f"only up to {math.floor(ISA_TOP / 0.3048):,} ft; give "
+                           "`speed_end_kt` instead")
+            else:
+                speed_kt = mach_to_speed(float(phase["speed_end_mach"]), alt_ft * 0.3048) / 0.514444
         if ptype != "waypoint":
             continue
         speed_kt = float(phase.get("speed_kt", speed_kt))
@@ -941,9 +954,7 @@ def _check_pattern_flight(check: _Checker, data: dict) -> None:
             continue
         exit_ = pattern.get("exit") or {}
         exit_speed_kt = float(exit_.get("speed_kt", speed_kt))
-        label = " ".join(phase.get("label", "").split())
-        where = f'phase {i} (waypoint "{label}")' if label else f"phase {i} (waypoint)"
-        where = f"{where}, `pattern` ({pattern['type']})"
+        where = f"{_phase_name(i, phase)}, `pattern` ({pattern['type']})"
         _check_leg_time(check, pattern, where, speed_kt, max(speed_kt, exit_speed_kt))
         climb_ft = float(exit_.get("alt_ft", alt_ft)) - alt_ft
         if climb_ft:
