@@ -2657,6 +2657,14 @@ version may change the API.</p>
   less altitude or, for an angle error, raise the limit. A format 1 file
   is held to the default limits. Contributed by
   <a href="https://github.com/C1801SYQ">@C1801SYQ</a>. (<a href="https://github.com/jorgieo/ins_sim/issues/201">#201</a>)</li>
+<li><strong>Speeds, lengths and positions that can't be flown are errors.</strong> A
+  speed, <code>run_length_m</code> or <code>duration_s</code> of 0 or less in a phase stopped
+  the run with an error such as <code>float division by zero</code>, and a latitude
+  of 95° was flown. So was a start at a pole, with a false jolt of 21 g:
+  ins_sim can't fly there. Each is now an error that names the file, line and
+  key. A <code>duration_s: 0</code>, which used to fly, is one too, as is a longitude
+  outside -180° to 180°, such as 200°: write it as -160°. This also
+  applies to format 1 files. (<a href="https://github.com/jorgieo/ins_sim/issues/271">#271</a>)</li>
 </ul>
 <h2 id="050-2026-12-11"><a href="https://github.com/jorgieo/ins_sim/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-11<a class="headerlink" href="#050-2026-12-11" title="Permanent link">&para;</a></h2>
 <p>Version 0.5.0 makes the app faster and easier to use. A default run

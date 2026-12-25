@@ -2610,6 +2610,10 @@ gives the factors.</p>
 <p><strong>Headings and courses</strong> are measured clockwise from <em>true</em> north. A
 runway's painted number and most charts are magnetic: at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>, runway 08
 points 82° magnetic but 72° true.</p>
+<p><strong>Positions.</strong> Every <code>lat_deg</code> must be above -90 and below 90, because
+ins_sim <a href="../../theory/earth-gravity/#assumptions-limitations">can't fly over the poles</a>.
+Every <code>lon_deg</code> must be between -180 and 180. A leg can cross the date
+line: it goes the shorter way round, so from 179.8 to -179.8 it flies east.</p>
 <h2 id="top-level">Top level<a class="headerlink" href="#top-level" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3713,10 +3717,6 @@ Whether a waypoint's leg is
 <a href="#waypoint">long enough for its altitude change</a> is checked only when the
 mission is flown, so in the app that message appears once the run has
 started.</p>
-<p>One rule isn't checked yet: that the speeds, lengths and durations of a
-<code>ground_roll</code>, <code>takeoff</code>, <code>climb</code>, <code>waypoint</code> or <code>speed_ramp</code> are above 0.
-A value of 0 or less there can stop the run with an unclear error, such as
-<code>float division by zero</code>.</p>
 <p>Keys that this page doesn't list are ignored. The exceptions are the
 <a href="#format-1">format 1</a> keys, which are errors in a format 2 file. If a
 required key is missing and another key looks like it, the message asks
