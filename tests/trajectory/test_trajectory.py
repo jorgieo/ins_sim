@@ -294,6 +294,7 @@ def test_flying_the_rhumb_line_ends_on_the_fix(end):
 MISSIONS_WITH_WAYPOINTS = [
     Path(__file__).resolve().parents[2] / "ins_sim" / "config" / "bqn_departure.yaml",
     Path(__file__).resolve().parents[2] / "docs" / "examples" / "missions" / "training_flight.yaml",
+    Path(__file__).resolve().parents[2] / "docs" / "examples" / "missions" / "training_sortie.yaml",
 ]
 RACETRACKS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_racetrack.yaml"
 EIGHTS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bqn_figure_eight.yaml"

@@ -16,7 +16,8 @@ With --validation it instead runs the scenarios in validation_scenarios.py,
 writes their figures to docs/assets/validation/, and writes the results
 table (includes/validation_results.md) that the Validation page includes.
 With --theory it draws the Theory pages' own figures (theory_figures.py)
-into docs/assets/theory/. With --guide it takes the screenshots of the app
+into docs/assets/theory/. With --guide it draws the example sortie
+(guide_figures.py) into docs/assets/plots/, takes the screenshots of the app
 (gui_screenshots.py, which needs the gui extra, a display and an internet
 connection for the map tiles) into docs/assets/gui/, and runs the "Your
 first script" tutorial in docs/assets/get-started/ to save its figure there.
@@ -83,7 +84,10 @@ def run_baseline(trials: int, dt: float, seed: int) -> SimpleNamespace:
 
 
 def build_guide_images() -> None:
-    """Takes the app screenshots and saves the first-script tutorial's figure."""
+    """Draws the guide's figures, takes the app screenshots, and saves the first-script figure."""
+    import guide_figures  # noqa: E402 (tools/ is on sys.path as the script's folder)
+    guide_figures.build_all(PLOTS_DIR)
+
     import gui_screenshots  # noqa: E402 (needs PySide6, so imported only here)
 
     GUI_DIR.mkdir(parents=True, exist_ok=True)
@@ -111,7 +115,7 @@ def main() -> int:
     parser.add_argument("--theory", action="store_true",
                         help="Generate the Theory pages' figures instead")
     parser.add_argument("--guide", action="store_true",
-                        help="Take the app screenshots and the tutorial figure instead")
+                        help="Generate the guide's figures, app screenshots and tutorial figure instead")
     args = parser.parse_args()
 
     if args.validation:

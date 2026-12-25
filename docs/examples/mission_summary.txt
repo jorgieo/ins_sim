@@ -1,9 +1,15 @@
-Duration              26.6 min
-Distance flown       111.1 nmi
-Highest altitude      8000 ft
-Top speed              280 kt
-Steepest bank         25.0 deg
-Steepest pitch         8.5 deg
-Waypoint 1: passes  0.0 km away at  9.0 min, at  8000 ft (planned 8000 ft)
-Waypoint 2: passes  0.0 km away at 21.1 min, at  3000 ft (planned 3000 ft)
-Waypoint 3: passes  0.0 km away at 26.6 min, at  3000 ft (planned 3000 ft)
+Phase                        Time  Distance  Speed at the end
+ground_roll                0.8 min    0.9 NM    150 kt
+takeoff                    0.3 min    1.0 NM    220 kt
+climb                      1.7 min    6.1 NM    220 kt
+waypoint (Survey box)     35.8 min  107.4 NM    180 kt
+waypoint (Hold)           20.9 min   65.5 NM    160 kt
+speed_ramp                 0.3 min    0.9 NM    150 kt
+landing (Home)            10.4 min   24.3 NM      0 kt
+Whole flight              70.2 min  206.0 NM
+
+Highest altitude 6000 ft, top speed 220 kt
+Steepest bank 25 deg, pitch -3.0 to 8.5 deg
+
+Survey box: passes 3 m from the fix at 8.5 min, at 6000 ft (planned 6000 ft)
+Hold: passes 3 m from the fix at 47.6 min, at 3998 ft (planned 4000 ft)
