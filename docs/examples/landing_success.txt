@@ -1,0 +1,8 @@
+The gate is 1163 m from the aim point and 61 m above it.
+Within the limits: 51 m to either side, 14 m low to 14 m high
+
+               1-sigma error at the gate             P(success)
+     Time      across  glide path  predicted   100 trials (95% interval)
+   10 min       117 m        31 m      11.9%     7% (3% to 14%)
+   22 min       536 m        40 m       2.3%     4% (2% to 10%)
+   44 min      1955 m        97 m       0.3%     0% (0% to 4%)

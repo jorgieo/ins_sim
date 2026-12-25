@@ -417,6 +417,9 @@ the results.
 
 The default limits are about the full-scale deflections of an ILS
 localizer and glide slope: a starting point, not a certification standard.
+In azimuth they are stricter than a real localizer, whose angle is measured
+from the far end of the runway. See
+[What the default limits mean](../theory/monte-carlo.md#landing-limits).
 
 ## Patterns
 

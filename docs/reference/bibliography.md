@@ -55,6 +55,18 @@ here is written fresh, and none is reproduced from the book.
 :   A. M. Shkel and V. Lumelsky, "Classification of the Dubins set,"
     *Robotics and Autonomous Systems*, vol. 34, no. 4, pp. 179–202, 2001.
 
+## Landing
+
+**FAA AIM** { #faa-aim }
+:   Federal Aviation Administration, *Aeronautical Information Manual*,
+    chapter 1, section 1, "Navigation Aids,"
+    [paragraph 1-1-9, Instrument Landing System (ILS)](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html).
+
+**Wilson (1927)** { #wilson1927 }
+:   E. B. Wilson, "Probable inference, the law of succession, and
+    statistical inference," *Journal of the American Statistical
+    Association*, vol. 22, no. 158, pp. 209–212, 1927.
+
 ## Inertial sensor errors
 
 **IEEE Std 952** { #ieee952 }

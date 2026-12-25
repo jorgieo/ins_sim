@@ -196,6 +196,29 @@ version may change the API.
 
 ### Changed
 
+- **Check these when upgrading from 0.5.0.** Mission files without a
+  `format` still load, but this release can break or change:
+    - **Results.** Nearly every mission's truth changes: legs now reach
+      their waypoints and phases end where they should, so don't compare a
+      run with one from 0.5.0. A Mach `speed_ramp` above 36,089 ft is also
+      faster.
+    - **Missions that used to run.** Some are now rejected, with the line:
+      a leg too short for its altitude change, a speed, length or duration
+      of 0 or less, a latitude or longitude out of range, a Mach number
+      above 65,616 ft, and a `takeoff` that doesn't come straight after the
+      `ground_roll` on the same heading.
+    - **Files moved to `format: 2`.** `departure` becomes `start`, the
+      heading moves there from the ground roll and takeoff,
+      `nav_bank_angle_deg` becomes `defaults.bank_angle_deg`, and `loiter`
+      becomes a `pattern` of type `orbit`.
+    - **Scripts that read a mission.** `read_mission` returns format 2 for
+      every file, so look for `start` and `pattern` instead of `departure`
+      and `loiter`.
+    - **Scripts that build a `CovarianceResult`.** It now requires `cov_ND`
+      and `cov_ED`.
+
+  The [mission reference](https://jorgieo.github.io/ins_sim/latest/reference/mission-yaml/#format-1)
+  lists the differences between the formats. ([#182])
 - **The packaged mission starts on runway 08.** It started at BQN's
   reference point, mid-field, on the runway's magnetic heading of 82°. It
   now names its runway, `runway: {airport: TJBQ, runway: "08"}`, so it
@@ -452,6 +475,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#178]: https://github.com/jorgieo/ins_sim/issues/178
 [#201]: https://github.com/jorgieo/ins_sim/issues/201
 [#181]: https://github.com/jorgieo/ins_sim/issues/181
+[#182]: https://github.com/jorgieo/ins_sim/issues/182
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274

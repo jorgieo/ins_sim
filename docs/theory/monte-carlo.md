@@ -112,6 +112,115 @@ Tails converge more slowly than the middle. With 50 trials the 95th
 percentile rests on the two or three largest errors, so the error tube
 settles only with more trials than the CEP needs.
 
+### Landing success { #landing-success }
+
+For each [landing](../reference/mission-yaml.md#landing) of a mission, a
+run also estimates how likely an aircraft guided by its INS alone would be
+to land. The aircraft steers its *estimate* along the planned approach, so
+the aircraft itself is off the approach by the opposite of the navigation
+error: if the estimate is 20 m too far left, the aircraft is 20 m to the
+right.
+
+**The gate.** The error is taken at one point, where the glide path is the
+decision height \(h_{DH}\) above the threshold. That is where a pilot must
+see the runway or go around, so it is the last point where the guidance
+matters. The angles are seen from the aim point, where the glide path at
+angle \(\gamma_{GP}\) meets the runway, so the gate is a height \(h_{DH}\)
+above it and a ground distance
+
+$$
+d = \frac{h_{DH}}{\tan\gamma_{GP}}
+$$
+
+out: 1,163 m for 200 ft and 3°.
+
+**The angles.** With the approach on the heading \(\psi_r\), and the
+position error \(\delta\rvec{eb}{n} = (\delta r_N, \delta r_E, \delta r_D)\),
+the aircraft is a distance \(x\) back along the approach from the aim
+point, \(y\) to the right of it and \(z\) above it:
+
+$$
+\begin{aligned}
+x &= d + \delta r_N\cos\psi_r + \delta r_E\sin\psi_r \\
+y &= \delta r_N\sin\psi_r - \delta r_E\cos\psi_r \\
+z &= h_{DH} + \delta r_D
+\end{aligned}
+$$
+
+Its azimuth and elevation errors are
+
+$$
+\alpha = \operatorname{atan2}(y, x),
+\qquad
+\varepsilon = \operatorname{atan2}\!\left(z, \sqrt{x^2 + y^2}\right) - \gamma_{GP}
+$$
+
+The trial succeeds when both \(|\alpha|\) and \(|\varepsilon|\) are within
+the landing's `assess` limits. The angles are exact, so they hold for
+errors larger than \(d\), too: an aircraft that is already past the aim point
+has an azimuth error of more than 90°.
+
+**The interval.** The share of successes \(\hat p\) among \(N\) trials
+estimates the probability P(success). Its 95% interval is Wilson's score
+interval,[^wilson] with \(z\) = 1.96:
+
+$$
+\frac{1}{1 + z^2/N}\left(\hat p + \frac{z^2}{2N}
+\pm z\sqrt{\frac{\hat p(1 - \hat p)}{N} + \frac{z^2}{4N^2}}\right)
+$$
+
+The usual \(\hat p \pm z\sqrt{\hat p(1 - \hat p)/N}\) would have no width
+when every trial fails or every one succeeds. Wilson's doesn't: 0 of 50
+gives 0% to 7%.
+
+**The prediction.** The [covariance analysis](covariance.md) gives the
+covariance \(\mathbf{P}_r\) of \(\delta\rvec{eb}{n}\) at the gate. The
+predicted probability is the share of the normal distribution
+\(\mathcal{N}(\mathbf{0}, \mathbf{P}_r)\) whose exact angles are within the
+limits, summed over 131,072 fixed, evenly spread points, so it is
+repeatable. It uses the whole 3 × 3 matrix, because the along-track error
+matters as well: an aircraft that is further along than it thinks is above
+the glide path.
+
+#### What the default limits mean { #landing-limits }
+
+The defaults, 2.5° in azimuth and 0.7° in elevation, are about the
+full-scale needle deflections of an instrument landing system (ILS). They
+are a starting point, not a certification standard. At the default gate
+they allow 51 m to either side, and 14 m above or below the glide path.
+
+- **In elevation** the comparison is direct. An ILS glide-slope beam is
+  1.4° wide, 0.7° to each side, and its transmitter stands near the aim
+  point.[^aim]
+- **In azimuth ins_sim is stricter than an ILS.** The localizer's angle is
+  measured from its antenna at the *far* end of the runway, and it is set to
+  350 ft (107 m) to either side at the threshold.[^aim] The same angle seen
+  from the aim point is much tighter: ins_sim allows 51 m at the gate, which
+  is still 870 m short of the threshold. To allow 107 m there, set
+  `azimuth_limit_deg` to about 5.2.
+
+#### How long an INS can guide a landing
+
+The example [below](#in-the-code) flies straight in to the same runway
+from farther and farther out, with the packaged navigation-grade IMU:
+
+```text
+--8<-- "docs/examples/landing_success.txt"
+```
+
+Two different errors stand in the way:
+
+- **Across the approach**, the error is the INS's own drift. It passes the
+  51 m limit within the first ten minutes and keeps growing.
+- **Off the glide path**, the error is about 31 m from the start, twice the
+  14 m allowed. That is the [barometer](vertical-channel.md#barometer-error-model),
+  which holds the height, so a better IMU doesn't reduce it. Later the
+  along-track drift adds to it through the slope of the glide path.
+
+This is why aircraft don't land on inertial guidance alone. The estimate is
+most useful for comparing IMUs, or for seeing how soon after losing its
+other aids an aircraft would have to land.
+
 ### Random streams
 
 The random numbers come from a tree of independent streams, spawned from
@@ -216,6 +325,27 @@ and the time in hours:
     --8<-- "ins_sim/evaluation/monte_carlo.py:percentile"
     ```
 
+**6. Landing success** at each gate. The position error is interpolated
+between the samples on either side of the gate:
+
+=== "Angles"
+
+    ```python
+    --8<-- "ins_sim/evaluation/landing.py:approach_angles"
+    ```
+
+=== "Interval"
+
+    ```python
+    --8<-- "ins_sim/evaluation/landing.py:wilson"
+    ```
+
+=== "Prediction"
+
+    ```python
+    --8<-- "ins_sim/evaluation/landing.py:landing_probability"
+    ```
+
 ## What it looks like
 
 ![North, East and Down position errors with ±3σ bands over 50 trials of the packaged mission](../assets/plots/position_error.png)
@@ -254,6 +384,10 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 nmi/h (see
     - **Normality is not assumed, but the bands read best with it.** The
       ±3σ bands hold 99.7% of trials only if the errors are normally
       distributed. The CEP and percentiles make no such assumption.
+    - **A landing is judged at one point.** P(success) looks only at the
+      position error at the decision height, for an aircraft that follows
+      its estimate perfectly. Autopilot errors, wind, the velocity and
+      attitude errors, and what happens after the gate are left out.
 
 ## In the code
 
@@ -263,6 +397,7 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 nmi/h (see
 | Errors | \(\delta\psivec{nb}{n}\), \(\delta\vvec{eb}{n}\), \(\delta\rvec{eb}{n}\) | [`attitude_error`][ins_sim.evaluation.errors.attitude_error], [`velocity_error`][ins_sim.evaluation.errors.velocity_error], [`position_error`][ins_sim.evaluation.errors.position_error] |
 | Percentile envelope | \(r_{95}(t)\) | [`percentile_envelope`][ins_sim.evaluation.monte_carlo.percentile_envelope] |
 | Error tube | Horizontal and vertical 95th percentiles | [`tube_envelopes`][ins_sim.evaluation.monte_carlo.tube_envelopes], [`tube_rings`][ins_sim.evaluation.monte_carlo.tube_rings] |
+| Landing success | \(\alpha\), \(\varepsilon\), P(success) | [`landing_assessment`][ins_sim.evaluation.landing.landing_assessment], [`landing_prediction`][ins_sim.evaluation.landing.landing_prediction], [`approach_angles`][ins_sim.evaluation.landing.approach_angles], [`wilson_interval`][ins_sim.evaluation.landing.wilson_interval] |
 | Bands and CEP | \(\bar x \pm 3s\), \(\mathrm{CEP}(t)\) | `_bands_figure`, `cep_fit` and `figure_cep` in `ins_sim/gui/figures.py` |
 
 This example runs 25 trials of a short flight and summarizes them the way
@@ -273,3 +408,17 @@ them:
 ```python
 --8<-- "docs/examples/monte_carlo_stats.py"
 ```
+
+This one prints the [landing table](#how-long-an-ins-can-guide-a-landing)
+above:
+
+```python
+--8<-- "docs/examples/landing_success.py"
+```
+
+## References
+
+[^wilson]: [Wilson (1927)](../reference/bibliography.md#wilson1927) for the
+    score interval of a proportion.
+[^aim]: [FAA, *Aeronautical Information Manual*](../reference/bibliography.md#faa-aim),
+    section 1-1-9, for the widths of the localizer and glide slope.
