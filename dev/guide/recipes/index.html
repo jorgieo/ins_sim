@@ -2205,18 +2205,18 @@ sampling noise even for a source whose contribution is small.</p>
 <span class="n">cep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">delta_r_eb_n</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">delta_r_eb_n</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'Monte Carlo, 50 trials'</span><span class="si">:</span><span class="s2">38s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">cep</span><span class="si">:</span><span class="s2">5.0f</span><span class="si">}</span><span class="s2"> m"</span><span class="p">)</span>
 </code></pre></div>
-<p>On the half-hour training flight of <a href="../missions/">Writing a mission</a> it
-prints:</p>
+<p>On the half-hour training flight of
+<a href="../missions/#a-shorter-flight">Writing a mission</a> it prints:</p>
 <div class="highlight"><pre><span></span><code>After 27 min        CEP alone   share of the variance
-  Initial alignment                        385 m    30.5%
-  Gyro biases                              407 m    30.6%
-  Gyro scale factor and misalignment       216 m     9.5%
-  Accelerometer biases                     176 m     5.7%
-  Accel. scale factor and misalignment     336 m    20.9%
-  Sensor noise (ARW and VRW)               121 m     2.7%
+  Initial alignment                        383 m    30.6%
+  Gyro biases                              417 m    32.7%
+  Gyro scale factor and misalignment       171 m     5.9%
+  Accelerometer biases                     179 m     6.1%
+  Accel. scale factor and misalignment     343 m    22.1%
+  Sensor noise (ARW and VRW)               120 m     2.7%
   Barometer                                  3 m     0.0%
-  All sources together                     732 m
-  Monte Carlo, 50 trials                   766 m
+  All sources together                     727 m
+  Monte Carlo, 50 trials                   745 m
 </code></pre></div>
 <p>On this flight the initial alignment and the gyro biases dominate, with
 the accelerometer scale factors and misalignments next: the training

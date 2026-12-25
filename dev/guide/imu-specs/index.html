@@ -2336,7 +2336,7 @@ button at the top right of each file copies it):</p>
 </div>
 <h3 id="how-fast-each-grade-drifts">How fast each grade drifts<a class="headerlink" href="#how-fast-each-grade-drifts" title="Permanent link">&para;</a></h3>
 <p>This script flies the three specs through the half-hour training flight of
-<a href="../missions/">Writing a mission</a>:</p>
+<a href="../missions/#a-shorter-flight">Writing a mission</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="sd">"""How fast three grades of IMU lose position on the same flight."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -2381,13 +2381,13 @@ button at the top right of each file copies it):</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>CEP of 10 trials on the training flight
 IMU grade        1 min     5 min    10 min    25 min
-Navigation         2 m      32 m     116 m     649 m
-Tactical          23 m     514 m    3.0 km   26.8 km
-MEMS             186 m    8.5 km   50.7 km  456.7 km
+Navigation         2 m      33 m     112 m     586 m
+Tactical          23 m     566 m    3.0 km   27.4 km
+MEMS             193 m    8.5 km   51.2 km  454.1 km
 </code></pre></div>
 <p>Each step down in grade costs more than an order of magnitude. After ten
-minutes the tactical-grade unit is about 25 times further off than the
-navigation-grade one, and the <abbr title="Micro-electro-mechanical systems: low-cost silicon inertial sensors.">MEMS</abbr> unit about 400 times. The <abbr title="Micro-electro-mechanical systems: low-cost silicon inertial sensors.">MEMS</abbr> unit is
+minutes the tactical-grade unit is about 27 times further off than the
+navigation-grade one, and the <abbr title="Micro-electro-mechanical systems: low-cost silicon inertial sensors.">MEMS</abbr> unit about 460 times. The <abbr title="Micro-electro-mechanical systems: low-cost silicon inertial sensors.">MEMS</abbr> unit is
 kilometres off within five minutes. That is why such units are always
 paired with <abbr title="Global navigation satellite system (GPS, Galileo, GLONASS, BeiDou).">GNSS</abbr> or other aiding, which ins_sim does not model.</p>
 <h2 id="from-a-datasheet-to-the-yaml">From a datasheet to the <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr><a class="headerlink" href="#from-a-datasheet-to-the-yaml" title="Permanent link">&para;</a></h2>

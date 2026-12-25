@@ -2559,7 +2559,7 @@ biases, whose error keeps growing, catch up with them by the end.</p>
 </tbody>
 </table>
 <p>This example prints the error budget of the half-hour training flight of
-<a href="../../guide/missions/">Writing a mission</a>, and the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> of 50 Monte Carlo
+<a href="../../guide/missions/#a-shorter-flight">Writing a mission</a>, and the <abbr title="Circular error probable: the radius of the circle, centred on the true position, that contains 50% of horizontal position errors.">CEP</abbr> of 50 Monte Carlo
 trials of the same flight for comparison:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Script</label><label for="__tabbed_3_2">Output</label></div>
 <div class="tabbed-content">
@@ -2605,15 +2605,15 @@ trials of the same flight for comparison:</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>After 27 min        CEP alone   share of the variance
-  Initial alignment                        385 m    30.5%
-  Gyro biases                              407 m    30.6%
-  Gyro scale factor and misalignment       216 m     9.5%
-  Accelerometer biases                     176 m     5.7%
-  Accel. scale factor and misalignment     336 m    20.9%
-  Sensor noise (ARW and VRW)               121 m     2.7%
+  Initial alignment                        383 m    30.6%
+  Gyro biases                              417 m    32.7%
+  Gyro scale factor and misalignment       171 m     5.9%
+  Accelerometer biases                     179 m     6.1%
+  Accel. scale factor and misalignment     343 m    22.1%
+  Sensor noise (ARW and VRW)               120 m     2.7%
   Barometer                                  3 m     0.0%
-  All sources together                     732 m
-  Monte Carlo, 50 trials                   766 m
+  All sources together                     727 m
+  Monte Carlo, 50 trials                   745 m
 </code></pre></div>
 </div>
 </div>

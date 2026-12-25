@@ -794,13 +794,85 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#an-example-a-training-flight" class="md-nav__link">
+  <a href="#an-example-a-training-sortie" class="md-nav__link">
     <span class="md-ellipsis">
       
-        An example: a training flight
+        An example: a training sortie
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="An example: a training sortie">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-the-phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before the phases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#take-off-and-climb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Take-off and climb
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-survey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The survey
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The hold
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The landing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-shorter-flight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A shorter flight
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1998,13 +2070,85 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#an-example-a-training-flight" class="md-nav__link">
+  <a href="#an-example-a-training-sortie" class="md-nav__link">
     <span class="md-ellipsis">
       
-        An example: a training flight
+        An example: a training sortie
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="An example: a training sortie">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-the-phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before the phases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#take-off-and-climb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Take-off and climb
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-survey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The survey
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The hold
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-landing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The landing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-shorter-flight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A shorter flight
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2074,11 +2218,11 @@
 
 <h1 id="writing-a-mission">Writing a mission<a class="headerlink" href="#writing-a-mission" title="Permanent link">&para;</a></h1>
 <p>A mission file describes a flight the way a pilot would plan it: where it
-departs, then a list of phases (take-off, climbs, legs to waypoints,
-holding patterns, speed changes) in feet, knots and degrees. The simulator
-flies the plan smoothly, and the result becomes the truth that every
-Monte Carlo trial tries to follow. This page builds an example mission and
-explains how the simulator flies each part. The
+starts, then a list of phases (take-off, climbs, legs to waypoints,
+patterns, speed changes, a landing) in feet, knots and degrees. The
+simulator flies the plan smoothly, and the result becomes the truth that
+every Monte Carlo trial tries to follow. This page walks through an
+example sortie and explains how the simulator flies each part. The
 <a href="../../reference/mission-yaml/">Mission <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr></a> reference lists every key.</p>
 <h2 id="start-from-a-copy">Start from a copy<a class="headerlink" href="#start-from-a-copy" title="Permanent link">&para;</a></h2>
 <p>Mission files are plain text in the <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> format. Open the app's
@@ -2089,9 +2233,165 @@ time you open the list.</p>
 <p>Three rules of <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> matter here: indent with spaces, never tabs; start
 each list item, here each phase, with a dash; and anything after a <code>#</code> is
 a comment.</p>
-<h2 id="an-example-a-training-flight">An example: a training flight<a class="headerlink" href="#an-example-a-training-flight" title="Permanent link">&para;</a></h2>
-<p>This half-hour flight from Rafael Hernández Airport (<abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>) uses every kind
-of phase:</p>
+<h2 id="an-example-a-training-sortie">An example: a training sortie<a class="headerlink" href="#an-example-a-training-sortie" title="Permanent link">&para;</a></h2>
+<p>This 70-minute sortie takes off from runway 08 at Rafael Hernández Airport
+(<abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>), Puerto Rico, surveys a box off the north coast, holds, and lands
+back on the same runway:</p>
+<p><img alt="The sortie's ground track, with runway 08, the survey box and the hold marked, above its altitude over time" src="../../assets/plots/training_sortie.png" /></p>
+<p>This is the whole file:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BQN training sortie</span>
+<span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;</span>
+<span class="w">  </span><span class="no">Take off from runway 08 at Rafael Hernández Airport (BQN), Puerto Rico,</span>
+<span class="w">  </span><span class="no">survey a box off the north coast, hold, then land back on runway 08.</span>
+
+<span class="nt">start</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runway</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">airport</span><span class="p">:</span><span class="w"> </span><span class="nv">TJBQ</span><span class="p p-Indicator">,</span><span class="nt"> runway</span><span class="p">:</span><span class="w"> </span><span class="s">"08"</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># position, elevation and heading from the table</span>
+
+<span class="nt">defaults</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">           </span><span class="c1"># for every turn that gives no bank angle of its own</span>
+
+<span class="nt">simulation_time</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">dt_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1</span><span class="w">                      </span><span class="c1"># used only when a script gives no time step</span>
+
+<span class="nt">phases</span><span class="p">:</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">ground_roll</span><span class="w">  </span><span class="c1"># from rest to lift-off speed</span>
+<span class="w">    </span><span class="nt">run_length_m</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">1800.0</span>
+<span class="w">    </span><span class="nt">speed_final_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150.0</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">       </span><span class="l l-Scalar l-Scalar-Plain">takeoff</span><span class="w">          </span><span class="c1"># rotate to 10° pitch while accelerating</span>
+<span class="w">    </span><span class="nt">pitch_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">10.0</span>
+<span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">220.0</span>
+<span class="w">    </span><span class="nt">duration_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20.0</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">climb</span><span class="w">        </span><span class="c1"># straight ahead</span>
+<span class="w">    </span><span class="nt">pitch_deg</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">8.0</span>
+<span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">       </span><span class="l l-Scalar l-Scalar-Plain">220.0</span>
+<span class="w">    </span><span class="nt">to_altitude_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6000.0</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span><span class="w">           </span><span class="c1"># six survey lines, flown east and west in turn</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">Survey box</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">18.80</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-66.90</span>
+<span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">6000.0</span>
+<span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">180.0</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w">           </span><span class="l l-Scalar l-Scalar-Plain">raster</span>
+<span class="w">      </span><span class="nt">track_deg</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">90.0</span>
+<span class="w">      </span><span class="nt">line_length_nm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8.0</span>
+<span class="w">      </span><span class="nt">line_spacing_m</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1500.0</span>
+<span class="w">      </span><span class="nt">lines</span><span class="p">:</span><span class="w">          </span><span class="l l-Scalar l-Scalar-Plain">6</span>
+<span class="w">      </span><span class="nt">first_turn</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">left</span><span class="w">       </span><span class="c1"># so each line is north of the one before</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">waypoint</span><span class="w">           </span><span class="c1"># descend to the hold, and lose height in it</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">Hold</span>
+<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">18.70</span>
+<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-67.40</span>
+<span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">4000.0</span>
+<span class="w">    </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200.0</span>
+<span class="w">    </span><span class="nt">pattern</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">racetrack</span>
+<span class="w">      </span><span class="nt">inbound_course_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80.0</span>
+<span class="w">      </span><span class="nt">leg_time_min</span><span class="p">:</span><span class="w">       </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
+<span class="w">      </span><span class="nt">turns</span><span class="p">:</span><span class="w">              </span><span class="l l-Scalar l-Scalar-Plain">right</span>
+<span class="w">      </span><span class="nt">laps</span><span class="p">:</span><span class="w">               </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">      </span><span class="nt">exit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">alt_ft</span><span class="p">:</span><span class="w"> </span><span class="nv">2500.0</span><span class="p p-Indicator">,</span><span class="nt"> speed_kt</span><span class="p">:</span><span class="w"> </span><span class="nv">160.0</span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">         </span><span class="l l-Scalar l-Scalar-Plain">speed_ramp</span><span class="w">     </span><span class="c1"># slow down for the approach</span>
+<span class="w">    </span><span class="nt">speed_end_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150.0</span>
+<span class="w">    </span><span class="nt">duration_s</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">20.0</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">landing</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">Home</span>
+<span class="w">    </span><span class="nt">runway</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">airport</span><span class="p">:</span><span class="w"> </span><span class="nv">TJBQ</span><span class="p p-Indicator">,</span><span class="nt"> runway</span><span class="p">:</span><span class="w"> </span><span class="s">"08"</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">approach</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">final_length_nm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5.0</span>
+<span class="w">      </span><span class="nt">glide_path_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">3.0</span>
+<span class="w">      </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">140.0</span>
+<span class="w">    </span><span class="nt">touchdown</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">distance_m</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">400.0</span>
+<span class="w">      </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">125.0</span>
+<span class="w">    </span><span class="nt">after_touchdown</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stop</span>
+<span class="w">    </span><span class="nt">assess</span><span class="p">:</span><span class="w">                      </span><span class="c1"># the limits of the landing-success estimate</span>
+<span class="w">      </span><span class="nt">decision_height_ft</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">200.0</span>
+<span class="w">      </span><span class="nt">azimuth_limit_deg</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">2.5</span>
+<span class="w">      </span><span class="nt">elevation_limit_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.7</span>
+</code></pre></div>
+<p>The rest of this section goes through it from top to bottom.</p>
+<h3 id="before-the-phases">Before the phases<a class="headerlink" href="#before-the-phases" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>format: 2</code></strong> says which version of the mission format the file
+  follows. Files written before 0.6.0, without it, still load; the
+  <a href="../../reference/mission-yaml/#format-1">reference</a> explains the
+  differences.</li>
+<li><strong><code>name</code></strong> and <strong><code>description</code></strong> are for your reference; the app lists
+  missions by file name.</li>
+<li><strong><code>start</code></strong> is the starting point: here at rest on a runway, given by
+  name. ins_sim looks up the position of its threshold, its elevation and
+  its heading in a <a href="../../reference/mission-yaml/#runway">runway table</a>.
+  Quote a runway that starts with 0: <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> reads <code>07</code> unquoted as the
+  number 7. A mission can also start on a <a href="../../reference/mission-yaml/#on_ground">site</a>
+  that isn't in the table, or <a href="../../reference/mission-yaml/#airborne">in the air</a>.</li>
+<li><strong><code>defaults</code></strong> holds settings that several phases share, here the bank
+  angle of the turns.</li>
+<li><strong><code>simulation_time</code></strong> holds a time step that only a Python script uses,
+  and only when it gives no time step of its own. The app and the command
+  line always use their own setting.</li>
+</ul>
+<p>All headings are true. Runway 08's painted number is magnetic; its true
+heading is 72°, which the table gives.</p>
+<h3 id="take-off-and-climb">Take-off and climb<a class="headerlink" href="#take-off-and-climb" title="Permanent link">&para;</a></h3>
+<p><strong><code>phases</code></strong> lists the flight, in order. Each phase starts where the
+previous one ended, with its position, heading, speed and altitude.</p>
+<p>The <code>ground_roll</code> accelerates from rest to 150 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> along the runway, the
+<code>takeoff</code> pitches up to 10° over 20 seconds, and the <code>climb</code> goes straight
+ahead to 6,000 ft. None of them gives a heading: they fly the runway's.</p>
+<h3 id="the-survey">The survey<a class="headerlink" href="#the-survey" title="Permanent link">&para;</a></h3>
+<p>The <code>waypoint</code> turns the aircraft toward the corner of the box and flies
+straight to it. Its <code>label</code>, <code>Survey box</code>, names it in error messages. Its
+<code>raster</code> pattern then flies six lines of 8 <abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr>, 1,500 m apart: the first
+on <code>track_deg</code>, due east, and each one after it the other way, on the
+north side of the last, because <code>first_turn</code> is <code>left</code>.</p>
+<p>The figure shows two things that the file doesn't spell out:</p>
+<ul>
+<li><strong>The aircraft first joins the pattern.</strong> It reaches the corner flying
+  north-north-east, so it turns around to cross the corner again on the
+  track.</li>
+<li><strong>The turns between the lines bulge.</strong> At 180 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> and 25° of bank a
+  U-turn is 3.8 km wide, more than the 1,500 m between lines, so each turn
+  first swings away from the next line.</li>
+</ul>
+<h3 id="the-hold">The hold<a class="headerlink" href="#the-hold" title="Permanent link">&para;</a></h3>
+<p>The second <code>waypoint</code> descends to 4,000 ft on its way to the hold, and
+speeds up to 200 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>. Its <code>racetrack</code> flies two laps with one-minute
+outbound legs, each ending with an inbound leg to the fix on
+<code>inbound_course_deg</code>. The aircraft arrives from the east, almost opposite
+to that course, so it joins with a wide turn to the south.</p>
+<p>The <code>exit</code> ends the pattern at another altitude and speed: here the
+aircraft descends to 2,500 ft and slows to 160 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>, spread over the laps.</p>
+<h3 id="the-landing">The landing<a class="headerlink" href="#the-landing" title="Permanent link">&para;</a></h3>
+<p>A <code>speed_ramp</code> slows the aircraft to 150 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>. The <code>landing</code> then does the
+rest: the aircraft turns onto the runway's extended centreline, slows to
+the approach speed, follows a 3° glide path for the last 5 <abbr title="Nautical mile: 1,852 m. The app's CEP tab uses this abbreviation; these docs write nmi.">NM</abbr>, flares,
+touches down 400 m past the threshold at 125 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>, and brakes to a stop.
+With another <a href="../../reference/mission-yaml/#after_touchdown"><code>after_touchdown</code></a>
+it can touch and go, or end the mission at touchdown.</p>
+<p><code>assess</code> sets the limits by which a run judges the landing: whether an
+aircraft guided by its <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> alone would be close enough to the glide path
+200 ft above the threshold. Expect a very low P(success) here. After 70
+minutes the packaged navigation-grade <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> is typically off by about 2 km,
+and 2.5° allows only about 50 m to either side at that point. An aircraft
+would need another aid to land, such as <abbr title="Global navigation satellite system (GPS, Galileo, GLONASS, BeiDou).">GNSS</abbr> or an instrument landing
+system, neither of which ins_sim models.
+<a href="../results/#landings">Landings</a> explains the result.</p>
+<h3 id="a-shorter-flight">A shorter flight<a class="headerlink" href="#a-shorter-flight" title="Permanent link">&para;</a></h3>
+<p>This half-hour flight doesn't land. It uses the two things that the sortie
+doesn't: an <code>orbit</code>, which circles at the fix, and a leg at the speed that
+a <code>speed_ramp</code> set. Other pages of these docs use it as their example.</p>
+<details class="example">
+<summary>training_flight.yaml</summary>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BQN Training Flight</span>
 
 <span class="c1"># A half-hour flight from Rafael Hernández Airport (BQN), Puerto Rico: climb</span>
@@ -2102,10 +2402,7 @@ of phase:</p>
 
 <span class="nt">start</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">on_ground</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">lat_deg</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">18.4949</span>
-<span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">     </span><span class="l l-Scalar l-Scalar-Plain">-67.1294</span>
-<span class="w">    </span><span class="nt">elevation_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">237.0</span><span class="w">        </span><span class="c1"># runway elevation</span>
-<span class="w">    </span><span class="nt">heading_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">82.0</span><span class="w">         </span><span class="c1"># runway heading, flown by the ground roll and takeoff</span>
+<span class="w">    </span><span class="nt">runway</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">airport</span><span class="p">:</span><span class="w"> </span><span class="nv">TJBQ</span><span class="p p-Indicator">,</span><span class="nt"> runway</span><span class="p">:</span><span class="w"> </span><span class="s">"08"</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># position, elevation and heading from the table</span>
 
 <span class="nt">defaults</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span><span class="w">         </span><span class="c1"># bank angle for the turns onto each leg</span>
@@ -2154,27 +2451,7 @@ of phase:</p>
 <span class="w">    </span><span class="nt">lon_deg</span><span class="p">:</span><span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">-65.80</span>
 <span class="w">    </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w">   </span><span class="l l-Scalar l-Scalar-Plain">3000.0</span>
 </code></pre></div>
-<p>The file has these parts:</p>
-<ul>
-<li><strong><code>name</code></strong> is for your reference; the app lists missions by file name.</li>
-<li><strong><code>format: 2</code></strong> says which version of the mission format the file
-  follows. Files written before 0.6.0, without it, still load; the
-  <a href="../../reference/mission-yaml/#format-1">reference</a> explains the
-  differences.</li>
-<li><strong><code>start</code></strong> is the starting point: here <code>on_ground</code>, on the runway, with
-  its elevation in feet above mean sea level and the runway heading that
-  the ground roll and takeoff fly. To start on a real runway, give it by
-  name instead, as <code>runway: {airport: TJBQ, runway: "08"}</code>, and ins_sim
-  looks up its position, elevation and heading in its runway table. Quote
-  a runway that starts with 0: <abbr title="The plain-text file format of ins_sim's mission and IMU-spec files.">YAML</abbr> reads <code>07</code> unquoted as the number 7.</li>
-<li><strong><code>defaults</code></strong> holds settings that several phases share, here the bank
-  angle for the turns onto each leg.</li>
-<li><strong><code>simulation_time</code></strong> holds a time step that only a Python script uses,
-  and only when it gives no time step of its own. The app and the command
-  line always use their own setting.</li>
-<li><strong><code>phases</code></strong> lists the flight, in order. Each phase starts where the
-  previous one ended, with its position, heading, speed and altitude.</li>
-</ul>
+</details>
 <h2 id="the-phases">The phases<a class="headerlink" href="#the-phases" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2185,92 +2462,139 @@ of phase:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ground_roll</code></td>
-<td>Accelerates from rest along the runway heading, reaching <code>speed_final_kt</code> after <code>run_length_m</code> metres. A mission that starts on the ground starts with one; another can follow a landing that stops, from where it stopped.</td>
+<td><a href="../../reference/mission-yaml/#ground_roll"><code>ground_roll</code></a></td>
+<td>Accelerates from rest along the runway. A mission that starts on the ground starts with one; another can follow a landing that stops, from where it stopped.</td>
 </tr>
 <tr>
-<td><code>takeoff</code></td>
-<td>Pitches up from level to <code>pitch_deg</code> over <code>duration_s</code> seconds, on the runway heading, while the speed changes to <code>speed_kt</code>. It comes straight after the <code>ground_roll</code>.</td>
+<td><a href="../../reference/mission-yaml/#takeoff"><code>takeoff</code></a></td>
+<td>Pitches up from level on the runway heading, while the speed changes. It comes straight after a <code>ground_roll</code>, or after a touch and go.</td>
 </tr>
 <tr>
-<td><code>climb</code></td>
-<td>Climbs straight ahead at <code>speed_kt</code>, at a flight-path angle of <code>pitch_deg</code>, to <code>to_altitude_ft</code>. If the target is lower, it descends at that angle instead.</td>
+<td><a href="../../reference/mission-yaml/#climb"><code>climb</code></a></td>
+<td>Climbs straight ahead at a constant speed and flight-path angle to an altitude. If the altitude is lower, it descends instead.</td>
 </tr>
 <tr>
-<td><code>waypoint</code></td>
-<td>Turns toward the fix at <code>lat_deg</code>, <code>lon_deg</code>, then flies straight to it, climbing or descending steadily to <code>alt_ft</code> on the way. <code>speed_kt</code> sets the leg's speed; without it the aircraft keeps its current speed. An optional <code>pattern</code> then flies a shape entered at the fix, at <code>bank_angle_deg</code> (by default the mission's <code>defaults.bank_angle_deg</code>): an <code>orbit</code> of <code>turns</code> full circles, to the <code>right</code> (the default) or <code>left</code>, or a <code>racetrack</code> of <code>laps</code> laps whose inbound leg ends at the fix, on <code>inbound_course_deg</code> (by default the course flown in), with outbound legs of <code>leg_time_min</code> (1 by default) or <code>leg_length_nm</code>, and <code>turns</code> to the <code>right</code> or <code>left</code>, or a <code>figure_eight</code> of <code>loops</code> loops of two circles that touch at the fix, on <code>axis_deg</code> (by default the course flown in), turning first to the <code>first_turn</code> side, or a <code>raster</code> survey of <code>lines</code> parallel lines of <code>line_length_nm</code>, <code>line_spacing_m</code> apart, the first from the fix on <code>track_deg</code> (by default the course flown in), with the second to the <code>first_turn</code> side. A pattern's <code>exit</code> ends it at another <code>alt_ft</code> or <code>speed_kt</code>, changed over the whole pattern or on its last leg.</td>
+<td><a href="../../reference/mission-yaml/#waypoint"><code>waypoint</code></a></td>
+<td>Turns toward a fix, then flies straight to it, climbing or descending steadily on the way. It can then fly a pattern.</td>
 </tr>
 <tr>
-<td><code>speed_ramp</code></td>
-<td>Changes speed steadily, over <code>duration_s</code> seconds, to <code>speed_end_kt</code> or to the Mach number <code>speed_end_mach</code>, keeping heading and altitude.</td>
+<td><a href="../../reference/mission-yaml/#speed_ramp"><code>speed_ramp</code></a></td>
+<td>Changes speed steadily, to a speed in knots or a Mach number, keeping heading and altitude.</td>
 </tr>
 <tr>
-<td><code>landing</code></td>
-<td>Lands on a <code>runway</code> from the table or at a <code>site</code>, straight in along a final of <code>approach.final_length_nm</code> on a glide path of <code>glide_path_deg</code>, touching down <code>touchdown.distance_m</code> past the threshold. Then it stops, which a <code>ground_roll</code> may follow; touches and goes, so a <code>takeoff</code> follows; or ends the mission at touchdown. See the <a href="../../reference/mission-yaml/#landing">reference</a>.</td>
+<td><a href="../../reference/mission-yaml/#landing"><code>landing</code></a></td>
+<td>Flies a straight-in approach to a runway or a site, flares and touches down. Then it stops, touches and goes, or ends the mission.</td>
 </tr>
 </tbody>
 </table>
+<p>A waypoint's pattern is one of four:</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>What it flies from the fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../reference/mission-yaml/#orbit"><code>orbit</code></a></td>
+<td>Whole circles</td>
+</tr>
+<tr>
+<td><a href="../../reference/mission-yaml/#racetrack"><code>racetrack</code></a></td>
+<td>Laps of a hold whose inbound leg ends at the fix</td>
+</tr>
+<tr>
+<td><a href="../../reference/mission-yaml/#figure_eight"><code>figure_eight</code></a></td>
+<td>Loops of two circles, one on each side of the fix</td>
+</tr>
+<tr>
+<td><a href="../../reference/mission-yaml/#raster"><code>raster</code></a></td>
+<td>Parallel survey lines, back and forth</td>
+</tr>
+</tbody>
+</table>
+<p>Any of them can <a href="../../reference/mission-yaml/#pattern-exit"><code>exit</code></a> at
+another altitude or speed, changed over the whole pattern or on its last
+leg.</p>
 <p>A Mach number is converted to a speed with the speed of sound of the
-International Standard Atmosphere at the altitude of the last <code>climb</code> or
-<code>waypoint</code>: Mach 0.8 at 15,000 ft is 501 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>.</p>
+International Standard Atmosphere at the altitude the flight has reached:
+Mach 0.8 at 15,000 ft is 501 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>. It works up to 20 km (65,616 ft).</p>
 <h2 id="check-a-mission-before-running-it">Check a mission before running it<a class="headerlink" href="#check-a-mission-before-running-it" title="Permanent link">&para;</a></h2>
 <p>The quickest check is in the app: run 2 trials at a 1 s time step and look
 at the <strong>3D Trajectory</strong> and <strong>Map</strong> tabs. The log also reports the
 mission's length and duration.</p>
-<p>For more detail, this script flies a mission and reports its duration,
-distance, limits, and how close the track passes each waypoint:</p>
-<div class="highlight"><pre><span></span><code><span class="sd">"""Checks a mission before a Monte Carlo run: how long, how far, how close to each waypoint."""</span>
+<p>For more detail, this script flies a mission without any navigation. It
+reports the time and distance of each phase, the limits, and how close the
+track passes each waypoint:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Checks a mission before a Monte Carlo run: each phase, the limits, how close to each waypoint."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_mission</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.config.mission</span><span class="w"> </span><span class="kn">import</span> <span class="n">build</span><span class="p">,</span> <span class="n">mission_from_dict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.core.earth_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">wgs84_radii</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.preview</span><span class="w"> </span><span class="kn">import</span> <span class="n">leg_summary</span>
 
-<span class="n">MISSION</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"missions"</span> <span class="o">/</span> <span class="s2">"training_flight.yaml"</span>
+<span class="n">MISSION</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"missions"</span> <span class="o">/</span> <span class="s2">"training_sortie.yaml"</span>
 <span class="n">FT</span><span class="p">,</span> <span class="n">KT</span><span class="p">,</span> <span class="n">NM</span> <span class="o">=</span> <span class="mf">0.3048</span><span class="p">,</span> <span class="mf">0.514444</span><span class="p">,</span> <span class="mf">1852.0</span>
 
-<span class="n">truth</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">build_trajectory</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">MISSION</span><span class="p">),</span> <span class="n">tau_i</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="n">mission</span> <span class="o">=</span> <span class="n">mission_from_dict</span><span class="p">(</span><span class="n">read_mission</span><span class="p">(</span><span class="n">MISSION</span><span class="p">))</span>
+<span class="n">truth</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span><span class="o">.</span><span class="n">truth</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="n">leg_summary</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Phase                        Time  Distance  Speed at the end"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">phase</span><span class="p">,</span> <span class="n">leg</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">mission</span><span class="o">.</span><span class="n">phases</span><span class="p">,</span> <span class="n">summary</span><span class="o">.</span><span class="n">legs</span><span class="p">):</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">phase</span><span class="o">.</span><span class="n">TYPE</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">phase</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">)"</span> <span class="k">if</span> <span class="n">phase</span><span class="o">.</span><span class="n">label</span> <span class="k">else</span> <span class="n">phase</span><span class="o">.</span><span class="n">TYPE</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">24s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">leg</span><span class="o">.</span><span class="n">duration</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> min  </span><span class="si">{</span><span class="n">leg</span><span class="o">.</span><span class="n">distance</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NM</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> NM"</span>
+          <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">leg</span><span class="o">.</span><span class="n">speed_end</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">KT</span><span class="si">:</span><span class="s2">5.0f</span><span class="si">}</span><span class="s2"> kt"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'Whole flight'</span><span class="si">:</span><span class="s2">24s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">summary</span><span class="o">.</span><span class="n">duration</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> min  </span><span class="si">{</span><span class="n">summary</span><span class="o">.</span><span class="n">distance</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NM</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> NM"</span><span class="p">)</span>
 
 <span class="n">speed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">v_eb_n</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-<span class="n">flown</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">r_lb_l</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Duration           </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> min"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Distance flown     </span><span class="si">{</span><span class="n">flown</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NM</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> nmi"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Highest altitude   </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">h_b</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">FT</span><span class="si">:</span><span class="s2">7.0f</span><span class="si">}</span><span class="s2"> ft"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Top speed          </span><span class="si">{</span><span class="n">speed</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">KT</span><span class="si">:</span><span class="s2">7.0f</span><span class="si">}</span><span class="s2"> kt"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Steepest bank      </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">euler_nb</span><span class="p">[:,</span><span class="w"> </span><span class="mi">0</span><span class="p">]))</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> deg"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Steepest pitch     </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">euler_nb</span><span class="p">[:,</span><span class="w"> </span><span class="mi">1</span><span class="p">]))</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> deg"</span><span class="p">)</span>
+<span class="n">bank</span><span class="p">,</span> <span class="n">pitch</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Highest altitude </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">h_b</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">FT</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ft, top speed </span><span class="si">{</span><span class="n">speed</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">KT</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> kt"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Steepest bank </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">bank</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> deg, pitch </span><span class="si">{</span><span class="n">pitch</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">pitch</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> deg</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 
-<span class="c1"># How close the track passes each waypoint, from the latitude and longitude</span>
-<span class="c1"># differences converted to metres with the WGS-84 radii of curvature.</span>
-<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">MISSION</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
-    <span class="n">waypoints</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">fh</span><span class="p">)[</span><span class="s2">"phases"</span><span class="p">]</span> <span class="k">if</span> <span class="n">p</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"waypoint"</span><span class="p">]</span>
+<span class="c1"># How close the track first passes each waypoint, from the latitude and</span>
+<span class="c1"># longitude differences converted to metres with the WGS-84 radii of curvature.</span>
+<span class="c1"># A pattern can bring the aircraft back over its fix later, at another altitude.</span>
+<span class="n">waypoints</span> <span class="o">=</span> <span class="p">[</span><span class="n">phase</span> <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">mission</span><span class="o">.</span><span class="n">phases</span> <span class="k">if</span> <span class="n">phase</span><span class="o">.</span><span class="n">TYPE</span> <span class="o">==</span> <span class="s2">"waypoint"</span><span class="p">]</span>
 <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">wp</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">waypoints</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
-    <span class="n">L_wp</span><span class="p">,</span> <span class="n">lambda_wp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">wp</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">wp</span><span class="p">[</span><span class="s2">"lon_deg"</span><span class="p">])</span>
+    <span class="n">L_wp</span><span class="p">,</span> <span class="n">lambda_wp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">wp</span><span class="o">.</span><span class="n">lat_deg</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">wp</span><span class="o">.</span><span class="n">lon_deg</span><span class="p">)</span>
     <span class="n">R_N</span><span class="p">,</span> <span class="n">R_E</span> <span class="o">=</span> <span class="n">wgs84_radii</span><span class="p">(</span><span class="n">L_wp</span><span class="p">)</span>
-    <span class="n">north</span> <span class="o">=</span> <span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">L_b</span> <span class="o">-</span> <span class="n">L_wp</span><span class="p">)</span> <span class="o">*</span> <span class="n">R_N</span>
-    <span class="n">east</span> <span class="o">=</span> <span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">lambda_b</span> <span class="o">-</span> <span class="n">lambda_wp</span><span class="p">)</span> <span class="o">*</span> <span class="n">R_E</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">L_wp</span><span class="p">)</span>
-    <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">north</span><span class="p">,</span> <span class="n">east</span><span class="p">))</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Waypoint </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">: passes </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">north</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">east</span><span class="p">[</span><span class="n">k</span><span class="p">])</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1000</span><span class="si">:</span><span class="s2">4.1f</span><span class="si">}</span><span class="s2"> km away "</span>
-          <span class="sa">f</span><span class="s2">"at </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">4.1f</span><span class="si">}</span><span class="s2"> min, at </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">h_b</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">FT</span><span class="si">:</span><span class="s2">5.0f</span><span class="si">}</span><span class="s2"> ft "</span>
-          <span class="sa">f</span><span class="s2">"(planned </span><span class="si">{</span><span class="n">wp</span><span class="p">[</span><span class="s1">'alt_ft'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ft)"</span><span class="p">)</span>
+    <span class="n">miss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">((</span><span class="n">truth</span><span class="o">.</span><span class="n">L_b</span> <span class="o">-</span> <span class="n">L_wp</span><span class="p">)</span> <span class="o">*</span> <span class="n">R_N</span><span class="p">,</span>
+                    <span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">lambda_b</span> <span class="o">-</span> <span class="n">lambda_wp</span><span class="p">)</span> <span class="o">*</span> <span class="n">R_E</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">L_wp</span><span class="p">))</span>
+    <span class="n">near</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">miss</span> <span class="o">&lt;</span> <span class="mf">500.0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">near</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>                               <span class="c1"># the first time within 500 m</span>
+        <span class="n">near</span> <span class="o">=</span> <span class="n">near</span><span class="p">[:</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">near</span><span class="p">,</span> <span class="n">append</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="n">near</span><span class="p">[</span><span class="n">miss</span><span class="p">[</span><span class="n">near</span><span class="p">]</span><span class="o">.</span><span class="n">argmin</span><span class="p">()]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="n">miss</span><span class="o">.</span><span class="n">argmin</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">wp</span><span class="o">.</span><span class="n">label</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="sa">f</span><span class="s1">'Waypoint </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">'</span><span class="si">}</span><span class="s2">: passes </span><span class="si">{</span><span class="n">miss</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> m from the fix at </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> min, "</span>
+          <span class="sa">f</span><span class="s2">"at </span><span class="si">{</span><span class="n">truth</span><span class="o">.</span><span class="n">h_b</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">FT</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ft (planned </span><span class="si">{</span><span class="n">wp</span><span class="o">.</span><span class="n">alt_ft</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ft)"</span><span class="p">)</span>
 </code></pre></div>
-<p>For the training flight it prints:</p>
-<div class="highlight"><pre><span></span><code>Duration              26.6 min
-Distance flown       111.1 nmi
-Highest altitude      8000 ft
-Top speed              280 kt
-Steepest bank         25.0 deg
-Steepest pitch         8.5 deg
-Waypoint 1: passes  0.0 km away at  9.0 min, at  8000 ft (planned 8000 ft)
-Waypoint 2: passes  0.0 km away at 21.1 min, at  3000 ft (planned 3000 ft)
-Waypoint 3: passes  0.0 km away at 26.6 min, at  3000 ft (planned 3000 ft)
+<p>For the training sortie it prints:</p>
+<div class="highlight"><pre><span></span><code>Phase                        Time  Distance  Speed at the end
+ground_roll                0.8 min    0.9 NM    150 kt
+takeoff                    0.3 min    1.0 NM    220 kt
+climb                      1.7 min    6.1 NM    220 kt
+waypoint (Survey box)     35.8 min  107.4 NM    180 kt
+waypoint (Hold)           20.9 min   65.5 NM    160 kt
+speed_ramp                 0.3 min    0.9 NM    150 kt
+landing (Home)            10.4 min   24.3 NM      0 kt
+Whole flight              70.2 min  206.0 NM
+
+Highest altitude 6000 ft, top speed 220 kt
+Steepest bank 25 deg, pitch -3.0 to 8.5 deg
+
+Survey box: passes 3 m from the fix at 8.5 min, at 6000 ft (planned 6000 ft)
+Hold: passes 3 m from the fix at 47.6 min, at 3998 ft (planned 4000 ft)
 </code></pre></div>
-<p>The aircraft passes within a few metres of every waypoint, at its planned
-altitude. At the second waypoint the aircraft has already levelled off
-at 3,000 ft.</p>
+<p>A waypoint's time and distance include its leg and its pattern. The
+aircraft passes within a few metres of both waypoints, and within a few
+feet of their planned altitudes.</p>
 <h2 id="how-the-simulator-flies-a-plan">How the simulator flies a plan<a class="headerlink" href="#how-the-simulator-flies-a-plan" title="Permanent link">&para;</a></h2>
 <p>The simulator turns the plan into a smooth flight that obeys the laws of
 motion, rather than one that passes exactly through every point:</p>
@@ -2294,6 +2618,9 @@ motion, rather than one that passes exactly through every point:</p>
   the leg or reduce the height change.</li>
 <li><strong>Speed changes belong in a <code>speed_ramp</code>.</strong> A waypoint's <code>speed_kt</code>
   takes effect at the end of its turn, so a large change there is abrupt.</li>
+<li><strong>A pattern is joined smoothly.</strong> If the aircraft reaches the fix on
+  another course than the pattern's, it first flies the shortest path of
+  turns and a straight that brings it back over the fix on that course.</li>
 <li><strong>Transitions are smoothed.</strong> The velocity is smoothed over about two
   seconds, so the bank and pitch change over a few seconds at every phase
   boundary, as in a real aircraft. A mission that starts in the air flies
@@ -2364,6 +2691,14 @@ script or <code>main.py</code> raises the same message as a <code>ConfigError</c
 <tr>
 <td><code>phase 5 (speed_ramp): speed_end_mach needs an earlier 'climb' or 'waypoint' phase...</code></td>
 <td>A Mach <code>speed_ramp</code> before any phase has set the altitude.</td>
+</tr>
+<tr>
+<td><code>phase 5 (speed_ramp): `speed_end_mach` can't be converted...</code></td>
+<td>A Mach number above 20 km (65,616 ft): give <code>speed_end_kt</code> instead.</td>
+</tr>
+<tr>
+<td><code>waypoint 1: leg too short to reach altitude...</code></td>
+<td>A leg too short for its altitude change. It is found only when the mission is flown, so in the app the run has already started.</td>
 </tr>
 <tr>
 <td><code>phase 3 (climb): `pitch_deg` must not be 0</code></td>
