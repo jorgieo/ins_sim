@@ -559,7 +559,7 @@ def _phase(p) -> Phase:
     if cls is Landing:
         return _landing(p, label)
     return SpeedRamp(duration_s=_number(p["duration_s"]),
-                     speed_end_kt=_optional_number(p, "speed_end_kt"),
+                     speed_end_kt=_optional_number(p, "speed_end_kt", above=0),
                      speed_end_mach=_optional_number(p, "speed_end_mach"), label=label)
 
 
@@ -601,7 +601,7 @@ def mission_from_dict(cfg: dict) -> Mission:
             raster's `lines`, ints. Keys the model doesn't know are left out, as the reader
             ignores them. So is a value the reader leaves unchecked because
             it won't use it: a `dt_s` that is not a number above 0, or a
-            `speed_end_kt` that is not a number next to a
+            `speed_end_kt` that is not a number above 0 next to a
             `speed_end_mach`. A `name` that YAML read as a number or a date
             becomes text.
     """

@@ -129,10 +129,13 @@ def test_speeds_lengths_and_durations_must_be_above_0(tmp_path, source, value, p
     assert error.line == _line_of(text, rf"^    {key}: {re.escape(value)}$")
 
 
-@pytest.mark.parametrize("key, limit", [("lat_deg", 90), ("lon_deg", 180)])
+@pytest.mark.parametrize("key, bad, good, rule", [
+    ("lat_deg", (90, -90, 95.5), (89.99, -89.99), "above -90 and below 90"),
+    ("lon_deg", (180.5, -180.5), (180, -180), "between -180 and 180"),
+])
 @pytest.mark.parametrize("where", ["departure", "on_ground", "airborne", "waypoint", "landing"])
-def test_positions_must_be_on_the_globe(tmp_path, where, key, limit):
-    """A latitude of 95 deg used to be flown (#271)."""
+def test_positions_must_be_on_the_globe(tmp_path, where, key, bad, good, rule):
+    """A latitude of 95 deg used to be flown, and a start at a pole, at 21 g (#271)."""
     source = {"departure": MISSION_1, "on_ground": _with_start(FORMAT_1_SITE),
               "airborne": AIRBORNE, "waypoint": MISSION,
               "landing": LANDINGS}[where]
@@ -142,12 +145,12 @@ def test_positions_must_be_on_the_globe(tmp_path, where, key, limit):
         text, n = re.subn(rf"({at}[\s\S]*?{key}:\s*)[-\d.]+", rf"\g<1>{value}", source, count=1)
         assert n == 1
         return text
-    for value in (limit + 0.5, -limit - 0.5):
+    for value in bad:
         text = with_value(value)
         error = _error(read_mission, tmp_path, text)
-        assert error.reason.endswith(f"`{key}` must be between -{limit} and {limit}, not {value}")
+        assert error.reason.endswith(f"`{key}` must be {rule}, not {value}")
         assert str(value) in text.splitlines()[error.line - 1]
-    for value in (limit, -limit):
+    for value in good:
         read_mission(_write(tmp_path, with_value(value)))
 
 

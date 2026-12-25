@@ -40,9 +40,10 @@ gives the factors.
 runway's painted number and most charts are magnetic: at BQN, runway 08
 points 82° magnetic but 72° true.
 
-**Positions.** Every `lat_deg` must be between -90 and 90, and every
-`lon_deg` between -180 and 180. A leg can cross the date line: it goes the
-shorter way round, so from 179.8 to -179.8 it flies east.
+**Positions.** Every `lat_deg` must be above -90 and below 90, because
+ins_sim [can't fly over the poles](../theory/earth-gravity.md#assumptions-limitations).
+Every `lon_deg` must be between -180 and 180. A leg can cross the date
+line: it goes the shorter way round, so from 179.8 to -179.8 it flies east.
 
 ## Top level
 
