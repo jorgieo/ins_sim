@@ -7,7 +7,7 @@ another default, and when one of the page's YAML examples doesn't fly.
 """
 
 import re
-from dataclasses import MISSING, fields
+from dataclasses import MISSING, fields, is_dataclass
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +48,12 @@ def test_each_section_lists_its_keys(cls):
     if cls in PATTERNS:
         names -= {"bank_angle_deg", "exit"}                # listed once, under Patterns
     assert set(_rows(SECTIONS[cls])) == names
+
+
+def test_every_class_of_the_model_is_checked():
+    model = {cls for name in m.__all__ if is_dataclass(cls := getattr(m, name))}
+    # These three are checked in test_the_shared_tables_list_their_keys.
+    assert model == set(SECTIONS) | {m.Mission, m.OnGround, m.Site}
 
 
 def test_the_shared_tables_list_their_keys():
