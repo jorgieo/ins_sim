@@ -239,7 +239,8 @@ version may change the API.
 - **Speeds, lengths and positions that can't be flown are errors.** A
   speed, `run_length_m` or `duration_s` of 0 or less in a phase stopped
   the run with an error such as `float division by zero`, and a latitude
-  of 95° was flown. Each is now an error that names the file, line and
+  of 95° was flown. So was a start at a pole, with a false jolt of 21 g:
+  ins_sim can't fly there. Each is now an error that names the file, line and
   key. A `duration_s: 0`, which used to fly, is one too, as is a longitude
   outside -180° to 180°, such as 200°: write it as -160°. This also
   applies to format 1 files. ([#271])

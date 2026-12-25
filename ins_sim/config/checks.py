@@ -39,11 +39,8 @@ PHASE_KEYS = {
     "speed_ramp": ("duration_s",),
     "landing": (),              # its keys are checked by `_check_landing`
 }
-#: The phases' speeds, lengths and durations, which must be above 0.
-_PHASE_ABOVE_ZERO = {"run_length_m", "speed_final_kt", "speed_kt", "duration_s",
-                     "speed_end_kt", "speed_end_mach"}
-#: The largest size of a position's angles [deg], wherever one is given.
-_POSITION_LIMITS = {"lat_deg": 90, "lon_deg": 180}
+#: The required speeds, lengths and durations of the phases, which must be above 0.
+_PHASE_ABOVE_ZERO = {"run_length_m", "speed_final_kt", "speed_kt", "duration_s"}
 
 _IMU_SECTIONS = {
     "gyro": ("arw_deg_per_rt_hr", "bias_instab_deg_per_hr", "bias_tau_s",
@@ -238,10 +235,12 @@ class _Checker:
             self.fail(line, f"{where}: `{key}` must be below {below}, not {value!r}")
         if minimum is not None and value < minimum:
             self.fail(line, f"{where}: `{key}` must be {minimum} or more, not {value!r}")
-        limit = _POSITION_LIMITS.get(key)
-        if limit is not None and abs(value) > limit:
-            self.fail(line, f"{where}: `{key}` must be between -{limit} and {limit}, "
-                            f"not {value!r}")
+        # Positions, wherever one is given. North has no direction at a
+        # pole, so the NED frame the truth is flown in can't be there.
+        if key == "lat_deg" and abs(value) >= 90:
+            self.fail(line, f"{where}: `lat_deg` must be above -90 and below 90, not {value!r}")
+        if key == "lon_deg" and abs(value) > 180:
+            self.fail(line, f"{where}: `lon_deg` must be between -180 and 180, not {value!r}")
         if nonzero and value == 0:
             self.fail(line, f"{where}: `{key}` must not be 0")
 

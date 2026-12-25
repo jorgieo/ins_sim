@@ -202,8 +202,10 @@ def test_a_speed_ramp_with_both_speeds(tmp_path):
     assert _model(tmp_path, both).phases[0] == SpeedRamp(
         duration_s=30.0, speed_end_kt=290.0, speed_end_mach=0.5, label="Faster")
     # The reader checks only the Mach number then, as it is the one used.
-    bad_kt = AIRBORNE.replace("speed_end_mach: 0.5,", "speed_end_mach: 0.5, speed_end_kt: fast,")
-    assert _model(tmp_path, bad_kt).phases[0].speed_end_kt is None
+    for unused in ("fast", "0", "-10"):
+        bad_kt = AIRBORNE.replace("speed_end_mach: 0.5,",
+                                  f"speed_end_mach: 0.5, speed_end_kt: {unused},")
+        assert _model(tmp_path, bad_kt).phases[0].speed_end_kt is None
 
 
 @pytest.mark.parametrize("value, name", [("101", "101"), ("2026-12-19", "2026-12-19"),
