@@ -210,12 +210,14 @@ def main() -> None:
             log.uncaught(error)
         raise
     _logger.info("The window is open")
-    if log is not None and log.crashed is not None:
-        window.show_crash(log.crashed)
-        session_log.mark_reported(log.crashed)
-    # When the user logs off or shuts down, the system may end the app before
-    # the event loop returns. If it doesn't, more lines follow this one.
-    app.commitDataRequest.connect(lambda _manager: _logger.info(session_log.CLEAN_END))
+    if log is not None:
+        if log.crashed is not None:
+            window.show_crash(log.crashed)
+            session_log.mark_reported(log.crashed)
+        # When the user logs off or shuts down, the system may end the app
+        # before the event loop returns.
+        app.commitDataRequest.connect(lambda _manager: log.log_off())
+        window.closing.connect(log.set_closing)
     code = app.exec()
     _logger.info("The event loop ended with exit code %d; the app is exiting", code)
     atexit.register(_log_clean_end)
