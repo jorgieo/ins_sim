@@ -1,11 +1,11 @@
-"""Writable user folders for trajectory and IMU-spec YAMLs.
+"""Writable user folders for trajectory and IMU-spec YAMLs, and for logs.
 
 These folders live *next to the running application* — the executable's
 directory when frozen by PyInstaller, else the current working directory
 when run from source — so a portable copy of the app carries the user's
 mission and IMU files alongside it.
 
-Each folder is created on first access and seeded with the packaged
+Each YAML folder is created on first access and seeded with the packaged
 default YAML (copied only if absent, so user edits are never
 overwritten). The read-only packaged config folder is thus only the
 pristine seed source; the editable defaults the user sees live here.
@@ -20,6 +20,7 @@ from ins_sim.config import default_imu_spec_path, default_trajectory_path
 
 TRAJECTORIES_DIRNAME = "trajectories"
 IMU_SPECS_DIRNAME = "imu_specs"
+LOGS_DIRNAME = "logs"
 
 
 def app_base_dir() -> Path:
@@ -46,9 +47,13 @@ def _ensure_dir(name: str) -> Path:
         directory = app_base_dir() / name
         directory.mkdir(parents=True, exist_ok=True)
     except OSError:
-        directory = Path.home() / "ins_sim" / name
+        directory = _fallback_dir(name)
         directory.mkdir(parents=True, exist_ok=True)
     return directory
+
+
+def _fallback_dir(name: str) -> Path:
+    return Path.home() / "ins_sim" / name
 
 
 def _seed(directory: Path, default_resource) -> None:
@@ -80,3 +85,18 @@ def imu_specs_dir() -> Path:
     directory = _ensure_dir(IMU_SPECS_DIRNAME)
     _seed(directory, default_imu_spec_path())
     return directory
+
+
+def log_dirs() -> list[Path]:
+    """The folders to try for the session logs, in order. Creates neither.
+
+    Unlike the YAML folders, which only need to be readable once they
+    exist, a log needs a folder that can be written now, so the caller
+    tries each (see `ins_sim.gui.session_log.start`).
+    """
+    folders = [app_base_dir() / LOGS_DIRNAME]
+    try:
+        folders.append(_fallback_dir(LOGS_DIRNAME))
+    except RuntimeError:                         # no home folder is set
+        pass
+    return folders
