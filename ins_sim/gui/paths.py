@@ -94,4 +94,9 @@ def log_dirs() -> list[Path]:
     exist, a log needs a folder that can be written now, so the caller
     tries each (see `ins_sim.gui.session_log.start`).
     """
-    return [app_base_dir() / LOGS_DIRNAME, _fallback_dir(LOGS_DIRNAME)]
+    folders = [app_base_dir() / LOGS_DIRNAME]
+    try:
+        folders.append(_fallback_dir(LOGS_DIRNAME))
+    except RuntimeError:                         # no home folder is set
+        pass
+    return folders

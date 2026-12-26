@@ -68,7 +68,6 @@ class SessionLog:
         self._old_level = self._app_logger.level
         self._app_logger.setLevel(logging.INFO)
 
-        self._last_exception = None
         self._old_hook, sys.excepthook = sys.excepthook, self._excepthook
         self._old_thread_hook, threading.excepthook = (
             threading.excepthook, self._thread_excepthook)
@@ -78,9 +77,11 @@ class SessionLog:
 
     def uncaught(self, error: BaseException, where: str = "") -> None:
         """Logs an exception that nothing handled, once."""
-        if error is self._last_exception:
+        # Marked on the error itself: keeping a reference to it would keep its
+        # frames, and a run's arrays with them, in memory.
+        if getattr(error, "_in_session_log", False):
             return
-        self._last_exception = error
+        error._in_session_log = True
         _logger.critical("Uncaught exception%s", where,
                          exc_info=(type(error), error, error.__traceback__))
 
