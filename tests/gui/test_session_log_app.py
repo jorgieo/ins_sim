@@ -69,12 +69,12 @@ def test_a_session_logs_the_versions_the_settings_and_the_panel(tmp_path):
     proc, text = _session(tmp_path, """
         def finished(result):
             print("PANEL", w.log_view.toPlainText().replace(chr(10), "|"), flush=True)
-            w._thread.finished.connect(lambda: QTimer.singleShot(0, w.close))
         qWarning("a warning from Qt")
         def slot(): raise RuntimeError("in a slot")
         QTimer.singleShot(0, slot)
         w.run_button.click()
         w._worker.simulation_finished.connect(finished)
+        w._thread.finished.connect(lambda: QTimer.singleShot(0, w.close))
     """)
     assert proc.returncode == 0, proc.stderr
     _in_order(text, "ins_sim ", "Python ", "Qt ", "kernel ", "a warning from Qt",

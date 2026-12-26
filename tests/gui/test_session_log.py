@@ -122,6 +122,15 @@ def test_log_dirs_are_beside_the_app_then_in_the_home_folder(tmp_path, monkeypat
     assert list(tmp_path.iterdir()) == []
 
 
+def test_log_dirs_without_a_home_folder(tmp_path, monkeypatch):
+    def no_home():
+        raise RuntimeError("Could not determine home directory.")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Path, "home", no_home)
+    assert paths.log_dirs() == [tmp_path / "logs"]
+
+
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
 def test_an_uncaught_exception_in_a_thread_is_logged(tmp_path, start):
     log = start([tmp_path])
@@ -150,6 +159,24 @@ def test_an_uncaught_exception_is_logged_without_a_console(tmp_path):
     assert code == 1
     assert "Uncaught exception\nTraceback" in text
     assert text.count("ValueError: on purpose") == 1
+
+
+def test_an_uncaught_exception_is_logged_once_and_not_kept(tmp_path):
+    # In a process of its own, because pytest keeps every log record.
+    code, text = _run(
+        "import gc, sys, weakref; from ins_sim.gui import session_log\n"
+        "class Big: pass                       # stands for a run's arrays\n"
+        "def failing():\n"
+        "    global kept\n"
+        "    big = Big(); kept = weakref.ref(big)\n"
+        "    raise ValueError('on purpose')\n"
+        "log = session_log.start([sys.argv[1]])\n"
+        "try: failing()\n"
+        "except ValueError as error: log.uncaught(error); log.uncaught(error)\n"
+        "gc.collect()\n"
+        "sys.exit(0 if kept() is None else 5)\n", tmp_path)
+    assert code == 0
+    assert text.count("Uncaught exception") == 1
 
 
 def test_a_fatal_error_leaves_the_last_step_and_the_stack(tmp_path):
