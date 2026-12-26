@@ -214,6 +214,40 @@ with np.load("bqn_departure_2026-12-03_141502/results.npz") as run:
     print(run["est_L_b"].shape)          # (trials, samples)
 ```
 
+## Session logs
+
+The app writes a log file each time it runs, so there is something to look
+at after a run fails or the app crashes. The files are in a `logs` folder
+beside `trajectories` (see [Missions and IMU specs](#missions-and-imu-specs)),
+named after the time the app started, such as
+`ins_sim_2026-12-25_141502.log`. If that folder can't be written, they go
+to `ins_sim/logs` in your home folder. The app keeps the last 10 and
+deletes older ones when it starts.
+
+A log is plain text, with the time on each line. It holds:
+
+- the versions of ins_sim, its main components and the operating system,
+  and the app's folder
+- each run's settings: the mission and IMU spec files, the trials, the time
+  step, the other options and the seed
+- every line of the log panel, including those that **Clear results**
+  removed from the window
+- the full details (the Python traceback) of a run or an export that
+  failed, and of any other error in the app
+- warnings from Qt, the library that draws the window
+- the steps of cancelling a run and closing the app
+
+After a crash, the last lines show the last step the app reached, usually
+followed by where in the code it was. A few kinds of crash end the app too
+abruptly to record the second part.
+
+The app never sends the logs anywhere. If you
+[report a problem](https://github.com/jorgieo/ins_sim/issues), attach the
+log of that session. Your home folder is written as `~`, which leaves out
+your user name, but the names of your files and of any folders outside it
+do appear, so read the log before you share it. When you run from source,
+the crash details at the end can also show full paths.
+
 ## Offline use
 
 The app needs no network connection, except for the background tiles of

@@ -21,7 +21,8 @@ results* until you do.
 The first time it starts, the app creates two folders next to itself,
 `trajectories` and `imu_specs`, and puts a copy of the packaged mission and
 IMU spec in them. These are the files the two lists at the top of the
-control panel show.
+control panel show. A third folder, `logs`, holds a
+[record of each session](../guide/index.md#session-logs).
 
 ## 2. Look at the mission and the IMU
 

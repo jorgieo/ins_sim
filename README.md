@@ -77,7 +77,8 @@ python -m ins_sim.gui
   packaged defaults; add your own files there or use *Browse…*).
 - Set the trial count, integration time step, and baro altitude aiding
   (uncheck it to run the vertical channel free-inertial).
-- Run the Monte Carlo ensemble in the background with live log output.
+- Run the Monte Carlo ensemble in the background with live log output, also
+  kept in a log file per session, in the `logs` folder next to the app.
 - Explore the results in interactive plotly tabs:
   - **CEP** — horizontal error growth for every trial, ensemble CEP, linear
     fit, and a percentile table by hour.
