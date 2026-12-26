@@ -93,9 +93,12 @@ class MainWindow(QMainWindow):
     Signals:
         configChanged: Emitted whenever any configuration widget changes,
             so listeners can re-read current_config().
+        closing: Emitted with True when the window is asked to close, and
+            with False if the user then keeps it open.
     """
 
     configChanged = Signal()
+    closing = Signal(bool)
 
     def __init__(self, parent=None, settings: QSettings | None = None):
         """Builds the window.
@@ -516,6 +519,7 @@ class MainWindow(QMainWindow):
         confirms, the run is cancelled and the window stays open until the
         thread finishes (at most one trial), then closes itself.
         """
+        self.closing.emit(True)
         if self._export_job is not None:
             # Quitting now would kill the writer thread and delete the pages
             # being copied: close once the export ends (about a second).
@@ -535,6 +539,7 @@ class MainWindow(QMainWindow):
             return                                   # already stopping
         _logger.info("Asked to close the window during a run")
         if not self._worker.cancel_requested and not self._confirm_stop():
+            self.closing.emit(False)
             _logger.info("The run goes on; the window stays open")
             return
         self._closing = True

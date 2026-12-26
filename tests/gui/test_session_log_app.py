@@ -22,7 +22,11 @@ _SCRIPT = textwrap.dedent("""
     QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, sys.argv[1])
     from ins_sim.gui import startup
 
-    real_start = startup.start
+    real_start, real_start_log = startup.start, startup.start_log
+
+    def start_log(folders):
+        startup.session_log_for_test = real_start_log(folders)
+        return startup.session_log_for_test
 
     def start(argv):
         app, w = real_start(argv[:1])
@@ -32,7 +36,7 @@ _SCRIPT = textwrap.dedent("""
         setup(app, w)
         return app, w
 
-    startup.start = start
+    startup.start, startup.start_log = start, start_log
 
     def setup(app, w):
     {setup}
@@ -130,6 +134,35 @@ def test_closing_during_a_run_logs_each_step(tmp_path):
               "Stopping the simulation", "Cancelling after the current trial",
               "The run stopped", "The worker thread ended", "Closing the window",
               "exit code 0")
+
+
+def test_a_log_off_during_a_run_is_a_clean_end_at_every_step(tmp_path):
+    # Windows may end the app while it asks about the run. The log is read
+    # there, and again after the user says no, which is no longer an end.
+    proc, _text = _session(tmp_path, """
+        log = startup.session_log_for_test
+        def last():
+            return log.path.read_text(encoding="utf-8").splitlines()[-1].split(": ")[-1]
+        answers = [False, True]
+        def confirm():
+            print("ASKED", last(), flush=True)
+            return answers.pop(0)
+        w._confirm_stop = confirm
+        w.iterations_spinbox.setValue(100)
+        w.run_button.click()
+        def log_off():
+            log.log_off()
+            w.close()
+            print("KEPT", last(), flush=True)
+            w.close()
+            print("STOPPING", last(), flush=True)
+        QTimer.singleShot(1500, log_off)
+    """)
+    assert proc.returncode == 0, proc.stderr
+    lines = [l for l in proc.stdout.splitlines() if l.startswith(("ASKED", "KEPT", "STOP"))]
+    assert lines[0] == lines[2] == "ASKED Closed cleanly"
+    assert lines[1] != "KEPT Closed cleanly"
+    assert lines[3] == "STOPPING Closed cleanly"
 
 
 def test_the_app_starts_when_its_folder_cannot_hold_a_log(tmp_path):

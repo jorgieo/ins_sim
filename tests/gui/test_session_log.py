@@ -125,6 +125,25 @@ def test_a_log_is_clean_only_if_it_ends_with_the_line(tmp_path):
     assert session_log.find_crashed(tmp_path) == file
 
 
+def test_a_clean_end_stays_last_while_closing_at_log_off(tmp_path, start):
+    log = start([tmp_path / "logs"])
+    logger = logging.getLogger("ins_sim.anything")
+
+    def last_line_after(message: str) -> str:
+        logger.info(message)
+        return log.path.read_text(encoding="utf-8").splitlines()[-1].split(": ")[-1]
+
+    log.set_closing(True)
+    assert last_line_after("closing, no log-off") == "closing, no log-off"
+    log.set_closing(False)
+    log.log_off()
+    assert last_line_after("log-off cancelled") == "log-off cancelled"
+    log.set_closing(True)
+    assert last_line_after("closing") == session_log.CLEAN_END
+    log.set_closing(False)
+    assert last_line_after("stays open") == "stays open"
+
+
 def test_two_sessions_in_the_same_second_get_their_own_file(tmp_path, start, monkeypatch):
     monkeypatch.setattr(session_log.time, "strftime",
                         lambda _format: "ins_sim_2026-01-01_120000")

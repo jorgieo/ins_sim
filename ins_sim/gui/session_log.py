@@ -44,6 +44,18 @@ _LOCK_OFFSET = 1 << 30
 _logger = logging.getLogger(__name__)
 
 
+class _Handler(logging.StreamHandler):
+    """Writes the log's lines, and keeps `CLEAN_END` last while `ending`."""
+
+    ending = False
+
+    def emit(self, record: logging.LogRecord) -> None:
+        super().emit(record)
+        if self.ending and record.getMessage() != CLEAN_END:
+            super().emit(logging.LogRecord(
+                __name__, logging.INFO, __file__, 0, CLEAN_END, None, None))
+
+
 class SessionLog:
     """The running session's log file; made by `start`.
 
@@ -72,12 +84,14 @@ class SessionLog:
             self._stream.close()
             raise OSError(f"could not lock {self.path}")
 
-        self._handler = logging.StreamHandler(self._stream)   # flushes each line
+        self._handler = _Handler(self._stream)   # flushes each line
         self._handler.setFormatter(_Formatter())
         logging.getLogger().addHandler(self._handler)
         self._app_logger = logging.getLogger("ins_sim")
         self._old_level = self._app_logger.level
         self._app_logger.setLevel(logging.INFO)
+
+        self._logging_off = self._closing = False
 
         self._old_hook, sys.excepthook = sys.excepthook, self._excepthook
         self._old_thread_hook, threading.excepthook = (
@@ -85,6 +99,25 @@ class SessionLog:
         # On Windows this also reports some errors that the program goes on
         # to handle, so a "Windows fatal exception" mid-file may be harmless.
         faulthandler.enable(self._stream, all_threads=True)
+
+    def log_off(self) -> None:
+        """Marks a clean end: the user is logging off or shutting down.
+
+        The system may end the app at any moment from now on.
+        """
+        _logger.info(CLEAN_END)
+        self._logging_off = True
+        self._update_handler()
+
+    def set_closing(self, closing: bool) -> None:
+        """Says that the window is closing, or that it stays open after all."""
+        self._closing = closing
+        self._update_handler()
+
+    def _update_handler(self) -> None:
+        # Not at log-off alone: the user may cancel that, without the app
+        # being told, and a later crash must not look like a clean end.
+        self._handler.ending = self._logging_off and self._closing
 
     def uncaught(self, error: BaseException, where: str = "") -> None:
         """Logs an exception that nothing handled, once."""
