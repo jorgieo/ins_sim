@@ -41,20 +41,26 @@ _SCRIPT = textwrap.dedent("""
 """)
 
 
+def _logs(tmp_path: Path) -> list[Path]:
+    return sorted([*tmp_path.glob("app/logs/*.log"),
+                   *tmp_path.glob("home/ins_sim/logs/*.log")])
+
+
 def _session(tmp_path: Path, setup: str) -> tuple[subprocess.CompletedProcess, str]:
     """Runs one session in tmp_path/app; returns its process and its log."""
     app, home = tmp_path / "app", tmp_path / "home"
     app.mkdir(exist_ok=True)
-    home.mkdir()
+    home.mkdir(exist_ok=True)
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen",
            "HOME": str(home), "USERPROFILE": str(home),
            "PYTHONPATH": str(Path(__file__).parents[2])}
+    before = _logs(tmp_path)
     script = _SCRIPT.replace("{setup}", textwrap.indent(textwrap.dedent(setup), "    "))
     proc = subprocess.run([sys.executable, "-c", script, str(tmp_path / "settings")],
                           capture_output=True, text=True, timeout=120, env=env, cwd=app)
-    logs = list(tmp_path.glob("*/logs/*.log")) + list(home.glob("ins_sim/logs/*.log"))
-    assert len(logs) == 1, proc.stderr
-    return proc, logs[0].read_text(encoding="utf-8")
+    new = [p for p in _logs(tmp_path) if p not in before]
+    assert len(new) == 1, proc.stderr
+    return proc, new[0].read_text(encoding="utf-8")
 
 
 def _in_order(text: str, *parts: str) -> None:
@@ -85,6 +91,7 @@ def test_a_session_logs_the_versions_the_settings_and_the_panel(tmp_path):
               "n_iterations=3",
               "dt_s=1.0", "seed=42", "The run finished", "The worker thread ended",
               "Closing the window", "exit code 0")
+    assert text.endswith("Closed cleanly\n")
     panel = next(l for l in proc.stdout.splitlines() if l.startswith("PANEL "))
     lines = panel.removeprefix("PANEL ").split("|")
     assert len(lines) > 5
@@ -155,3 +162,56 @@ def test_a_failed_export_logs_its_traceback(tmp_path, monkeypatch, caplog):
 
     assert messages == ["OSError: disk full"]
     assert "in failing" in caplog.text
+
+
+# Reports the message bar and what its button opens, once the window is up.
+_REPORT_BAR = """
+    from PySide6.QtGui import QDesktopServices
+    opened = []
+    QDesktopServices.openUrl = lambda url: opened.append(url.toLocalFile()) or True
+    def report():
+        bar = w.message_bar
+        if not bar.isHidden():
+            bar.action_button.click()
+        print("BAR", bar.text.text(), "|", *opened, flush=True)
+        w.close()
+    QTimer.singleShot(500, report)
+"""
+
+
+def _bar(tmp_path: Path) -> tuple[str, str]:
+    """Starts and quits a session; returns the bar's text and the file it opened."""
+    proc, _text = _session(tmp_path, _REPORT_BAR)
+    assert proc.returncode == 0, proc.stderr
+    line = next(l for l in proc.stdout.splitlines() if l.startswith("BAR "))
+    text, opened = line.removeprefix("BAR ").split("|")
+    return text.strip(), opened.strip()
+
+
+def test_the_start_after_a_kill_says_so_once_and_opens_the_log(tmp_path):
+    proc, text = _session(tmp_path, """
+        import os, signal
+        QTimer.singleShot(300, lambda: os.kill(os.getpid(), signal.SIGTERM))
+    """)
+    assert proc.returncode != 0
+    assert "Closed cleanly" not in text
+    (killed,) = _logs(tmp_path)
+
+    message, opened = _bar(tmp_path)
+    assert message == "The last session ended unexpectedly. Its log may show why."
+    assert Path(opened) == killed
+
+    assert _bar(tmp_path) == ("", "")            # told once; the last quit was normal
+
+
+def test_no_message_while_another_session_runs(tmp_path):
+    from ins_sim.gui.session_dir import _try_lock
+    from ins_sim.gui.session_log import _LOCK_OFFSET
+
+    logs = tmp_path / "app" / "logs"
+    logs.mkdir(parents=True)
+    running = logs / "ins_sim_2026-01-01_120000.log"
+    running.write_text("a running session\n", encoding="utf-8")
+    with open(running, "rb") as fh:
+        assert _try_lock(fh, _LOCK_OFFSET)
+        assert _bar(tmp_path) == ("", "")

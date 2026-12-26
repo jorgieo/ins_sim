@@ -12,8 +12,8 @@ import threading
 from pathlib import Path
 
 from PySide6.QtCore import (QByteArray, QElapsedTimer, QObject, QSettings, QThread,
-                            QTimer, Qt, Signal)
-from PySide6.QtGui import QFontDatabase, QKeySequence, QShortcut
+                            QTimer, QUrl, Qt, Signal)
+from PySide6.QtGui import QDesktopServices, QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -356,6 +356,17 @@ class MainWindow(QMainWindow):
         """Shows a problem in the message bar above the results, and logs it."""
         self.message_bar.show_message(message)
         self._log(f"Error: {message}", logging.ERROR)
+
+    def show_crash(self, log_path: Path) -> None:
+        """Says that the last session ended unexpectedly, and offers its log."""
+        _logger.info("The last session ended unexpectedly; its log is %s", log_path)
+        self.message_bar.show_message(
+            "The last session ended unexpectedly. Its log may show why.",
+            "Open log", lambda: self._open_log(log_path))
+
+    def _open_log(self, path: Path) -> None:
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+            self.message_bar.show_message(f"Could not open the log. It is {path}")
 
     def _log(self, text: str, level: int = logging.INFO) -> None:
         """Adds a line to the log panel, and to the session's log.

@@ -470,7 +470,8 @@ class MessageBar(QFrame):
     """An inline error message above the results, with a close button.
 
     Hidden until `show_message` is called. The text can be selected and
-    copied. The close button, or `clear`, hides it again.
+    copied. A message can have a button of its own, `action_button`. The
+    close button, or `clear`, hides the bar again.
     """
 
     def __init__(self, parent=None):
@@ -488,6 +489,8 @@ class MessageBar(QFrame):
         self.text = QLabel(self)
         self.text.setWordWrap(True)
         self.text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.action_button = QPushButton(self)
+        self._action = None
         self.close_button = QToolButton(self)
         self.close_button.setText("✕")
         self.close_button.setAutoRaise(True)
@@ -496,18 +499,35 @@ class MessageBar(QFrame):
         layout.setContentsMargins(8, 6, 4, 6)
         layout.addWidget(icon)
         layout.addWidget(self.text, stretch=1)
+        layout.addWidget(self.action_button)
         layout.addWidget(self.close_button, alignment=Qt.AlignmentFlag.AlignTop)
+        self.action_button.clicked.connect(self._on_action)
         self.close_button.clicked.connect(self.clear)
         self.hide()
 
-    def show_message(self, text: str) -> None:
-        """Shows the bar with this message."""
+    def show_message(self, text: str, action_text: str = "", action=None) -> None:
+        """Shows the bar with this message.
+
+        Args:
+            text: The message.
+            action_text: The label of the message's own button.
+            action: Called when that button is clicked. Without one, the
+                message has no button.
+        """
         self.text.setText(text)
+        self.action_button.setText(action_text)
+        self.action_button.setVisible(action is not None)
+        self._action = action
         self.show()
+
+    def _on_action(self) -> None:
+        if self._action is not None:
+            self._action()
 
     def clear(self) -> None:
         """Hides the bar."""
         self.text.clear()
+        self._action = None
         self.hide()
 
 

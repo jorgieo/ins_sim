@@ -7,6 +7,9 @@ step the app reached, and `faulthandler` adds the Python stack of most
 fatal errors. Some end the process before any handler runs, such as a
 Windows fail-fast (0xC0000409): those leave only the last step.
 
+A log that doesn't end with the line `CLEAN_END` belongs to a session that
+crashed or was killed, which the next session tells the user (#295).
+
 Only the app's own start-up calls `start`. Without it, as in tests and the
 trials' worker processes, no file is written.
 
@@ -23,10 +26,15 @@ from collections.abc import Iterable
 from pathlib import Path
 from urllib.parse import quote
 
-from ins_sim.gui.session_dir import _try_lock
+from ins_sim.gui.session_dir import _try_lock, _unlock
 
 #: The number of log files kept, the current session's included.
 KEEP = 10
+
+#: The last line of a session that quit normally.
+CLEAN_END = "Closed cleanly"
+#: The line added to a crashed session's log once the user has been told.
+REPORTED = "This session ended unexpectedly; the next one has said so"
 
 _NAME = re.compile(r"ins_sim_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.log")
 #: The byte each session locks in its file, far past the end: on Windows a
@@ -41,6 +49,8 @@ class SessionLog:
 
     Attributes:
         path (pathlib.Path): The file.
+        crashed (pathlib.Path | None): The log of the session before this
+            one, if that ended unexpectedly and the user hasn't been told.
     """
 
     def __init__(self, folder: Path):
@@ -50,6 +60,7 @@ class SessionLog:
             OSError: When the file can't be created or locked.
         """
         folder.mkdir(parents=True, exist_ok=True)
+        self.crashed = find_crashed(folder)
         self.path = _create_file(folder)
         # Appending, so that lines and faulthandler's own writes to the file
         # never overwrite each other.
@@ -135,6 +146,59 @@ def start(folders: Iterable[Path], header: Iterable[str] = ()) -> SessionLog | N
     return None
 
 
+def _logs(folder: Path) -> list[Path]:
+    """The session logs in a folder, newest first.
+
+    Raises:
+        OSError: When the folder can't be read.
+    """
+    return sorted((p for p in folder.iterdir() if _NAME.fullmatch(p.name)),
+                  key=_age_order, reverse=True)
+
+
+def _is_running(fh) -> bool:
+    """Whether the session that writes this open log file is still running."""
+    if not _try_lock(fh, _LOCK_OFFSET):
+        return True
+    # Closing the file would release the lock too, but Windows may take a
+    # moment, in which the log would seem to belong to a running session.
+    _unlock(fh, _LOCK_OFFSET)
+    return False
+
+
+def find_crashed(folder: Path) -> Path | None:
+    """The newest finished log in a folder, if its session crashed.
+
+    Skips the logs of sessions that are still running. Only the newest is
+    looked at: an older crash is old news.
+
+    Returns:
+        pathlib.Path | None: The log, or None when the last session quit
+            normally, when its crash was already reported, or when there is
+            no finished log.
+    """
+    try:
+        for path in _logs(folder):
+            with open(path, "rb") as fh:
+                if _is_running(fh):
+                    continue
+                fh.seek(max(path.stat().st_size - 1000, 0))
+                end = fh.read().decode("utf-8", errors="replace").rstrip()
+            return None if end.endswith((CLEAN_END, REPORTED)) else path
+    except OSError:
+        pass
+    return None
+
+
+def mark_reported(path: Path) -> None:
+    """Notes in a crashed session's log that the user has been told."""
+    try:
+        with open(path, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(f"\n{REPORTED}\n")
+    except OSError:                              # told again next time
+        pass
+
+
 def remove_old(folder: Path, keep: int = KEEP) -> list[Path]:
     """Deletes all but the newest logs in a folder.
 
@@ -146,15 +210,14 @@ def remove_old(folder: Path, keep: int = KEEP) -> list[Path]:
     """
     removed = []
     try:
-        logs = sorted((p for p in folder.iterdir() if _NAME.fullmatch(p.name)),
-                      key=_age_order, reverse=True)
+        logs = _logs(folder)
     except OSError:
         return removed
     for path in logs[keep:]:
         try:
             with open(path, "rb") as fh:
-                if not _try_lock(fh, _LOCK_OFFSET):
-                    continue                     # a running session's log
+                if _is_running(fh):
+                    continue
             path.unlink()
         except OSError:
             continue

@@ -193,11 +193,16 @@ def start_log(folders) -> session_log.SessionLog | None:
     return log
 
 
+def _log_clean_end() -> None:
+    qInstallMessageHandler(None)         # nothing may follow the last line
+    _logger.info(session_log.CLEAN_END)
+
+
 def main() -> None:
     """Launches the GUI event loop (blocks until the window closes)."""
     log = start_log(paths.log_dirs())
     try:
-        app, _window = start(sys.argv)
+        app, window = start(sys.argv)
     except Exception as error:
         # Logged here because the packaged app shows its own message for an
         # error in the main script, without calling sys.excepthook.
@@ -205,6 +210,13 @@ def main() -> None:
             log.uncaught(error)
         raise
     _logger.info("The window is open")
+    if log is not None and log.crashed is not None:
+        window.show_crash(log.crashed)
+        session_log.mark_reported(log.crashed)
+    # When the user logs off or shuts down, the system may end the app before
+    # the event loop returns. If it doesn't, more lines follow this one.
+    app.commitDataRequest.connect(lambda _manager: _logger.info(session_log.CLEAN_END))
     code = app.exec()
     _logger.info("The event loop ended with exit code %d; the app is exiting", code)
+    atexit.register(_log_clean_end)
     sys.exit(code)

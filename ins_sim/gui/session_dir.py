@@ -43,8 +43,8 @@ if sys.platform == "win32":
             return False
         return True
 
-    def _unlock(fh) -> None:
-        fh.seek(0)
+    def _unlock(fh, offset: int = 0) -> None:
+        fh.seek(offset)
         msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
 else:
     import fcntl
@@ -57,7 +57,7 @@ else:
             return False
         return True
 
-    def _unlock(fh) -> None:
+    def _unlock(fh, offset: int = 0) -> None:
         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
