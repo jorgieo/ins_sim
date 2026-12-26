@@ -58,6 +58,7 @@ _SCRIPT = textwrap.dedent("""
 # window did not leave the worker to be deleted in its own thread.
 _SHORT_RUNS_SCRIPT = textwrap.dedent("""
     import sys
+    import time
     import shiboken6
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
@@ -90,10 +91,15 @@ _SHORT_RUNS_SCRIPT = textwrap.dedent("""
     QTimer.singleShot(90_000, lambda: app.exit(3))   # watchdog: never hang CI
     code = app.exec()
     timer.stop()
+    if code != 0:
+        sys.exit(code)                               # a run stalled
 
     last = Worker({})
     w._start_worker(last)
+    deadline = time.monotonic() + 15
     while w.is_running():
+        if time.monotonic() > deadline:
+            sys.exit(4)
         app.processEvents()
     print("runs", runs, "worker alive", shiboken6.isValid(last), flush=True)
     sys.exit(code)
