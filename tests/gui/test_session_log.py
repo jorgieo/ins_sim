@@ -98,6 +98,33 @@ def test_a_running_sessions_log_is_never_deleted(tmp_path, start, monkeypatch):
     assert set(tmp_path.iterdir()) == {running.path, log.path, *old[-9:]}
 
 
+def test_find_crashed_looks_at_the_newest_finished_log(tmp_path, start):
+    assert session_log.find_crashed(tmp_path / "missing") is None
+    assert session_log.find_crashed(tmp_path) is None
+    older, newest = _old_logs(tmp_path, 2)               # neither closed cleanly
+    assert session_log.find_crashed(tmp_path) == newest
+
+    log = start([tmp_path])
+    assert log.crashed == newest
+    assert session_log.find_crashed(tmp_path) == newest  # log is still running
+
+    session_log.mark_reported(newest)
+    assert session_log.find_crashed(tmp_path) is None    # and older is old news
+
+
+def test_a_log_is_clean_only_if_it_ends_with_the_line(tmp_path):
+    (file,) = _old_logs(tmp_path, 1)
+    line = f"2026-01-01 12:00:00.000 INFO     x: {session_log.CLEAN_END}\n"
+    trials = "".join(f"2026-01-01 11:59:00.000 INFO     x: Trial {n}/100 complete\n"
+                     for n in range(1, 101))
+    file.write_text(trials + line, encoding="utf-8")
+    assert session_log.find_crashed(tmp_path) is None
+    file.write_text(line + "Windows fatal exception: access violation\n", encoding="utf-8")
+    assert session_log.find_crashed(tmp_path) == file
+    file.write_text("", encoding="utf-8")                # killed at once
+    assert session_log.find_crashed(tmp_path) == file
+
+
 def test_two_sessions_in_the_same_second_get_their_own_file(tmp_path, start, monkeypatch):
     monkeypatch.setattr(session_log.time, "strftime",
                         lambda _format: "ins_sim_2026-01-01_120000")

@@ -199,6 +199,9 @@ version may change the API.
   Qt's warnings, and the steps of cancelling and closing. It keeps the
   last 10. The logs stay on your computer, with your home folder written
   as `~`. ([#294])
+- **A notice after a crash.** If the last session ended unexpectedly, the
+  app says so once at the next start, above the results, with a button
+  that opens that session's log. ([#295])
 
 ### Changed
 
@@ -489,6 +492,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
+[#295]: https://github.com/jorgieo/ins_sim/issues/295
 [#297]: https://github.com/jorgieo/ins_sim/issues/297
 
 ## [0.4.0] - 2026-11-23

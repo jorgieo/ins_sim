@@ -237,6 +237,11 @@ A log is plain text, with the time on each line. It holds:
 - warnings from Qt, the library that draws the window
 - the steps of cancelling a run and closing the app
 
+If the last session ended unexpectedly, the app says so in a bar above the
+results when you next start it, and **Open log** opens that session's log.
+It says so once. Ending the app from the Task Manager counts too. A session
+that quit normally has *Closed cleanly* as its last line.
+
 After a crash, the last lines show the last step the app reached, usually
 followed by where in the code it was. A few kinds of crash end the app too
 abruptly to record the second part.
