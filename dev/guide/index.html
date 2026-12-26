@@ -1929,6 +1929,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#session-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session logs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#offline-use" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2254,6 +2265,36 @@ the arrays in Python:</p>
 <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"bqn_departure_2026-12-03_141502/results.npz"</span><span class="p">)</span> <span class="k">as</span> <span class="n">run</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="s2">"est_L_b"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>          <span class="c1"># (trials, samples)</span>
 </code></pre></div>
+<h2 id="session-logs">Session logs<a class="headerlink" href="#session-logs" title="Permanent link">&para;</a></h2>
+<p>The app writes a log file each time it runs, so there is something to look
+at after a run fails or the app crashes. The files are in a <code>logs</code> folder
+beside <code>trajectories</code> (see <a href="#missions-and-imu-specs">Missions and <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> specs</a>),
+named after the time the app started, such as
+<code>ins_sim_2026-12-25_141502.log</code>. If that folder can't be written, they go
+to <code>ins_sim/logs</code> in your home folder. The app keeps the last 10 and
+deletes older ones when it starts.</p>
+<p>A log is plain text, with the time on each line. It holds:</p>
+<ul>
+<li>the versions of ins_sim, its main components and the operating system,
+  and the app's folder</li>
+<li>each run's settings: the mission and <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> spec files, the trials, the time
+  step, the other options and the seed</li>
+<li>every line of the log panel, including those that <strong>Clear results</strong>
+  removed from the window</li>
+<li>the full details (the Python traceback) of a run or an export that
+  failed, and of any other error in the app</li>
+<li>warnings from Qt, the library that draws the window</li>
+<li>the steps of cancelling a run and closing the app</li>
+</ul>
+<p>After a crash, the last lines show the last step the app reached, usually
+followed by where in the code it was. A few kinds of crash end the app too
+abruptly to record the second part.</p>
+<p>The app never sends the logs anywhere. If you
+<a href="https://github.com/jorgieo/ins_sim/issues">report a problem</a>, attach the
+log of that session. Your home folder is written as <code>~</code>, which leaves out
+your user name, but the names of your files and of any folders outside it
+do appear, so read the log before you share it. When you run from source,
+the crash details at the end can also show full paths.</p>
 <h2 id="offline-use">Offline use<a class="headerlink" href="#offline-use" title="Permanent link">&para;</a></h2>
 <p>The app needs no network connection, except for the background tiles of
 the <strong>Map</strong> tab, which come from OpenStreetMap. Without a connection the

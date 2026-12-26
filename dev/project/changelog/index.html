@@ -2644,6 +2644,12 @@ version may change the API.</p>
   survey, a racetrack hold with a descent, and a landing. The docs'
   shorter example, <code>training_flight.yaml</code>, now starts on <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>'s runway 08
   by name; it started mid-field, on the magnetic heading. (<a href="https://github.com/jorgieo/ins_sim/issues/181">#181</a>)</li>
+<li><strong>Session logs.</strong> The app writes a log file each time it runs, in a
+  <code>logs</code> folder beside <code>trajectories</code>: the versions, each run's settings,
+  every line of the log panel, the full traceback of anything that failed,
+  Qt's warnings, and the steps of cancelling and closing. It keeps the
+  last 10. The logs stay on your computer, with your home folder written
+  as <code>~</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/294">#294</a>)</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
