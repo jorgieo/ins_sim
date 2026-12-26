@@ -34,8 +34,9 @@ UNLOCKED_MIN_AGE_S = 3600.0
 if sys.platform == "win32":
     import msvcrt
 
-    def _try_lock(fh) -> bool:
-        fh.seek(0)
+    def _try_lock(fh, offset: int = 0) -> bool:
+        """Locks one byte of the file; False if another handle has it."""
+        fh.seek(offset)
         try:
             msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError:
@@ -48,7 +49,8 @@ if sys.platform == "win32":
 else:
     import fcntl
 
-    def _try_lock(fh) -> bool:
+    def _try_lock(fh, offset: int = 0) -> bool:
+        """Locks the whole file; False if another handle has it."""
         try:
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:

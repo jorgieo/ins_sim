@@ -193,6 +193,12 @@ version may change the API.
   survey, a racetrack hold with a descent, and a landing. The docs'
   shorter example, `training_flight.yaml`, now starts on BQN's runway 08
   by name; it started mid-field, on the magnetic heading. ([#181])
+- **Session logs.** The app writes a log file each time it runs, in a
+  `logs` folder beside `trajectories`: the versions, each run's settings,
+  every line of the log panel, the full traceback of anything that failed,
+  Qt's warnings, and the steps of cancelling and closing. It keeps the
+  last 10. The logs stay on your computer, with your home folder written
+  as `~`. ([#294])
 
 ### Changed
 
@@ -479,6 +485,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
+[#294]: https://github.com/jorgieo/ins_sim/issues/294
 
 ## [0.4.0] - 2026-11-23
 

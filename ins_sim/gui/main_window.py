@@ -6,6 +6,7 @@ tab per selected visualization after a run. Simulations run in a
 background QThread via SimulationWorker so the UI stays responsive.
 """
 
+import logging
 import math
 import threading
 from pathlib import Path
@@ -56,6 +57,8 @@ CONTROL_PANEL_WIDTH = 320
 RUN_TEXT = "Run Simulation"
 CANCEL_TEXT = "Cancel"
 CANCELLING_TEXT = "Cancelling..."
+_logger = logging.getLogger(__name__)
+
 #: Fewest completed trials worth plotting: the 3-sigma bands need 2.
 MIN_TRIALS_TO_SHOW = 2
 
@@ -78,6 +81,7 @@ class _ExportJob(QObject):
         try:
             out = export_run(result, folder)
         except Exception as error:
+            _logger.exception("The export failed")
             self.failed.emit(f"{type(error).__name__}: {error}")
         else:
             self.finished.emit(str(out))
@@ -271,7 +275,7 @@ class MainWindow(QMainWindow):
         self._worker.request_cancel()
         self.run_button.setEnabled(False)
         self.run_button.setText(CANCELLING_TEXT)
-        self.log_view.appendPlainText("Cancelling after the current trial...")
+        self._log("Cancelling after the current trial...")
 
     def _on_run_button_clicked(self) -> None:
         if self.is_running():
@@ -351,7 +355,16 @@ class MainWindow(QMainWindow):
     def show_error(self, message: str) -> None:
         """Shows a problem in the message bar above the results, and logs it."""
         self.message_bar.show_message(message)
-        self.log_view.appendPlainText(f"Error: {message}")
+        self._log(f"Error: {message}", logging.ERROR)
+
+    def _log(self, text: str, level: int = logging.INFO) -> None:
+        """Adds a line to the log panel, and to the session's log.
+
+        The worker's lines only pass through the panel: it writes its own to
+        the session's log.
+        """
+        self.log_view.appendPlainText(text)
+        _logger.log(level, "%s", text)
 
     def _start_worker(self, worker: SimulationWorker) -> None:
         self._set_controls_enabled(False)
@@ -378,6 +391,7 @@ class MainWindow(QMainWindow):
         self._thread.finished.connect(self._thread.deleteLater)
         self._thread.finished.connect(self._on_thread_finished)
 
+        _logger.info("Starting the worker thread")
         self._thread.start()
 
     def _on_finished(self, result: SimulationResult) -> None:
@@ -409,11 +423,11 @@ class MainWindow(QMainWindow):
         # The next run would delete the pages being copied: wait for the export.
         self._set_controls_enabled(False)
         self.run_button.setEnabled(False)
-        self.log_view.appendPlainText("Exporting the results...")
+        self._log("Exporting the results...")
         self._export_job.start(self.last_result, folder)
 
     def _on_exported(self, out: str) -> None:
-        self.log_view.appendPlainText(f"Exported to {out}")
+        self._log(f"Exported to {out}")
         self._export_done()
 
     def _on_export_failed(self, message: str) -> None:
@@ -450,6 +464,7 @@ class MainWindow(QMainWindow):
             self._pending_partial = partial     # offered once the thread ends
 
     def _on_thread_finished(self) -> None:
+        _logger.info("The worker thread ended")
         self._thread = None
         self._worker = None
         if self._closing:
@@ -458,7 +473,7 @@ class MainWindow(QMainWindow):
         partial, self._pending_partial = self._pending_partial, None
         if partial is not None:
             if partial.n_done < MIN_TRIALS_TO_SHOW:
-                self.log_view.appendPlainText(
+                self._log(
                     f"Only {partial.n_done} trial completed; at least "
                     f"{MIN_TRIALS_TO_SHOW} are needed to show results.")
             elif self._confirm_partial(partial.n_done, partial.n_requested):
@@ -491,20 +506,23 @@ class MainWindow(QMainWindow):
             event.ignore()
             if not self._closing:
                 self._closing = True
-                self.log_view.appendPlainText(
+                self._log(
                     "The window closes when the export finishes...")
             return
         if self._thread is None:
             self.save_settings()
+            _logger.info("Closing the window")
             event.accept()
             return
         event.ignore()
         if self._closing:
             return                                   # already stopping
+        _logger.info("Asked to close the window during a run")
         if not self._worker.cancel_requested and not self._confirm_stop():
+            _logger.info("The run goes on; the window stays open")
             return
         self._closing = True
-        self.log_view.appendPlainText(
+        self._log(
             "Stopping the simulation; the window closes when the current "
             "trial ends...")
         self.cancel_run()
@@ -583,7 +601,7 @@ class MainWindow(QMainWindow):
             if path and not selector.select_path(path):
                 problem = ("no longer exists" if not Path(path).is_file()
                            else f"is no longer a valid {what}")
-                self.log_view.appendPlainText(
+                self._log(
                     f"The last {what}, {Path(path).name}, {problem}; "
                     f"using {selector.default_name()}.")
         if (n := _as_int(store.value("n_iterations"))) is not None:

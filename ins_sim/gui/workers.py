@@ -7,6 +7,7 @@ Given a pages folder, it also builds the result pages there (see
 ins_sim.gui.pages), so the GUI thread only has to show them.
 """
 
+import logging
 import shutil
 import tempfile
 import time
@@ -32,6 +33,8 @@ from ins_sim.sensors.imu import load_imu_spec
 from ins_sim.trajectory.kinematics import build_trajectory
 
 NM = 1852.0
+
+_logger = logging.getLogger(__name__)
 
 #: Share of the progress bar for the trials; the pages fill the rest.
 TRIALS_PERCENT = 90
@@ -142,20 +145,41 @@ class SimulationWorker(QObject):
         """
         self._cancel_requested = True
 
+    def _log(self, text: str) -> None:
+        """Sends a line to the log panel, and to the session's log.
+
+        The session's log gets it here, not from the window, so that the
+        line is in the file even if the app crashes right after.
+        """
+        _logger.info("%s", text)
+        self.log_message.emit(text)
+
+    def _log_settings(self) -> None:
+        settings = ", ".join(f"{key}={value!r}" for key, value in self._config.items())
+        if self._partial is not None:
+            _logger.info("Finishing a cancelled run from its %d completed trials",
+                         self._partial.n_done)
+        _logger.info("Run settings: %s, seed=%s", settings, self._seed)
+
     def run(self) -> None:
         """Executes the pipeline, emitting signals along the way."""
+        self._log_settings()
         try:
             run = self._partial if self._partial is not None else self._run_trials()
             result = self._finish(run)
         except SimulationCancelled as cancelled:
+            _logger.info("The run stopped after the cancel request")
             self.simulation_cancelled.emit(cancelled.args[0])
             return
         except ConfigError as e:          # its message names the file and line
+            _logger.exception("The run failed")
             self.error_occurred.emit(str(e))
             return
         except Exception as e:
+            _logger.exception("The run failed")
             self.error_occurred.emit(f"{type(e).__name__}: {e}")
             return
+        _logger.info("The run finished")
         self.simulation_finished.emit(result)
 
     def _run_trials(self) -> PartialRun:
@@ -178,22 +202,22 @@ class SimulationWorker(QObject):
 
         sampling = "" if oversample is None else f", truth oversampled {oversample}x"
         self.stage_changed.emit("Building the truth...")
-        self.log_message.emit(f"Loading trajectory: {Path(trajectory_path).name} "
-                              f"(dt = {dt} s{sampling})")
+        self._log(f"Loading trajectory: {Path(trajectory_path).name} "
+                  f"(dt = {dt} s{sampling})")
         truth, _, _ = build_trajectory(str(trajectory_path), tau_i=dt,
                                        oversample=oversample)
         if self._cancel_requested:
-            self.log_message.emit(f"Cancelled after 0/{n_trials} trials.")
+            self._log(f"Cancelled after 0/{n_trials} trials.")
             raise SimulationCancelled(None)
         if mechanization == "precision" and oversample is None:
-            self.log_message.emit(f"Note: {PRECISION_WITHOUT_OVERSAMPLING}.")
+            self._log(f"Note: {PRECISION_WITHOUT_OVERSAMPLING}.")
 
         total_dist = np.sum(np.linalg.norm(np.diff(truth.r_lb_l, axis=0), axis=1))
-        self.log_message.emit(
+        self._log(
             f"Trajectory: {total_dist/NM:.1f} nm, {truth.t[-1]/60:.1f} min, "
             f"{len(truth.t):,} samples")
 
-        self.log_message.emit(f"Loading IMU spec: {Path(imu_spec_path).name}")
+        self._log(f"Loading IMU spec: {Path(imu_spec_path).name}")
         spec = load_imu_spec(str(imu_spec_path))
 
         baro_aiding = self._config.get("baro_aiding", True)
@@ -214,11 +238,11 @@ class SimulationWorker(QObject):
             budget = budget_pool.submit(error_budget, truth, spec, baro_aiding=baro_aiding,
                                         step_s=max(dt, 1.0))
             budget_pool.shutdown(wait=False)
-            self.log_message.emit(f"Running the trials in {n_workers} processes, "
-                                  "and the covariance analysis alongside them.")
-        self.log_message.emit(f"Running {n_trials} Monte Carlo trials "
-                              f"({mechanization} mechanization, "
-                              f"{vertical} vertical channel)...")
+            self._log(f"Running the trials in {n_workers} processes, "
+                      "and the covariance analysis alongside them.")
+        self._log(f"Running {n_trials} Monte Carlo trials "
+                  f"({mechanization} mechanization, "
+                  f"{vertical} vertical channel)...")
         self.stage_changed.emit(f"Trial 0/{n_trials}")
         mc = run_monte_carlo(
             truth, spec, n_trials=n_trials, seed=self._seed,
@@ -231,7 +255,7 @@ class SimulationWorker(QObject):
                          elapsed_s=time.monotonic() - start, budget=budget,
                          seed=self._seed)
         if self._cancel_requested:          # also during the last trial
-            self.log_message.emit(f"Cancelled after {n_done}/{n_trials} trials.")
+            self._log(f"Cancelled after {n_done}/{n_trials} trials.")
             raise SimulationCancelled(run if n_done else None)
         return run
 
@@ -240,28 +264,28 @@ class SimulationWorker(QObject):
         start = time.monotonic()
         truth, mc = run.truth, run.mc
         if run.n_done < run.n_requested:
-            self.log_message.emit(f"Showing results from {run.n_done} of "
-                                  f"{run.n_requested} trials.")
+            self._log(f"Showing results from {run.n_done} of "
+                      f"{run.n_requested} trials.")
         delta_r_eb_n = position_error(mc.est_L_b, mc.est_lambda_b, mc.est_h_b,
                                       truth.L_b, truth.lambda_b, truth.h_b)
         r95 = percentile_envelope(delta_r_eb_n, q=95)
 
         if self._cancel_requested:
-            self.log_message.emit("Cancelled before the covariance analysis.")
+            self._log("Cancelled before the covariance analysis.")
             raise SimulationCancelled(None)
         if run.budget is None:
             self.stage_changed.emit("Covariance analysis...")
-            self.log_message.emit("Running the covariance analysis...")
+            self._log("Running the covariance analysis...")
             budget = error_budget(truth, run.spec,
                                   baro_aiding=run.config.get("baro_aiding", True),
                                   step_s=max(run.config.get("dt_s", 0.1), 1.0))
         else:
             budget = self._wait_for(run.budget)
-        self.log_message.emit(
+        self._log(
             f"Predicted CEP at the end: {budget.total.cep[-1] / NM:.2f} NM")
 
         elapsed = run.elapsed_s + time.monotonic() - start
-        self.log_message.emit(
+        self._log(
             f"Computed in {elapsed:.1f} s — 95th-pct error "
             f"start: {r95[0]:.3f} m, end: {r95[-1]:.1f} m")
 
@@ -272,7 +296,7 @@ class SimulationWorker(QObject):
         if self._pages_dir is not None:
             result.pages = self._write_pages(result, delta_r_eb_n)
             result.elapsed_s = run.elapsed_s + time.monotonic() - start
-            self.log_message.emit(f"Plots ready after {result.elapsed_s:.1f} s.")
+            self._log(f"Plots ready after {result.elapsed_s:.1f} s.")
         result.summary = summary_cards(
             result, horizontal_error_nm(result, delta_r_eb_n))
         self.progress_updated.emit(100)
@@ -289,7 +313,7 @@ class SimulationWorker(QObject):
         """
         if not selected_pages(result):
             return []
-        self.log_message.emit("Drawing the plots...")
+        self._log("Drawing the plots...")
         directory = Path(tempfile.mkdtemp(prefix="run-", dir=self._pages_dir))
 
         def on_page(done: int, total: int) -> None:
@@ -305,7 +329,7 @@ class SimulationWorker(QObject):
             pages = write_pages(result, directory, delta_r_eb_n, on_page=on_page,
                                 should_stop=lambda: self._cancel_requested)
             if self._cancel_requested:
-                self.log_message.emit("Cancelled while drawing the plots.")
+                self._log("Cancelled while drawing the plots.")
                 raise SimulationCancelled(None)
         except BaseException:
             shutil.rmtree(directory, ignore_errors=True)
@@ -320,20 +344,20 @@ class SimulationWorker(QObject):
         """
         if not budget.done():
             self.stage_changed.emit("Waiting for the covariance analysis...")
-            self.log_message.emit("Waiting for the covariance analysis...")
+            self._log("Waiting for the covariance analysis...")
         while True:
             try:
                 return budget.result(timeout=0.1)
             except TimeoutError:
                 if self._cancel_requested:
-                    self.log_message.emit("Cancelled before the covariance analysis finished.")
+                    self._log("Cancelled before the covariance analysis finished.")
                     raise SimulationCancelled(None) from None
 
     def _on_progress(self, n_done: int, n_total: int) -> None:
         self.progress_updated.emit(n_done * TRIALS_PERCENT // n_total)
         self.stage_changed.emit(f"Trial {n_done}/{n_total}")
         if logs_trial(n_done, n_total):
-            self.log_message.emit(f"Trial {n_done}/{n_total} complete")
+            self._log(f"Trial {n_done}/{n_total} complete")
 
 
 def logs_trial(n_done: int, n_total: int) -> bool:

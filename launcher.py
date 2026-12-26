@@ -5,6 +5,8 @@ Normal launch runs the full application event loop. With INS_SIM_SMOKE=1
 the window runs a tiny simulation and the app exits once Qt WebEngine has
 drawn its first plot, proving the frozen bundle's imports, Qt plugins,
 WebEngine runtime and packaged config files all work without a display.
+It writes its session log to a temporary folder, never to the user's, and
+fails if the log misses the start or the end of the run.
 """
 
 import os
@@ -12,6 +14,30 @@ import sys
 
 
 def _smoke_test() -> int:
+    import tempfile
+    from pathlib import Path
+
+    from ins_sim.gui.startup import start_log
+
+    # The app has no console, so this also proves that the log works
+    # without sys.stderr.
+    with tempfile.TemporaryDirectory(prefix="ins_sim_smoke_") as folder:
+        log = start_log([Path(folder)])
+        if log is None:
+            return 3
+        try:
+            code = _smoke_run()
+            text = log.path.read_text(encoding="utf-8")
+        finally:
+            log.close()                # or Windows can't delete the folder
+    if code == 0 and not ("ins_sim " in text and "Run settings: " in text
+                          and "The run finished" in text):
+        print("smoke: the session log is incomplete")
+        return 3
+    return code
+
+
+def _smoke_run() -> int:
     from PySide6.QtCore import QTimer
 
     from ins_sim.gui.startup import start

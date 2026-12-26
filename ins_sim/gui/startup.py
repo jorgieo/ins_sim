@@ -8,15 +8,21 @@ them. Processing events between steps keeps the splash painted, and stops
 Windows from marking it "Not Responding" during a long start.
 """
 
+import atexit
 import importlib
+import logging
 import sys
 from importlib.resources import files
 
-from PySide6.QtCore import QCoreApplication, QRect, QSize, Qt
+from PySide6.QtCore import (QCoreApplication, QRect, QSize, QSysInfo, Qt, QtMsgType,
+                            qInstallMessageHandler, qVersion)
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 
-from ins_sim.gui.about_info import version_for
+from ins_sim.gui import paths, session_log
+from ins_sim.gui.about_info import component_versions, version_for
+
+_logger = logging.getLogger(__name__)
 
 #: The start-up steps after the splash appears: the stage text shown, and
 #: the modules imported meanwhile. The last step loads the main window.
@@ -145,7 +151,60 @@ def start(argv: list[str], remember_settings: bool = True):
     return app, window
 
 
+_QT_LEVELS = {
+    QtMsgType.QtDebugMsg: logging.DEBUG,
+    QtMsgType.QtInfoMsg: logging.INFO,
+    QtMsgType.QtWarningMsg: logging.WARNING,
+    QtMsgType.QtCriticalMsg: logging.ERROR,
+    QtMsgType.QtFatalMsg: logging.CRITICAL,
+}
+
+
+def _log_qt_message(kind, context, text: str) -> None:
+    """Logs a message from Qt, and prints it as Qt would where there is a console."""
+    logging.getLogger("ins_sim.qt").log(
+        _QT_LEVELS.get(kind, logging.WARNING), "%s: %s", context.category, text)
+    if sys.stderr is not None:
+        print(text, file=sys.stderr)
+
+
+def start_log(folders) -> session_log.SessionLog | None:
+    """Starts the session's log, with the versions and Qt's messages in it.
+
+    Args:
+        folders: The folders to try, in order.
+
+    Returns:
+        SessionLog | None: The log, or None when no folder can be written.
+    """
+    versions = ", ".join(f"{name} {version}"
+                         for name, version in component_versions(qVersion()))
+    log = session_log.start(folders, (
+        versions,
+        f"{QSysInfo.prettyProductName()} (kernel {QSysInfo.kernelVersion()}, "
+        f"{QSysInfo.currentCpuArchitecture()})",
+        f"App folder: {paths.app_base_dir()}"
+        + ("" if getattr(sys, "frozen", False) else " (running from source)")))
+    if log is not None:
+        qInstallMessageHandler(_log_qt_message)
+        # Qt still sends messages while the process shuts down, when Python
+        # can no longer handle them.
+        atexit.register(qInstallMessageHandler, None)
+    return log
+
+
 def main() -> None:
     """Launches the GUI event loop (blocks until the window closes)."""
-    app, _window = start(sys.argv)
-    sys.exit(app.exec())
+    log = start_log(paths.log_dirs())
+    try:
+        app, _window = start(sys.argv)
+    except Exception as error:
+        # Logged here because the packaged app shows its own message for an
+        # error in the main script, without calling sys.excepthook.
+        if log is not None:
+            log.uncaught(error)
+        raise
+    _logger.info("The window is open")
+    code = app.exec()
+    _logger.info("The event loop ended with exit code %d; the app is exiting", code)
+    sys.exit(code)
