@@ -236,6 +236,9 @@ version may change the API.
 
 ### Fixed
 
+- **A rare crash at the end of a run.** The app could crash as a run
+  finished, failed or was cancelled, because two threads could delete the
+  same object at the same moment. ([#297])
 - **Waypoint legs reach their waypoints.** A leg's heading and length
   were worked out from where the turn onto it began, on a flat Earth, so
   the track passed kilometres from the fix: 3.5 to 5.6 km on the packaged
@@ -486,6 +489,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
+[#297]: https://github.com/jorgieo/ins_sim/issues/297
 
 ## [0.4.0] - 2026-11-23
 

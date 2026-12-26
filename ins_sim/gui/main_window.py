@@ -387,8 +387,6 @@ class MainWindow(QMainWindow):
         self._worker.simulation_finished.connect(self._thread.quit)
         self._worker.error_occurred.connect(self._thread.quit)
         self._worker.simulation_cancelled.connect(self._thread.quit)
-        self._thread.finished.connect(self._worker.deleteLater)
-        self._thread.finished.connect(self._thread.deleteLater)
         self._thread.finished.connect(self._on_thread_finished)
 
         _logger.info("Starting the worker thread")
@@ -464,7 +462,14 @@ class MainWindow(QMainWindow):
             self._pending_partial = partial     # offered once the thread ends
 
     def _on_thread_finished(self) -> None:
+        # The thread emits finished just before it ends. Wait for the end, and
+        # only then let the worker go: Python deletes it with its last
+        # reference. Connecting finished to the worker's deleteLater as well
+        # would delete it in the worker thread at the same moment, and
+        # deleting it twice crashes the app (#297).
+        self._thread.wait()
         _logger.info("The worker thread ended")
+        self._thread.deleteLater()
         self._thread = None
         self._worker = None
         if self._closing:
