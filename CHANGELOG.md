@@ -244,6 +244,9 @@ version may change the API.
 - **A rare crash at the end of a run.** The app could crash as a run
   finished, failed or was cancelled, because two threads could delete the
   same object at the same moment. ([#297])
+- **No worker processes stay behind after a crash.** If the app crashed or
+  was killed during a run, the processes that ran the trials stayed open,
+  holding hundreds of MB. They now end with the app. ([#301])
 - **Waypoint legs reach their waypoints.** A leg's heading and length
   were worked out from where the turn onto it began, on a flat Earth, so
   the track passed kilometres from the fix: 3.5 to 5.6 km on the packaged
@@ -497,6 +500,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#295]: https://github.com/jorgieo/ins_sim/issues/295
 [#296]: https://github.com/jorgieo/ins_sim/issues/296
 [#297]: https://github.com/jorgieo/ins_sim/issues/297
+[#301]: https://github.com/jorgieo/ins_sim/issues/301
 
 ## [0.4.0] - 2026-11-23
 
