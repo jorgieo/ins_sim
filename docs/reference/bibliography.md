@@ -62,6 +62,11 @@ here is written fresh, and none is reproduced from the book.
     chapter 1, section 1, "Navigation Aids,"
     [paragraph 1-1-9, Instrument Landing System (ILS)](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html).
 
+**ICAO Annex 10** { #icao-annex10 }
+:   International Civil Aviation Organization, *Annex 10 to the Convention on
+    International Civil Aviation: Aeronautical Telecommunications*,
+    Volume I, *Radio Navigation Aids*, section 3.1.3, for the ILS localizer.
+
 **Wilson (1927)** { #wilson1927 }
 :   E. B. Wilson, "Probable inference, the law of succession, and
     statistical inference," *Journal of the American Statistical
