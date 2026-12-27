@@ -2462,37 +2462,54 @@ repeatable. It uses the whole 3 × 3 matrix, because the along-track error
 matters as well: an aircraft that is further along than it thinks is above
 the glide path.</p>
 <h4 id="landing-limits">What the default limits mean<a class="headerlink" href="#landing-limits" title="Permanent link">&para;</a></h4>
-<p>The defaults, 2.5° in azimuth and 0.7° in elevation, are about the
-full-scale needle deflections of an instrument landing system (ILS). They
-are a starting point, not a certification standard. At the default gate
-they allow 51 m to either side, and 14 m above or below the glide path.</p>
+<p>The defaults are the full-scale needle deflections of an instrument landing
+system (ILS). They are a starting point, not a certification standard. At
+the default gate of runway 08 at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr> they allow 131 m to either side, and
+14 m above or below the glide path.</p>
 <ul>
-<li><strong>In elevation</strong> the comparison is direct. An ILS glide-slope beam is
-  1.4° wide, 0.7° to each side, and its transmitter stands near the aim
-  point.<sup id="fnref:aim"><a class="footnote-ref" href="#fn:aim">2</a></sup></li>
-<li><strong>In azimuth ins_sim is stricter than an ILS.</strong> The localizer's angle is
-  measured from its antenna at the <em>far</em> end of the runway, and it is set to
-  350 ft (107 m) to either side at the threshold.<sup id="fnref2:aim"><a class="footnote-ref" href="#fn:aim">2</a></sup> The same angle seen
-  from the aim point is much tighter: ins_sim allows 51 m at the gate, which
-  is still 870 m short of the threshold. To allow 107 m there, set
-  <code>azimuth_limit_deg</code> to about 5.2.</li>
+<li><strong>In elevation</strong> the limit is 0.7°. An ILS glide-slope beam is 1.4° wide,
+  0.7° to each side, and its transmitter stands near the aim point.<sup id="fnref:aim"><a class="footnote-ref" href="#fn:aim">2</a></sup></li>
+<li><strong>In azimuth</strong> the limit is as wide as the runway's localizer at the gate.
+  A localizer's angle is measured from its antenna, past the <em>far</em> end of
+  the runway, and it is set to 350 ft (107 m) to either side at the
+  threshold,<sup id="fnref2:aim"><a class="footnote-ref" href="#fn:aim">2</a></sup> but to no more than 3°.<sup id="fnref:annex10"><a class="footnote-ref" href="#fn:annex10">3</a></sup> The beam widens on the
+  way out to the gate.</li>
 </ul>
+<p>With the antenna <span class="arithmatex">\(D\)</span> from the threshold and the gate <span class="arithmatex">\(b\)</span> before it, the
+beam reaches <span class="arithmatex">\(w\)</span> to either side at the gate. Seen from the aim point, a
+distance <span class="arithmatex">\(d\)</span> from the gate, that is the limit <span class="arithmatex">\(\alpha_{max}\)</span>:</p>
+<div class="arithmatex">\[
+w = (D + b)\,\min\!\left(\frac{107\ \text{m}}{D},\ \tan 3°\right),
+\qquad
+\alpha_{max} = \operatorname{atan}\frac{w}{d}
+\]</div>
+<p>At runway 08, <span class="arithmatex">\(D\)</span> = 3872 m, <span class="arithmatex">\(b\)</span> = 872 m and <span class="arithmatex">\(d\)</span> = 1163 m give 131 m and
+6.4°. The 3° applies to runways shorter than about 5,700 ft (1.7 km).</p>
+<p>Two values are assumptions. The antenna is taken to stand 1,000 ft past the
+end of the runway: the real distance differs from runway to runway. And a
+runway without a length in the runway table, or a landing at a <code>site</code>,
+counts as 10,000 ft long. The limit changes slowly with the length: 131 m
+at 11,700 ft, 134 m at 10,000 ft and 110 m at 3,000 ft.</p>
+<p>To use other limits, give them in the landing's
+<a href="../../reference/mission-yaml/#assess"><code>assess</code></a>, or once for the whole
+mission in its <a href="../../reference/mission-yaml/#defaults"><code>defaults</code></a>.</p>
 <h4 id="how-long-an-ins-can-guide-a-landing">How long an <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr> can guide a landing<a class="headerlink" href="#how-long-an-ins-can-guide-a-landing" title="Permanent link">&para;</a></h4>
 <p>The example <a href="#in-the-code">below</a> flies straight in to the same runway
 from farther and farther out, with the packaged navigation-grade <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>:</p>
 <div class="highlight"><pre><span></span><code>The gate is 1163 m from the aim point and 61 m above it.
-Within the limits: 51 m to either side, 14 m low to 14 m high
+Within the limits: 131 m to either side, 14 m low to 14 m high
 
                1-sigma error at the gate             P(success)
      Time      across  glide path  predicted   100 trials (95% interval)
-   10 min       117 m        31 m      11.9%     7% (3% to 14%)
-   22 min       536 m        40 m       2.3%     4% (2% to 10%)
-   44 min      1955 m        97 m       0.3%     0% (0% to 4%)
+   10 min       117 m        31 m      26.0%    26% (18% to 35%)
+   22 min       536 m        40 m       5.9%     7% (3% to 14%)
+   44 min      1955 m        97 m       0.8%     1% (0% to 5%)
 </code></pre></div>
 <p>Two different errors stand in the way:</p>
 <ul>
-<li><strong>Across the approach</strong>, the error is the <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>'s own drift. It passes the
-  51 m limit within the first ten minutes and keeps growing.</li>
+<li><strong>Across the approach</strong>, the error is the <abbr title="Inertial navigation system: an IMU plus the navigation equations that turn its outputs into position, velocity and attitude.">INS</abbr>'s own drift. After ten
+  minutes its standard deviation is already close to the 131 m limit, and
+  it keeps growing.</li>
 <li><strong>Off the glide path</strong>, the error is about 31 m from the start, twice the
   14 m allowed. That is the <a href="../vertical-channel/#barometer-error-model">barometer</a>,
   which holds the height, so a better <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> doesn't reduce it. Later the
@@ -2839,6 +2856,10 @@ score interval of a proportion.&#160;<a class="footnote-backref" href="#fnref:wi
 <li id="fn:aim">
 <p><a href="../../reference/bibliography/#faa-aim">FAA, <em>Aeronautical Information Manual</em></a>,
 section 1-1-9, for the widths of the localizer and glide slope.&#160;<a class="footnote-backref" href="#fnref:aim" title="Jump back to footnote 2 in the text">&#8617;</a><a class="footnote-backref" href="#fnref2:aim" title="Jump back to footnote 2 in the text">&#8617;</a></p>
+</li>
+<li id="fn:annex10">
+<p><a href="../../reference/bibliography/#icao-annex10">ICAO, <em>Annex 10</em>, Volume I</a>,
+section 3.1.3.7.1: the course sector, both sides together, is at most 6°.&#160;<a class="footnote-backref" href="#fnref:annex10" title="Jump back to footnote 3 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>

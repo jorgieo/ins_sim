@@ -3218,10 +3218,10 @@ way.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">106</span>
-<span class="normal">107</span>
-<span class="normal">108</span>
-<span class="normal">109</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">file</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reason</span> <span class="o">=</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">reason</span>
     <span class="n">where</span> <span class="o">=</span> <span class="n">file</span> <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file</span><span class="si">}</span><span class="s2">, line </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">"</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -3323,11 +3323,7 @@ mission reference.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">262</span>
-<span class="normal">263</span>
-<span class="normal">264</span>
-<span class="normal">265</span>
-<span class="normal">266</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">266</span>
 <span class="normal">267</span>
 <span class="normal">268</span>
 <span class="normal">269</span>
@@ -3346,7 +3342,11 @@ mission reference.</p>
 <span class="normal">282</span>
 <span class="normal">283</span>
 <span class="normal">284</span>
-<span class="normal">285</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks a mission YAML file.</span>
 
 <span class="sd">    `read_mission_text` does the same for YAML text, such as a mission the</span>
@@ -3476,11 +3476,7 @@ Its line numbers count from the text's first line.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">288</span>
-<span class="normal">289</span>
-<span class="normal">290</span>
-<span class="normal">291</span>
-<span class="normal">292</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">292</span>
 <span class="normal">293</span>
 <span class="normal">294</span>
 <span class="normal">295</span>
@@ -3515,7 +3511,11 @@ Its line numbers count from the text's first line.</p>
 <span class="normal">324</span>
 <span class="normal">325</span>
 <span class="normal">326</span>
-<span class="normal">327</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks a mission given as YAML text, as `read_mission` reads a file.</span>
 
 <span class="sd">    Args:</span>
@@ -3618,33 +3618,33 @@ a number or is below 0, or a correlation time that is not above 0.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1039</span>
-<span class="normal">1040</span>
-<span class="normal">1041</span>
-<span class="normal">1042</span>
-<span class="normal">1043</span>
-<span class="normal">1044</span>
-<span class="normal">1045</span>
-<span class="normal">1046</span>
-<span class="normal">1047</span>
-<span class="normal">1048</span>
-<span class="normal">1049</span>
-<span class="normal">1050</span>
-<span class="normal">1051</span>
-<span class="normal">1052</span>
-<span class="normal">1053</span>
-<span class="normal">1054</span>
-<span class="normal">1055</span>
-<span class="normal">1056</span>
-<span class="normal">1057</span>
-<span class="normal">1058</span>
-<span class="normal">1059</span>
-<span class="normal">1060</span>
-<span class="normal">1061</span>
-<span class="normal">1062</span>
-<span class="normal">1063</span>
-<span class="normal">1064</span>
-<span class="normal">1065</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_imu_spec</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1065</span>
+<span class="normal">1066</span>
+<span class="normal">1067</span>
+<span class="normal">1068</span>
+<span class="normal">1069</span>
+<span class="normal">1070</span>
+<span class="normal">1071</span>
+<span class="normal">1072</span>
+<span class="normal">1073</span>
+<span class="normal">1074</span>
+<span class="normal">1075</span>
+<span class="normal">1076</span>
+<span class="normal">1077</span>
+<span class="normal">1078</span>
+<span class="normal">1079</span>
+<span class="normal">1080</span>
+<span class="normal">1081</span>
+<span class="normal">1082</span>
+<span class="normal">1083</span>
+<span class="normal">1084</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span>
+<span class="normal">1091</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_imu_spec</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks an IMU-spec YAML file.</span>
 
 <span class="sd">    Args:</span>
@@ -3879,7 +3879,7 @@ script that gives no time step of its own uses it.</p>
   </span>
 
 <a href="#ins_sim.config.mission.Defaults" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Defaults</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">bank_angle_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">25.0</span><span class="p">,</span> <span class="n">max_climb_angle_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span> <span class="n">max_descent_angle_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">6.0</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Defaults</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">bank_angle_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">25.0</span><span class="p">,</span> <span class="n">max_climb_angle_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span> <span class="n">max_descent_angle_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">6.0</span><span class="p">,</span> <span class="n">decision_height_ft</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">200.0</span><span class="p">,</span> <span class="n">azimuth_limit_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">elevation_limit_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.7</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3913,6 +3913,32 @@ script that gives no time step of its own uses it.</p>
           –
           <div class="doc-md-description">
             <p>Steepest descent a phase may fly [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.config.mission.Defaults.decision_height_ft">decision_height_ft</span></code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>The gate of a landing whose <code>assess</code> gives none:
+where the glide path is this high above the threshold [ft].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.config.mission.Defaults.azimuth_limit_deg">azimuth_limit_deg</span></code></b>
+              (<code><span title="float">float</span> | None</code>)
+          –
+          <div class="doc-md-description">
+            <p>The azimuth limit of such a landing [deg], or
+None for the width of the runway's localizer at the gate.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.config.mission.Defaults.elevation_limit_deg">elevation_limit_deg</span></code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>The elevation limit of such a landing [deg].</p>
           </div>
         </li>
     </ul>
@@ -5434,7 +5460,7 @@ None for 2.</p>
           –
           <div class="doc-md-description">
             <p>The gate and limits for the landing-success estimate, or
-None for their defaults.</p>
+None for the mission's <code>Defaults</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5652,7 +5678,7 @@ runway [m].</p>
   </span>
 
 <a href="#ins_sim.config.mission.LandingAssessment" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">LandingAssessment</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">decision_height_ft</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">200.0</span><span class="p">,</span> <span class="n">azimuth_limit_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">,</span> <span class="n">elevation_limit_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.7</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">LandingAssessment</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">decision_height_ft</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">azimuth_limit_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">elevation_limit_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -5661,14 +5687,14 @@ runway [m].</p>
 
         <p>The gate and limits a landing is judged by: the file's <code>assess</code>.</p>
 <p>The aim point is where the glide path meets the runway, short of the
-touchdown.</p>
+touchdown. A value of None is taken from the mission's <code>Defaults</code>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
     <ul>
         <li class="doc-section-item field-body">
           <b><code><span title="ins_sim.config.mission.LandingAssessment.decision_height_ft">decision_height_ft</span></code></b>
-              (<code><span title="float">float</span></code>)
+              (<code><span title="float">float</span> | None</code>)
           –
           <div class="doc-md-description">
             <p>The gate is where the glide path is this high
@@ -5677,7 +5703,7 @@ above the threshold [ft].</p>
         </li>
         <li class="doc-section-item field-body">
           <b><code><span title="ins_sim.config.mission.LandingAssessment.azimuth_limit_deg">azimuth_limit_deg</span></code></b>
-              (<code><span title="float">float</span></code>)
+              (<code><span title="float">float</span> | None</code>)
           –
           <div class="doc-md-description">
             <p>Largest azimuth error, seen from the aim point,
@@ -5686,7 +5712,7 @@ either side of the final approach course [deg].</p>
         </li>
         <li class="doc-section-item field-body">
           <b><code><span title="ins_sim.config.mission.LandingAssessment.elevation_limit_deg">elevation_limit_deg</span></code></b>
-              (<code><span title="float">float</span></code>)
+              (<code><span title="float">float</span> | None</code>)
           –
           <div class="doc-md-description">
             <p>Largest elevation error, seen from the aim
@@ -5787,15 +5813,7 @@ becomes text.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">590</span>
-<span class="normal">591</span>
-<span class="normal">592</span>
-<span class="normal">593</span>
-<span class="normal">594</span>
-<span class="normal">595</span>
-<span class="normal">596</span>
-<span class="normal">597</span>
-<span class="normal">598</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">598</span>
 <span class="normal">599</span>
 <span class="normal">600</span>
 <span class="normal">601</span>
@@ -5816,7 +5834,15 @@ becomes text.</p>
 <span class="normal">616</span>
 <span class="normal">617</span>
 <span class="normal">618</span>
-<span class="normal">619</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mission_from_dict</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mission</span><span class="p">:</span>
+<span class="normal">619</span>
+<span class="normal">620</span>
+<span class="normal">621</span>
+<span class="normal">622</span>
+<span class="normal">623</span>
+<span class="normal">624</span>
+<span class="normal">625</span>
+<span class="normal">626</span>
+<span class="normal">627</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mission_from_dict</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mission</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a `Mission` from a checked format 2 mission mapping.</span>
 
 <span class="sd">    Args:</span>
@@ -5933,6 +5959,8 @@ written as a literal block.</p>
 <span class="go">  bank_angle_deg: 25.0</span>
 <span class="go">  max_climb_angle_deg: 15.0</span>
 <span class="go">  max_descent_angle_deg: 6.0</span>
+<span class="go">  decision_height_ft: 200.0</span>
+<span class="go">  elevation_limit_deg: 0.7</span>
 <span class="go">simulation_time:</span>
 <span class="go">  dt_s: 0.1</span>
 <span class="go">phases:</span>
@@ -5946,15 +5974,7 @@ written as a literal block.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">674</span>
-<span class="normal">675</span>
-<span class="normal">676</span>
-<span class="normal">677</span>
-<span class="normal">678</span>
-<span class="normal">679</span>
-<span class="normal">680</span>
-<span class="normal">681</span>
-<span class="normal">682</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">682</span>
 <span class="normal">683</span>
 <span class="normal">684</span>
 <span class="normal">685</span>
@@ -6006,7 +6026,17 @@ written as a literal block.</p>
 <span class="normal">731</span>
 <span class="normal">732</span>
 <span class="normal">733</span>
-<span class="normal">734</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="normal">734</span>
+<span class="normal">735</span>
+<span class="normal">736</span>
+<span class="normal">737</span>
+<span class="normal">738</span>
+<span class="normal">739</span>
+<span class="normal">740</span>
+<span class="normal">741</span>
+<span class="normal">742</span>
+<span class="normal">743</span>
+<span class="normal">744</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dump_mission</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Writes a mission as format 2 YAML.</span>
 
 <span class="sd">    The text is block style, with the keys in a fixed order: `format`,</span>
@@ -6047,6 +6077,8 @@ written as a literal block.</p>
 <span class="sd">          bank_angle_deg: 25.0</span>
 <span class="sd">          max_climb_angle_deg: 15.0</span>
 <span class="sd">          max_descent_angle_deg: 6.0</span>
+<span class="sd">          decision_height_ft: 200.0</span>
+<span class="sd">          elevation_limit_deg: 0.7</span>
 <span class="sd">        simulation_time:</span>
 <span class="sd">          dt_s: 0.1</span>
 <span class="sd">        phases:</span>
@@ -6150,23 +6182,13 @@ label when it has one; their line numbers count lines of the written
 <span class="gp">&gt;&gt;&gt; </span><span class="n">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"draft"</span><span class="p">)</span>
 <span class="gt">Traceback (most recent call last):</span>
 <span class="c">...</span>
-<span class="gr">ins_sim.config.checks.ConfigError</span>: <span class="n">draft, line 17: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
+<span class="gr">ins_sim.config.checks.ConfigError</span>: <span class="n">draft, line 19: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
 </code></pre></div>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">747</span>
-<span class="normal">748</span>
-<span class="normal">749</span>
-<span class="normal">750</span>
-<span class="normal">751</span>
-<span class="normal">752</span>
-<span class="normal">753</span>
-<span class="normal">754</span>
-<span class="normal">755</span>
-<span class="normal">756</span>
-<span class="normal">757</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">757</span>
 <span class="normal">758</span>
 <span class="normal">759</span>
 <span class="normal">760</span>
@@ -6185,7 +6207,17 @@ label when it has one; their line numbers count lines of the written
 <span class="normal">773</span>
 <span class="normal">774</span>
 <span class="normal">775</span>
-<span class="normal">776</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">776</span>
+<span class="normal">777</span>
+<span class="normal">778</span>
+<span class="normal">779</span>
+<span class="normal">780</span>
+<span class="normal">781</span>
+<span class="normal">782</span>
+<span class="normal">783</span>
+<span class="normal">784</span>
+<span class="normal">785</span>
+<span class="normal">786</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Checks a mission against the rules of the mission reference.</span>
 
 <span class="sd">    The mission is written with `dump_mission` and checked as</span>
@@ -6212,7 +6244,7 @@ label when it has one; their line numbers count lines of the written
 <span class="sd">        &gt;&gt;&gt; validate(mission, name="draft")</span>
 <span class="sd">        Traceback (most recent call last):</span>
 <span class="sd">        ...</span>
-<span class="sd">        ins_sim.config.checks.ConfigError: draft, line 17: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
+<span class="sd">        ins_sim.config.checks.ConfigError: draft, line 19: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
 <span class="sd">    """</span>
     <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -6311,17 +6343,7 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">779</span>
-<span class="normal">780</span>
-<span class="normal">781</span>
-<span class="normal">782</span>
-<span class="normal">783</span>
-<span class="normal">784</span>
-<span class="normal">785</span>
-<span class="normal">786</span>
-<span class="normal">787</span>
-<span class="normal">788</span>
-<span class="normal">789</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">789</span>
 <span class="normal">790</span>
 <span class="normal">791</span>
 <span class="normal">792</span>
@@ -6334,7 +6356,17 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 <span class="normal">799</span>
 <span class="normal">800</span>
 <span class="normal">801</span>
-<span class="normal">802</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="normal">802</span>
+<span class="normal">803</span>
+<span class="normal">804</span>
+<span class="normal">805</span>
+<span class="normal">806</span>
+<span class="normal">807</span>
+<span class="normal">808</span>
+<span class="normal">809</span>
+<span class="normal">810</span>
+<span class="normal">811</span>
+<span class="normal">812</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
           <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"MissionTrajectory"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Flies a mission, as `build_trajectory` flies a file.</span>
 

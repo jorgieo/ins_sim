@@ -2625,6 +2625,11 @@ version may change the API.</p>
   the gate and the same angles, along-track error included.
   <code>CovarianceResult</code> gains <code>cov_ND</code> and <code>cov_ED</code>, which its constructor
   now requires, and <code>cov_delta_r_eb_n</code>, the whole matrix. (<a href="https://github.com/jorgieo/ins_sim/issues/173">#173</a>)</li>
+<li><strong>Landing limits like a real ILS.</strong> Without an <code>azimuth_limit_deg</code>, a
+  landing is judged by the width of the runway's localizer at the gate,
+  131 m to either side at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>'s runway 08. The limits and the decision
+  height can also be set once for a whole mission, under <code>defaults</code>; a
+  landing's own <code>assess</code> wins. (<a href="https://github.com/jorgieo/ins_sim/issues/293">#293</a>)</li>
 <li><strong>Landing cards in the app.</strong> After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's

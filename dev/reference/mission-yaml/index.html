@@ -2864,7 +2864,7 @@ or a <code>takeoff</code>. All keys are required.</p>
 at time steps near 1 s, so that smoothing the first phase leaves the
 starting point exactly as given.</p>
 <h2 id="defaults">defaults<a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h2>
-<p>Every key is optional, and must be above 0 and below 90.</p>
+<p>Every key is optional. Each must be above 0, and an angle below 90.</p>
 <table>
 <thead>
 <tr>
@@ -2893,13 +2893,32 @@ starting point exactly as given.</p>
 <td>°</td>
 <td>Steepest descent on the same, and the steepest <code>glide_path_deg</code> of a landing</td>
 </tr>
+<tr>
+<td><code>decision_height_ft</code></td>
+<td>200</td>
+<td>ft</td>
+<td>The gate of every landing whose <a href="#assess"><code>assess</code></a> gives none</td>
+</tr>
+<tr>
+<td><code>azimuth_limit_deg</code></td>
+<td>the localizer's width</td>
+<td>°</td>
+<td>The azimuth limit of every landing whose <code>assess</code> gives none</td>
+</tr>
+<tr>
+<td><code>elevation_limit_deg</code></td>
+<td>0.7</td>
+<td>°</td>
+<td>The elevation limit of every landing whose <code>assess</code> gives none</td>
+</tr>
 </tbody>
 </table>
-<p>The limits don't apply to a <a href="#climb"><code>climb</code></a> or a <a href="#takeoff"><code>takeoff</code></a>,
+<p>The climb and descent limits don't apply to a <a href="#climb"><code>climb</code></a> or a <a href="#takeoff"><code>takeoff</code></a>,
 which fly the angle they give.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">defaults</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bank_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20.0</span>
 <span class="w">  </span><span class="nt">max_descent_angle_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4.0</span>
+<span class="w">  </span><span class="nt">azimuth_limit_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5.0</span>
 </code></pre></div>
 <h2 id="simulation_time">simulation_time<a class="headerlink" href="#simulation_time" title="Permanent link">&para;</a></h2>
 <table>
@@ -3263,11 +3282,11 @@ landing; published approach procedures are not modelled.</p>
 <span class="w">  </span><span class="nt">rollout_decel_mps2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0</span>
 <span class="w">  </span><span class="nt">assess</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">decision_height_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200.0</span>
-<span class="w">    </span><span class="nt">azimuth_limit_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.5</span>
+<span class="w">    </span><span class="nt">azimuth_limit_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6.4</span>
 <span class="w">    </span><span class="nt">elevation_limit_deg</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.7</span>
 </code></pre></div>
 <p>Only the runway or site and the two speeds are required; every other value
-above is the default.</p>
+above is the default, with the azimuth limit rounded.</p>
 <h4 id="approach">approach<a class="headerlink" href="#approach" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -3385,8 +3404,9 @@ guided by its <abbr title="Inertial navigation system: an IMU plus the navigatio
 final, and a trial succeeds if it would be within both limits there. The
 angles are seen from the aim point, where the glide path meets the runway,
 a little short of the touchdown.</p>
-<p>Every landing is assessed: without <code>assess</code>, or without some of its keys,
-the defaults are used. <a href="../../guide/results/#landings">Landings</a> explains
+<p>Every landing is assessed. A value that <code>assess</code> doesn't give comes from the
+mission's <a href="#defaults"><code>defaults</code></a>, and from the table below if they don't
+give it either. <a href="../../guide/results/#landings">Landings</a> explains
 the results.</p>
 <table>
 <thead>
@@ -3406,7 +3426,7 @@ the results.</p>
 </tr>
 <tr>
 <td><code>azimuth_limit_deg</code></td>
-<td>2.5</td>
+<td>the localizer's width</td>
 <td>°</td>
 <td>Largest error to either side of the approach, above 0 and below 90</td>
 </tr>
@@ -3418,10 +3438,12 @@ the results.</p>
 </tr>
 </tbody>
 </table>
-<p>The default limits are about the full-scale deflections of an ILS
-localizer and glide slope: a starting point, not a certification standard.
-In azimuth they are stricter than a real localizer, whose angle is measured
-from the far end of the runway. See
+<p>The default limits are the full-scale deflections of an ILS localizer and
+glide slope: a starting point, not a certification standard. In azimuth the
+default is worked out for each landing from the runway's length: 6.4° at
+runway 08 at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>, or 131 m to either side at the gate. For a <code>site</code>, or a
+runway without a length in the runway table, a length of 10,000 ft is
+assumed. See
 <a href="../../theory/monte-carlo/#landing-limits">What the default limits mean</a>.</p>
 <h2 id="patterns">Patterns<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h2>
 <p>A waypoint's <code>pattern</code> is flown from its fix, starting at the leg's
