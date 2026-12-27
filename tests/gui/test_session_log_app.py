@@ -165,13 +165,38 @@ def test_a_log_off_during_a_run_is_a_clean_end_at_every_step(tmp_path):
     assert lines[3] == "STOPPING Closed cleanly"
 
 
+# Chooses Help > Open logs folder once the window is up.
+_OPEN_LOGS_FOLDER = """
+    from PySide6.QtGui import QDesktopServices
+    QDesktopServices.openUrl = (
+        lambda url: print("OPENED", url.toLocalFile(), flush=True) or True)
+    def choose():
+        w.open_logs_action.trigger()
+        w.close()
+    QTimer.singleShot(500, choose)
+"""
+
+
+def _opened(proc: subprocess.CompletedProcess) -> Path:
+    (line,) = [l for l in proc.stdout.splitlines() if l.startswith("OPENED ")]
+    return Path(line.removeprefix("OPENED "))
+
+
 def test_the_app_starts_when_its_folder_cannot_hold_a_log(tmp_path):
     (tmp_path / "app").mkdir()
     (tmp_path / "app" / "logs").write_text("a file in the way", encoding="utf-8")
-    proc, text = _session(tmp_path, "QTimer.singleShot(0, w.close)")
+    proc, text = _session(tmp_path, _OPEN_LOGS_FOLDER)
     assert proc.returncode == 0, proc.stderr
     assert "App folder: " in text
-    assert (tmp_path / "home" / "ins_sim" / "logs").is_dir()
+    logs = tmp_path / "home" / "ins_sim" / "logs"
+    assert logs.is_dir()
+    assert _opened(proc) == logs
+
+
+def test_the_menu_opens_the_logs_folder(tmp_path):
+    proc, _text = _session(tmp_path, _OPEN_LOGS_FOLDER)
+    assert proc.returncode == 0, proc.stderr
+    assert _opened(proc) == tmp_path / "app" / "logs"
 
 
 def test_a_failure_to_start_is_logged_once(tmp_path):
