@@ -50,18 +50,23 @@ def _logs(tmp_path: Path) -> list[Path]:
                    *tmp_path.glob("home/ins_sim/logs/*.log")])
 
 
-def _session(tmp_path: Path, setup: str) -> tuple[subprocess.CompletedProcess, str]:
-    """Runs one session in tmp_path/app; returns its process and its log."""
+def _run(tmp_path: Path, setup: str) -> subprocess.CompletedProcess:
+    """Runs one session in tmp_path/app."""
     app, home = tmp_path / "app", tmp_path / "home"
     app.mkdir(exist_ok=True)
     home.mkdir(exist_ok=True)
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen",
            "HOME": str(home), "USERPROFILE": str(home),
            "PYTHONPATH": str(Path(__file__).parents[2])}
-    before = _logs(tmp_path)
     script = _SCRIPT.replace("{setup}", textwrap.indent(textwrap.dedent(setup), "    "))
-    proc = subprocess.run([sys.executable, "-c", script, str(tmp_path / "settings")],
+    return subprocess.run([sys.executable, "-c", script, str(tmp_path / "settings")],
                           capture_output=True, text=True, timeout=120, env=env, cwd=app)
+
+
+def _session(tmp_path: Path, setup: str) -> tuple[subprocess.CompletedProcess, str]:
+    """Runs one session in tmp_path/app; returns its process and its log."""
+    before = _logs(tmp_path)
+    proc = _run(tmp_path, setup)
     new = [p for p in _logs(tmp_path) if p not in before]
     assert len(new) == 1, proc.stderr
     return proc, new[0].read_text(encoding="utf-8")
@@ -197,6 +202,35 @@ def test_the_menu_opens_the_logs_folder(tmp_path):
     proc, _text = _session(tmp_path, _OPEN_LOGS_FOLDER)
     assert proc.returncode == 0, proc.stderr
     assert _opened(proc) == tmp_path / "app" / "logs"
+
+
+def test_the_bar_gives_the_path_when_the_logs_folder_cannot_be_opened(tmp_path):
+    proc, _text = _session(tmp_path, """
+        from PySide6.QtGui import QDesktopServices
+        QDesktopServices.openUrl = lambda url: False
+        def choose():
+            w.open_logs_action.trigger()
+            print("BAR", not w.message_bar.isHidden(), w.message_bar.text.text(), flush=True)
+            w.close()
+        QTimer.singleShot(500, choose)
+    """)
+    assert proc.returncode == 0, proc.stderr
+    folder = tmp_path / "app" / "logs"
+    assert f"BAR True Could not open the logs folder. It is {folder}" in proc.stdout
+
+
+def test_without_a_log_the_menu_item_is_disabled(tmp_path):
+    for folder in (tmp_path / "app", tmp_path / "home" / "ins_sim"):
+        folder.mkdir(parents=True)
+        (folder / "logs").write_text("a file in the way", encoding="utf-8")
+    proc = _run(tmp_path, """
+        def report():
+            print("ENABLED", w.open_logs_action.isEnabled(), flush=True)
+            w.close()
+        QTimer.singleShot(500, report)
+    """)
+    assert proc.returncode == 0, proc.stderr
+    assert "ENABLED False" in proc.stdout
 
 
 def test_a_failure_to_start_is_logged_once(tmp_path):

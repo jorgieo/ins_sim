@@ -122,7 +122,6 @@ class MainWindow(QMainWindow):
         self._pending_partial: PartialRun | None = None
         self._closing = False   # the user chose to quit; close once the run stops
         self._export_job: _ExportJob | None = None
-        self._logs_folder: Path | None = None
 
         # ---- Left control panel -------------------------------------------
         self.file_selector = YamlFileSelector(
@@ -224,8 +223,6 @@ class MainWindow(QMainWindow):
         help_menu = self.menuBar().addMenu("&Help")
         self.open_logs_action = help_menu.addAction("Open &logs folder")
         self.open_logs_action.setEnabled(False)          # until set_logs_folder
-        self.open_logs_action.triggered.connect(
-            lambda: self._open(self._logs_folder, "logs folder"))
         help_menu.addSeparator()
         self.about_action = help_menu.addAction("&About…")
         self.about_action.triggered.connect(self._show_about)
@@ -367,8 +364,12 @@ class MainWindow(QMainWindow):
         self._log(f"Error: {message}", logging.ERROR)
 
     def set_logs_folder(self, folder: Path) -> None:
-        """Says where the session logs are, which enables **Open logs folder**."""
-        self._logs_folder = folder
+        """Says where the session logs are, which enables **Open logs folder**.
+
+        Called once, at the start.
+        """
+        self.open_logs_action.triggered.connect(
+            lambda: self._open(folder, "logs folder"))
         self.open_logs_action.setEnabled(True)
 
     def show_crash(self, log_path: Path) -> None:
