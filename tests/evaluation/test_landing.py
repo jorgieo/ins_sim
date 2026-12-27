@@ -10,8 +10,8 @@ from ins_sim.evaluation.covariance import CovarianceResult
 from ins_sim.evaluation.landing import (_angle_jacobian, approach_angles, landing_assessment,
                                         landing_prediction, wilson_interval)
 from ins_sim.evaluation.monte_carlo import MonteCarloResult
-from ins_sim.trajectory.kinematics import (LandingGate, _last_crossing, _rhumb_line,
-                                           build_trajectory_from_config)
+from ins_sim.trajectory.kinematics import (LandingGate, _landing_gates, _last_crossing,
+                                           _rhumb_line, build_trajectory_from_config)
 
 FT = 0.3048
 SITE = (18.49, -67.13, 80.0, 237.0)     # lat_deg, lon_deg, heading_deg, elevation_ft
@@ -40,7 +40,9 @@ phases:
     after_touchdown: end
 """
 # (phase, label, decision height [ft], crossing height [ft], glide path, limits [deg])
-EXPECTED = [(0, "First", 200.0, 50.0, 3.0, 2.5, 0.7), (3, None, 300.0, 60.0, 3.5, 1.5, 0.5)]
+# The first landing's azimuth limit is a localizer's, for an assumed 10,000 ft
+# runway: 106.68 m x (3352.8 + 872.4) / 3352.8 = 134.44 m, seen from 1163.2 m.
+EXPECTED = [(0, "First", 200.0, 50.0, 3.0, 6.593, 0.7), (3, None, 300.0, 60.0, 3.5, 1.5, 0.5)]
 
 
 @pytest.fixture(scope="module")
@@ -75,7 +77,7 @@ def test_the_truth_passes_each_gate_when_the_gate_says(tau_i, oversample):
     for gate, (phase, label, dh_ft, tch_ft, glide_deg, az, el) in zip(truth.landings, EXPECTED):
         assert (gate.phase, gate.label) == (phase, label)
         assert np.degrees([gate.heading, gate.azimuth_limit, gate.elevation_limit]
-                          ) == pytest.approx([hdg, az, el])
+                          ) == pytest.approx([hdg, az, el], abs=1e-3)
         # The gate and the aim point are both on the glide path
         tan_gamma = np.tan(np.radians(glide_deg))
         assert gate.height == pytest.approx(dh_ft * FT)
@@ -88,6 +90,44 @@ def test_the_truth_passes_each_gate_when_the_gate_says(tau_i, oversample):
         assert bearing == pytest.approx(hdg, abs=0.1)
         assert h_b == pytest.approx((elev_ft + dh_ft) * FT, abs=0.5)
     assert truth.landings[0].t < truth.landings[1].t
+
+
+def _gates(where, defaults="", assess=""):
+    """The gates of two landings, the second with an `assess` of its own."""
+    first, second = MISSION.split("  - {type: takeoff")
+    site = "site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}"
+    text = first.replace(site, where) + "  - {type: takeoff" + second.replace(
+        "assess: {decision_height_ft: 300, azimuth_limit_deg: 1.5, elevation_limit_deg: 0.5}",
+        assess)
+    cfg = read_mission_text(text + defaults)
+    # The limits don't depend on the flight, so any truth will do.
+    truth = build_trajectory_from_config(read_mission_text(MISSION), tau_i=1.0).truth
+    return _landing_gates(cfg, truth, phase_first=[0, 0, 0, 0])
+
+
+# By hand: antenna = length + 1000 ft from the threshold; half-width there
+# 106.68 m, or tan 3 deg x the antenna's distance if that is less; widened to
+# the gate, 872.4 m before the threshold, and seen from 1163.2 m.
+@pytest.mark.parametrize("where, half_width_m, limit_deg", [
+    ('runway: {airport: TJBQ, runway: "08"}', 130.72, 6.412),      # 11,702 ft
+    ('runway: {airport: K00M, runway: "16"}', 109.61, 5.383),      # 3,000 ft: held to 3 deg
+    ('runway: {airport: "US-0219", runway: "lower"}', 134.44, 6.593),   # none: as 10,000 ft
+    ("site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80, "
+     "length_ft: 3000}", 134.44, 6.593)])                          # a site has no length
+def test_the_default_azimuth_limit_is_the_localizers_width(where, half_width_m, limit_deg):
+    gate = _gates(where)[0]
+    assert gate.distance * np.tan(gate.azimuth_limit) == pytest.approx(half_width_m, abs=0.01)
+    assert np.degrees(gate.azimuth_limit) == pytest.approx(limit_deg, abs=1e-3)
+
+
+def test_the_missions_defaults_apply_where_a_landing_gives_no_limit():
+    site = "site: {lat_deg: 18.49, lon_deg: -67.13, elevation_ft: 237, heading_deg: 80}"
+    first, second = _gates(
+        site, "defaults: {decision_height_ft: 250, azimuth_limit_deg: 4, elevation_limit_deg: 1}\n",
+        "assess: {azimuth_limit_deg: 3}")
+    assert np.degrees([first.azimuth_limit, first.elevation_limit]) == pytest.approx([4, 1])
+    assert np.degrees([second.azimuth_limit, second.elevation_limit]) == pytest.approx([3, 1])
+    assert first.height == second.height == pytest.approx(250 * FT)
 
 
 @pytest.mark.parametrize("label, expected", [

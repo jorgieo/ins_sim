@@ -52,11 +52,19 @@ class Defaults:
         bank_angle_deg: Bank angle of the turn onto each waypoint leg [deg].
         max_climb_angle_deg: Steepest climb a phase may fly [deg].
         max_descent_angle_deg: Steepest descent a phase may fly [deg].
+        decision_height_ft: The gate of a landing whose `assess` gives none:
+            where the glide path is this high above the threshold [ft].
+        azimuth_limit_deg: The azimuth limit of such a landing [deg], or
+            None for the width of the runway's localizer at the gate.
+        elevation_limit_deg: The elevation limit of such a landing [deg].
     """
 
     bank_angle_deg: float = 25.0
     max_climb_angle_deg: float = 15.0
     max_descent_angle_deg: float = 6.0
+    decision_height_ft: float = 200.0
+    azimuth_limit_deg: float | None = None
+    elevation_limit_deg: float = 0.7
 
 
 @dataclass(kw_only=True)
@@ -393,7 +401,7 @@ class LandingAssessment:
     """The gate and limits a landing is judged by: the file's `assess`.
 
     The aim point is where the glide path meets the runway, short of the
-    touchdown.
+    touchdown. A value of None is taken from the mission's `Defaults`.
 
     Attributes:
         decision_height_ft: The gate is where the glide path is this high
@@ -404,9 +412,9 @@ class LandingAssessment:
             point, above or below the glide path [deg].
     """
 
-    decision_height_ft: float = 200.0
-    azimuth_limit_deg: float = 2.5
-    elevation_limit_deg: float = 0.7
+    decision_height_ft: float | None = None
+    azimuth_limit_deg: float | None = None
+    elevation_limit_deg: float | None = None
 
 
 @dataclass(kw_only=True)
@@ -426,7 +434,7 @@ class Landing:
         rollout_decel_mps2: Deceleration on a stop's rollout [m/s²], or
             None for 2.
         assess: The gate and limits for the landing-success estimate, or
-            None for their defaults.
+            None for the mission's `Defaults`.
         label: A short name for the phase, or None.
     """
 
@@ -712,6 +720,8 @@ def dump_mission(mission: Mission) -> str:
           bank_angle_deg: 25.0
           max_climb_angle_deg: 15.0
           max_descent_angle_deg: 6.0
+          decision_height_ft: 200.0
+          elevation_limit_deg: 0.7
         simulation_time:
           dt_s: 0.1
         phases:
@@ -771,7 +781,7 @@ def validate(mission: Mission, name: str = "mission.yaml") -> None:
         >>> validate(mission, name="draft")
         Traceback (most recent call last):
         ...
-        ins_sim.config.checks.ConfigError: draft, line 17: phase 1 (climb "Up"): `pitch_deg` must not be 0
+        ins_sim.config.checks.ConfigError: draft, line 19: phase 1 (climb "Up"): `pitch_deg` must not be 0
     """
     _checked(mission, name, need_dt=False)
 

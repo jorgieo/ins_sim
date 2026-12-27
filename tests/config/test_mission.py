@@ -494,17 +494,17 @@ def test_landings_and_their_defaults(tmp_path):
         touchdown=Touchdown(distance_m=450.0, speed_kt=120.0), rollout_decel_mps2=1.5,
         assess=LandingAssessment(decision_height_ft=250.0), label="Field")
     assert field.after_touchdown == "stop"
-    assert LandingAssessment() == LandingAssessment(decision_height_ft=200.0,
-                                                    azimuth_limit_deg=2.5,
-                                                    elevation_limit_deg=0.7)
+    assert field.assess.elevation_limit_deg is None         # the mission's `defaults` give it
 
 
 def test_the_models_landing_defaults_are_the_readers():
-    from ins_sim.config.checks import LANDING_SECTIONS, AFTER_TOUCHDOWN
-    for cls, name in ((Approach, "approach"), (Touchdown, "touchdown"),
-                      (LandingAssessment, "assess")):
+    from ins_sim.config.checks import AFTER_TOUCHDOWN, LANDING_LIMITS, LANDING_SECTIONS
+    for cls, name in ((Approach, "approach"), (Touchdown, "touchdown")):
         defaults = {f.name: (None if f.default is MISSING else f.default) for f in fields(cls)}
         assert defaults == LANDING_SECTIONS[name]
+    # A landing leaves its limits to the mission's defaults.
+    assert {f.name for f in fields(LandingAssessment)} == set(LANDING_LIMITS)
+    assert LandingAssessment() == LandingAssessment(**dict.fromkeys(LANDING_LIMITS))
     assert Landing.__dataclass_fields__["after_touchdown"].default == AFTER_TOUCHDOWN[0]
 
 

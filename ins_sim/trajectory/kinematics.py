@@ -23,7 +23,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
 from ins_sim.config.checks import (ConfigError, LANDING_SECTIONS, ROLLOUT_DECEL_MPS2,
-                                    flare_shape, read_mission)
+                                    flare_shape, landing_limits, read_mission)
 from ins_sim.core.atmosphere import mach_to_speed
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
@@ -1937,6 +1937,39 @@ def _last_crossing(x, level):
     return k + float((x[k] - level) / (x[k] - x[k + 1]))
 
 
+# An ILS localizer's full-scale deflection: 350 ft to each side at the
+# threshold (FAA AIM 1-1-9), and never more than 3° (ICAO Annex 10,
+# 3.1.3.7.1: a course sector of 6° at most).
+_LOCALIZER_HALF_WIDTH = 350.0 * _FT
+_LOCALIZER_MAX_ANGLE = np.radians(3.0)
+# Assumed: how far past the end of the runway the antenna stands, and the
+# length of a runway whose length isn't known.
+_LOCALIZER_SETBACK = 1000.0 * _FT
+_ASSUMED_RUNWAY_FT = 10_000.0
+
+
+def _localizer_limit(before_threshold, distance, length_ft):
+    """The azimuth limit that matches a localizer's full-scale deflection at the gate.
+
+    A localizer's angle is measured from its antenna, past the far end of
+    the runway, and set to reach `_LOCALIZER_HALF_WIDTH` to each side at the
+    threshold, but at most `_LOCALIZER_MAX_ANGLE`. A landing's azimuth is
+    measured from the aim point, much nearer, so the same width is a
+    larger angle.
+
+    Args:
+        before_threshold: Distance from the gate to the threshold [m].
+        distance: Distance from the gate to the aim point [m].
+        length_ft: Length of the runway [ft], or None when it isn't known.
+
+    Returns:
+        float: The limit, seen from the aim point [rad].
+    """
+    antenna = (length_ft or _ASSUMED_RUNWAY_FT) * _FT + _LOCALIZER_SETBACK
+    slope = min(_LOCALIZER_HALF_WIDTH / antenna, np.tan(_LOCALIZER_MAX_ANGLE))
+    return float(np.arctan2(slope * (antenna + before_threshold), distance))
+
+
 def _landing_gates(cfg, truth, phase_first):
     """Finds where the truth passes each landing's decision-height gate.
 
@@ -1953,12 +1986,12 @@ def _landing_gates(cfg, truth, phase_first):
     for i, phase in enumerate(cfg["phases"]):
         if phase["type"] != "landing":
             continue
-        approach, assess = ({**LANDING_SECTIONS[key], **(phase.get(key) or {})}
-                            for key in ("approach", "assess"))
+        approach = {**LANDING_SECTIONS["approach"], **(phase.get("approach") or {})}
+        limits = landing_limits(phase, cfg["defaults"])
         site = phase["site"]
         heading = np.radians(float(site["heading_deg"]))
         tan_gamma = np.tan(np.radians(float(approach["glide_path_deg"])))
-        height = float(assess["decision_height_ft"]) * _FT
+        height = float(limits["decision_height_ft"]) * _FT
         crossing = float(approach["threshold_crossing_height_ft"]) * _FT
         before_threshold = (height - crossing) / tan_gamma
 
@@ -1976,13 +2009,17 @@ def _landing_gates(cfg, truth, phase_first):
                    + d_lambda * (R_E + h) * np.cos(lat) * np.sin(heading))
         t = truth.t[first] + _last_crossing(before, before_threshold) * truth.tau_i
 
+        distance = float(height / tan_gamma)
+        azimuth_limit = limits["azimuth_limit_deg"]
+        length_ft = site.get("length_ft") if "runway" in phase else None
         gates.append(LandingGate(
             # On one line, as in the checker's messages; a blank label names nothing
             phase=i, label=" ".join(phase.get("label", "").split()) or None,
             t=float(t), heading=float(heading),
-            distance=float(height / tan_gamma), height=height,
-            azimuth_limit=float(np.radians(float(assess["azimuth_limit_deg"]))),
-            elevation_limit=float(np.radians(float(assess["elevation_limit_deg"])))))
+            distance=distance, height=height,
+            azimuth_limit=(_localizer_limit(before_threshold, distance, length_ft)
+                           if azimuth_limit is None else float(np.radians(float(azimuth_limit)))),
+            elevation_limit=float(np.radians(float(limits["elevation_limit_deg"])))))
     return tuple(gates)
 
 

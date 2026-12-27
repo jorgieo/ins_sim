@@ -73,7 +73,6 @@ phases:
       distance_m: 400.0
       speed_kt:   125.0
     after_touchdown: stop
-    assess:                      # the limits of the landing-success estimate
+    assess:                      # for the landing-success estimate
       decision_height_ft:  200.0
-      azimuth_limit_deg:   2.5
-      elevation_limit_deg: 0.7
+      elevation_limit_deg: 0.7   # the azimuth limit is the localizer's width

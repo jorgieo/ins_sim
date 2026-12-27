@@ -178,11 +178,13 @@ def test_a_format_1_file_reads_the_same_as_its_format_2_twin(tmp_path, marked):
 def test_defaults_are_read_and_filled_in(tmp_path):
     text = MISSION_2.replace("  bank_angle_deg: 25.0", "  bank_angle_deg: 30\n  max_climb_angle_deg: 12", 1)
     assert read_mission(_write(tmp_path, text))["defaults"] == {
-        "bank_angle_deg": 30, "max_climb_angle_deg": 12, "max_descent_angle_deg": 6.0}
+        "bank_angle_deg": 30, "max_climb_angle_deg": 12, "max_descent_angle_deg": 6.0,
+        "decision_height_ft": 200.0, "azimuth_limit_deg": None, "elevation_limit_deg": 0.7}
     text = re.sub(r"^defaults:\n(?:[ \t]+.*\n)+", "", MISSION_2, flags=re.M)
     assert "defaults" not in text
     assert read_mission(_write(tmp_path, text))["defaults"] == {
-        "bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0}
+        "bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0,
+        "decision_height_ft": 200.0, "azimuth_limit_deg": None, "elevation_limit_deg": 0.7}
 
 
 def test_format_1_without_a_bank_angle_gets_the_default(tmp_path):
@@ -959,13 +961,15 @@ def test_a_sortie_with_landings_is_read(tmp_path):
     # A runway's threshold is put in `site`, so the builder reads one either way.
     assert data["phases"][0]["site"] == {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
                                          "elevation_ft": end.elevation_ft,
-                                         "heading_deg": end.heading_deg}
+                                         "heading_deg": end.heading_deg,
+                                         "length_ft": end.length_ft}
     assert data["phases"][6]["site"]["elevation_ft"] == 237
 
 
 @pytest.mark.parametrize("edit", [
     lambda t: t.replace("    after_touchdown: end\n", ""),           # stop, the default, last
     lambda t: t.replace("      decision_height_ft: 250\n", ""),      # an empty `assess`
+    lambda t: t + "defaults: {decision_height_ft: 230, azimuth_limit_deg: 4}\n",
     lambda t: t.replace("distance_m: 450", "distance_m: 370"),       # just hard enough
     lambda t: t.replace("distance_m: 450", "distance_m: 510"),       # starts on the threshold
 ])
@@ -1048,6 +1052,11 @@ def test_landing_variants_that_pass(tmp_path, edit):
                                                       "      elevation_limit_deg: 90\n"),
      r"elevation_limit_deg: 90", 'phase 4 (landing "Full stop"), `assess`: '
      "`elevation_limit_deg` must be below 90"),
+    (lambda t: t + "defaults: {decision_height_ft: 40}\n", r"type: landing\n    label: Touch",
+     'phase 1 (landing "Touch and go"), `defaults`: the `decision_height_ft` of 40 ft must be '
+     "above the threshold crossing height, 50 ft"),
+    (lambda t: t + "defaults: {azimuth_limit_deg: 90}\n", r"defaults: \{azimuth",
+     "`defaults`: `azimuth_limit_deg` must be below 90"),
     (lambda t: t.replace("    assess:\n      decision_height_ft: 250\n", "    assess: strict\n"),
      r"assess: strict", 'phase 4 (landing "Full stop"): `assess` must be a mapping of keys'),
     # After touchdown, and what may follow

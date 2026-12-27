@@ -109,7 +109,7 @@ it can touch and go, or end the mission at touchdown.
 aircraft guided by its INS alone would be close enough to the glide path
 200 ft above the threshold. Expect a very low P(success) here. After 70
 minutes the packaged navigation-grade INS is typically off by about 2 km,
-and 2.5° allows only about 50 m to either side at that point. An aircraft
+and the limits allow about 130 m to either side at that point. An aircraft
 would need another aid to land, such as GNSS or an instrument landing
 system, neither of which ins_sim models.
 [Landings](results.md#landings) explains the result.

@@ -174,6 +174,11 @@ version may change the API.
   the gate and the same angles, along-track error included.
   `CovarianceResult` gains `cov_ND` and `cov_ED`, which its constructor
   now requires, and `cov_delta_r_eb_n`, the whole matrix. ([#173])
+- **Landing limits like a real ILS.** Without an `azimuth_limit_deg`, a
+  landing is judged by the width of the runway's localizer at the gate,
+  131 m to either side at BQN's runway 08. The limits and the decision
+  height can also be set once for a whole mission, under `defaults`; a
+  landing's own `assess` wins. ([#293])
 - **Landing cards in the app.** After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's
@@ -496,6 +501,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
+[#293]: https://github.com/jorgieo/ins_sim/issues/293
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
 [#295]: https://github.com/jorgieo/ins_sim/issues/295
 [#296]: https://github.com/jorgieo/ins_sim/issues/296

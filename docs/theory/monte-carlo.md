@@ -184,20 +184,41 @@ the glide path.
 
 #### What the default limits mean { #landing-limits }
 
-The defaults, 2.5° in azimuth and 0.7° in elevation, are about the
-full-scale needle deflections of an instrument landing system (ILS). They
-are a starting point, not a certification standard. At the default gate
-they allow 51 m to either side, and 14 m above or below the glide path.
+The defaults are the full-scale needle deflections of an instrument landing
+system (ILS). They are a starting point, not a certification standard. At
+the default gate of runway 08 at BQN they allow 131 m to either side, and
+14 m above or below the glide path.
 
-- **In elevation** the comparison is direct. An ILS glide-slope beam is
-  1.4° wide, 0.7° to each side, and its transmitter stands near the aim
-  point.[^aim]
-- **In azimuth ins_sim is stricter than an ILS.** The localizer's angle is
-  measured from its antenna at the *far* end of the runway, and it is set to
-  350 ft (107 m) to either side at the threshold.[^aim] The same angle seen
-  from the aim point is much tighter: ins_sim allows 51 m at the gate, which
-  is still 870 m short of the threshold. To allow 107 m there, set
-  `azimuth_limit_deg` to about 5.2.
+- **In elevation** the limit is 0.7°. An ILS glide-slope beam is 1.4° wide,
+  0.7° to each side, and its transmitter stands near the aim point.[^aim]
+- **In azimuth** the limit is as wide as the runway's localizer at the gate.
+  A localizer's angle is measured from its antenna, past the *far* end of
+  the runway, and it is set to 350 ft (107 m) to either side at the
+  threshold,[^aim] but to no more than 3°.[^annex10] The beam widens on the
+  way out to the gate.
+
+With the antenna \(D\) from the threshold and the gate \(b\) before it, the
+beam reaches \(w\) to either side at the gate. Seen from the aim point, a
+distance \(d\) from the gate, that is the limit \(\alpha_{max}\):
+
+$$
+w = (D + b)\,\min\!\left(\frac{107\ \text{m}}{D},\ \tan 3°\right),
+\qquad
+\alpha_{max} = \operatorname{atan}\frac{w}{d}
+$$
+
+At runway 08, \(D\) = 3872 m, \(b\) = 872 m and \(d\) = 1163 m give 131 m and
+6.4°. The 3° applies to runways shorter than about 5,700 ft (1.7 km).
+
+Two values are assumptions. The antenna is taken to stand 1,000 ft past the
+end of the runway: the real distance differs from runway to runway. And a
+runway without a length in the runway table, or a landing at a `site`,
+counts as 10,000 ft long. The limit changes slowly with the length: 131 m
+at 11,700 ft, 134 m at 10,000 ft and 110 m at 3,000 ft.
+
+To use other limits, give them in the landing's
+[`assess`](../reference/mission-yaml.md#assess), or once for the whole
+mission in its [`defaults`](../reference/mission-yaml.md#defaults).
 
 #### How long an INS can guide a landing
 
@@ -210,8 +231,9 @@ from farther and farther out, with the packaged navigation-grade IMU:
 
 Two different errors stand in the way:
 
-- **Across the approach**, the error is the INS's own drift. It passes the
-  51 m limit within the first ten minutes and keeps growing.
+- **Across the approach**, the error is the INS's own drift. After ten
+  minutes its standard deviation is already close to the 131 m limit, and
+  it keeps growing.
 - **Off the glide path**, the error is about 31 m from the start, twice the
   14 m allowed. That is the [barometer](vertical-channel.md#barometer-error-model),
   which holds the height, so a better IMU doesn't reduce it. Later the
@@ -422,3 +444,5 @@ above:
     score interval of a proportion.
 [^aim]: [FAA, *Aeronautical Information Manual*](../reference/bibliography.md#faa-aim),
     section 1-1-9, for the widths of the localizer and glide slope.
+[^annex10]: [ICAO, *Annex 10*, Volume I](../reference/bibliography.md#icao-annex10),
+    section 3.1.3.7.1: the course sector, both sides together, is at most 6°.

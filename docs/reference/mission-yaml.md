@@ -150,21 +150,25 @@ starting point exactly as given.
 
 ## defaults
 
-Every key is optional, and must be above 0 and below 90.
+Every key is optional. Each must be above 0, and an angle below 90.
 
 | Key | Default | Unit | Meaning |
 | --- | ------- | ---- | ------- |
 | `bank_angle_deg` | 25 | ° | Bank angle of the turn onto a waypoint leg, of a landing's turns onto the final, and of a pattern that gives none of its own |
 | `max_climb_angle_deg` | 15 | ° | Steepest climb on a waypoint leg, over a pattern's [`exit`](#pattern-exit) and on the way to a landing's final |
 | `max_descent_angle_deg` | 6 | ° | Steepest descent on the same, and the steepest `glide_path_deg` of a landing |
+| `decision_height_ft` | 200 | ft | The gate of every landing whose [`assess`](#assess) gives none |
+| `azimuth_limit_deg` | the localizer's width | ° | The azimuth limit of every landing whose `assess` gives none |
+| `elevation_limit_deg` | 0.7 | ° | The elevation limit of every landing whose `assess` gives none |
 
-The limits don't apply to a [`climb`](#climb) or a [`takeoff`](#takeoff),
+The climb and descent limits don't apply to a [`climb`](#climb) or a [`takeoff`](#takeoff),
 which fly the angle they give.
 
 ```yaml
 defaults:
   bank_angle_deg: 20.0
   max_descent_angle_deg: 4.0
+  azimuth_limit_deg: 5.0
 ```
 
 ## simulation_time
@@ -341,12 +345,12 @@ landing; published approach procedures are not modelled.
   rollout_decel_mps2: 2.0
   assess:
     decision_height_ft: 200.0
-    azimuth_limit_deg: 2.5
+    azimuth_limit_deg: 6.4
     elevation_limit_deg: 0.7
 ```
 
 Only the runway or site and the two speeds are required; every other value
-above is the default.
+above is the default, with the azimuth limit rounded.
 
 #### approach
 
@@ -405,20 +409,23 @@ final, and a trial succeeds if it would be within both limits there. The
 angles are seen from the aim point, where the glide path meets the runway,
 a little short of the touchdown.
 
-Every landing is assessed: without `assess`, or without some of its keys,
-the defaults are used. [Landings](../guide/results.md#landings) explains
+Every landing is assessed. A value that `assess` doesn't give comes from the
+mission's [`defaults`](#defaults), and from the table below if they don't
+give it either. [Landings](../guide/results.md#landings) explains
 the results.
 
 | Key | Default | Unit | Meaning |
 | --- | ------- | ---- | ------- |
 | `decision_height_ft` | 200 | ft | The gate is where the glide path is this high above the threshold. It must be above the `threshold_crossing_height_ft`, and low enough for the gate to be on the final. |
-| `azimuth_limit_deg` | 2.5 | ° | Largest error to either side of the approach, above 0 and below 90 |
+| `azimuth_limit_deg` | the localizer's width | ° | Largest error to either side of the approach, above 0 and below 90 |
 | `elevation_limit_deg` | 0.7 | ° | Largest error above or below the glide path, above 0 and below 90 |
 
-The default limits are about the full-scale deflections of an ILS
-localizer and glide slope: a starting point, not a certification standard.
-In azimuth they are stricter than a real localizer, whose angle is measured
-from the far end of the runway. See
+The default limits are the full-scale deflections of an ILS localizer and
+glide slope: a starting point, not a certification standard. In azimuth the
+default is worked out for each landing from the runway's length: 6.4° at
+runway 08 at BQN, or 131 m to either side at the gate. For a `site`, or a
+runway without a length in the runway table, a length of 10,000 ft is
+assumed. See
 [What the default limits mean](../theory/monte-carlo.md#landing-limits).
 
 ## Patterns

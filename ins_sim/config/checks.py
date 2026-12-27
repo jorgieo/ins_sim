@@ -65,8 +65,14 @@ START_KEYS = {
     "on_ground": ("lat_deg", "lon_deg", "elevation_ft", "heading_deg"),
     "airborne": ("lat_deg", "lon_deg", "alt_ft", "heading_deg", "speed_kt"),
 }
-#: The format 2 `defaults` and their values when a file leaves them out [deg].
-DEFAULTS = {"bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0}
+#: The gate and limits a landing is judged by, and their values when neither
+#: the landing's `assess` nor the mission's `defaults` gives them. The azimuth
+#: limit's, None, is a localizer's width at the gate, worked out per landing.
+LANDING_LIMITS = {"decision_height_ft": 200.0, "azimuth_limit_deg": None,
+                  "elevation_limit_deg": 0.7}
+#: The format 2 `defaults` and their values when a file leaves them out.
+DEFAULTS = {"bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0,
+            **LANDING_LIMITS}
 #: Phases that take their heading from the format 2 start, not a key of their own.
 _HEADING_FROM_START = ("ground_roll", "takeoff")
 
@@ -76,8 +82,6 @@ LANDING_SECTIONS = {
     "approach": {"final_length_nm": 5.0, "glide_path_deg": 3.0, "speed_kt": None,
                  "threshold_crossing_height_ft": 50.0},
     "touchdown": {"distance_m": 400.0, "speed_kt": None},
-    "assess": {"decision_height_ft": 200.0, "azimuth_limit_deg": 2.5,
-               "elevation_limit_deg": 0.7},
 }
 #: What a landing does after touching down; the first is the default.
 AFTER_TOUCHDOWN = ("stop", "touch_and_go", "end")
@@ -356,7 +360,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         defaults = check.section(data, "defaults", required=False) or {}
         for key in DEFAULTS:
             check.number(defaults, key, "`defaults`", required=False, known=DEFAULTS,
-                         above=0, below=90)
+                         above=0, below=90 if key.endswith("_deg") else None)
 
     sim = check.section(data, "simulation_time")
     if need_dt:                          # otherwise dt_s is never read
@@ -537,7 +541,8 @@ def _resolve_runway(check: _Checker, m: _Map, key: str, where: str) -> dict:
 
     Returns:
         dict: The runway end's ``lat_deg``, ``lon_deg``, ``elevation_ft``
-            and ``heading_deg``, as a site gives them.
+            and ``heading_deg``, as a site gives them, and its
+            ``length_ft``, None where the table has none.
     """
     from ins_sim.config.runways import RunwayNotFoundError
 
@@ -577,7 +582,8 @@ def _resolve_runway(check: _Checker, m: _Map, key: str, where: str) -> dict:
         check.fail(ref.line, f"{where}: the runway table has no elevation for "
                              f"{end.airport} {end.runway}, so give `elevation_ft`")
     return {"lat_deg": end.lat_deg, "lon_deg": end.lon_deg,
-            "elevation_ft": elevation_ft, "heading_deg": end.heading_deg}
+            "elevation_ft": elevation_ft, "heading_deg": end.heading_deg,
+            "length_ft": end.length_ft}
 
 
 def _find_runway_or_padded(airport: str, runway: str, raw):
@@ -619,6 +625,20 @@ def _submap(check: _Checker, m: _Map, key: str, where: str) -> _Map:
         check.fail(m.key_lines[key], f"{where}: `{key}` must be a mapping of keys")
     value.line = m.key_lines[key]
     return value
+
+
+def landing_limits(phase: dict, defaults: dict) -> dict:
+    """The gate and limits a landing is judged by.
+
+    Args:
+        phase: The landing.
+        defaults: The mission's `defaults`, every one filled in.
+
+    Returns:
+        dict: The values of `LANDING_LIMITS`: the landing's own from its
+            `assess`, and the mission's for the rest.
+    """
+    return {**{key: defaults[key] for key in LANDING_LIMITS}, **(phase.get("assess") or {})}
 
 
 def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
@@ -669,7 +689,11 @@ def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
                                                       "distance_m") else
                             {"above": 0, **({"below": 90} if key.endswith("_deg") else {})}))
         sections[name] = {**keys, **sub}
-    approach, touchdown, assess = (sections[k] for k in ("approach", "touchdown", "assess"))
+    approach, touchdown = sections["approach"], sections["touchdown"]
+    own = _submap(check, phase, "assess", where) if "assess" in phase else {}
+    for key in LANDING_LIMITS:
+        check.number(own, key, f"{where}, `assess`", required=False, above=0,
+                     below=90 if key.endswith("_deg") else None)
 
     glide_deg = float(approach["glide_path_deg"])
     limit = defaults["max_descent_angle_deg"]
@@ -683,17 +707,18 @@ def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
                    f"faster than the approach's {approach['speed_kt']:g}; the flare "
                    "slows down")
     tch_ft = float(approach["threshold_crossing_height_ft"])
-    dh_ft = float(assess["decision_height_ft"])
+    dh_ft = float(landing_limits(phase, defaults)["decision_height_ft"])
+    dh_from = "assess" if "decision_height_ft" in own else "defaults"
     if dh_ft <= tch_ft:
         check.fail(_line(phase, "assess", "decision_height_ft"),
-                   f"{where}, `assess`: the `decision_height_ft` of {dh_ft:g} ft must be "
+                   f"{where}, `{dh_from}`: the `decision_height_ft` of {dh_ft:g} ft must be "
                    f"above the threshold crossing height, {tch_ft:g} ft, for the gate to "
                    "be on the final")
     gate_nm = (dh_ft - tch_ft) * 0.3048 / math.tan(math.radians(glide_deg)) / 1852.0
     final_nm = float(approach["final_length_nm"])
     if gate_nm > final_nm:
         check.fail(_line(phase, "assess", "decision_height_ft"),
-                   f"{where}, `assess`: at a `decision_height_ft` of {dh_ft:g} ft the gate "
+                   f"{where}, `{dh_from}`: at a `decision_height_ft` of {dh_ft:g} ft the gate "
                    f"is {gate_nm:.2f} NM from the threshold, beyond the final of "
                    f"{final_nm:g} NM")
 
