@@ -72,7 +72,10 @@ else:
             return True
 
         def kill(self) -> None:
-            os.kill(self._pid, signal.SIGKILL)
+            try:
+                os.kill(self._pid, signal.SIGKILL)
+            except ProcessLookupError:           # it has just ended
+                pass
 
         def close(self) -> None:
             pass
