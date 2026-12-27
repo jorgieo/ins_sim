@@ -2696,6 +2696,9 @@ version may change the API.</p>
 <li><strong>A rare crash at the end of a run.</strong> The app could crash as a run
   finished, failed or was cancelled, because two threads could delete the
   same object at the same moment. (<a href="https://github.com/jorgieo/ins_sim/issues/297">#297</a>)</li>
+<li><strong>No worker processes stay behind after a crash.</strong> If the app crashed or
+  was killed during a run, the processes that ran the trials stayed open,
+  holding hundreds of MB. They now end with the app. (<a href="https://github.com/jorgieo/ins_sim/issues/301">#301</a>)</li>
 <li><strong>Waypoint legs reach their waypoints.</strong> A leg's heading and length
   were worked out from where the turn onto it began, on a flat Earth, so
   the track passed kilometres from the fix: 3.5 to 5.6 km on the packaged
