@@ -11,6 +11,7 @@ position-error percentile over time. See the
 import multiprocessing
 import os
 import sys
+import threading
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from typing import TYPE_CHECKING, Literal, NamedTuple
@@ -248,6 +249,28 @@ def lower_process_priority() -> None:
         pass
 
 
+def init_worker() -> None:
+    """Prepares a worker process; every pool's initializer calls it.
+
+    Lowers its priority, and makes it end when the process that started it
+    is gone. Without that, the workers of an app that crashed or was killed
+    would stay for good: each waits for work on a queue whose sending end it
+    also holds, so the queue never closes (#301).
+    """
+    lower_process_priority()
+    parent = multiprocessing.parent_process()
+    if parent is not None:
+        threading.Thread(target=_exit_with, args=(parent,), daemon=True,
+                         name="exit with the app").start()
+
+
+def _exit_with(parent) -> None:
+    parent.join()
+    # Not sys.exit, which would end only this thread. Nobody is left to
+    # receive the results, and a worker has nothing to save.
+    os._exit(1)
+
+
 # Seconds between checks of should_stop while waiting for parallel trials.
 _POLL_S = 0.1
 
@@ -257,7 +280,7 @@ _worker_state: dict = {}
 
 
 def _init_worker(truth: "TruthTrajectory", spec: IMUSpec, options: dict) -> None:
-    lower_process_priority()
+    init_worker()
     _worker_state.update(truth=truth, spec=spec, options=options)
 
 
