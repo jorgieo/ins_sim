@@ -122,6 +122,7 @@ class MainWindow(QMainWindow):
         self._pending_partial: PartialRun | None = None
         self._closing = False   # the user chose to quit; close once the run stops
         self._export_job: _ExportJob | None = None
+        self._logs_folder: Path | None = None
 
         # ---- Left control panel -------------------------------------------
         self.file_selector = YamlFileSelector(
@@ -221,6 +222,11 @@ class MainWindow(QMainWindow):
             "&Reset settings to defaults")
         self.reset_settings_action.triggered.connect(self.reset_settings)
         help_menu = self.menuBar().addMenu("&Help")
+        self.open_logs_action = help_menu.addAction("Open &logs folder")
+        self.open_logs_action.setEnabled(False)          # until set_logs_folder
+        self.open_logs_action.triggered.connect(
+            lambda: self._open(self._logs_folder, "logs folder"))
+        help_menu.addSeparator()
         self.about_action = help_menu.addAction("&About…")
         self.about_action.triggered.connect(self._show_about)
 
@@ -360,16 +366,22 @@ class MainWindow(QMainWindow):
         self.message_bar.show_message(message)
         self._log(f"Error: {message}", logging.ERROR)
 
+    def set_logs_folder(self, folder: Path) -> None:
+        """Says where the session logs are, which enables **Open logs folder**."""
+        self._logs_folder = folder
+        self.open_logs_action.setEnabled(True)
+
     def show_crash(self, log_path: Path) -> None:
         """Says that the last session ended unexpectedly, and offers its log."""
         _logger.info("The last session ended unexpectedly; its log is %s", log_path)
         self.message_bar.show_message(
             "The last session ended unexpectedly. Its log may show why.",
-            "Open log", lambda: self._open_log(log_path))
+            "Open log", lambda: self._open(log_path, "log"))
 
-    def _open_log(self, path: Path) -> None:
+    def _open(self, path: Path, what: str) -> None:
+        """Opens a file or folder in the system's program for it."""
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
-            self.message_bar.show_message(f"Could not open the log. It is {path}")
+            self.message_bar.show_message(f"Could not open the {what}. It is {path}")
 
     def _log(self, text: str, level: int = logging.INFO) -> None:
         """Adds a line to the log panel, and to the session's log.

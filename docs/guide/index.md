@@ -217,10 +217,10 @@ with np.load("bqn_departure_2026-12-03_141502/results.npz") as run:
 ## Session logs
 
 The app writes a log file each time it runs, so there is something to look
-at after a run fails or the app crashes. The files are in a `logs` folder
-beside `trajectories` (see [Missions and IMU specs](#missions-and-imu-specs)),
-named after the time the app started, such as
-`ins_sim_2026-12-25_141502.log`. If that folder can't be written, they go
+at after a run fails or the app crashes. **Help → Open logs folder** shows
+the files. They are in a `logs` folder beside `trajectories` (see
+[Missions and IMU specs](#missions-and-imu-specs)), named after the time the
+app started, such as `ins_sim_2026-12-25_141502.log`. If that folder can't be written, they go
 to `ins_sim/logs` in your home folder. The app keeps the last 10 and
 deletes older ones when it starts.
 

@@ -211,6 +211,7 @@ def main() -> None:
         raise
     _logger.info("The window is open")
     if log is not None:
+        window.set_logs_folder(log.path.parent)
         if log.crashed is not None:
             window.show_crash(log.crashed)
             session_log.mark_reported(log.crashed)
