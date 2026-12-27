@@ -1055,6 +1055,10 @@ def test_landing_variants_that_pass(tmp_path, edit):
     (lambda t: t + "defaults: {decision_height_ft: 40}\n", r"type: landing\n    label: Touch",
      'phase 1 (landing "Touch and go"), `defaults`: the `decision_height_ft` of 40 ft must be '
      "above the threshold crossing height, 50 ft"),
+    (lambda t: t.replace("      decision_height_ft: 250\n", "      azimuth_limit_deg: 5\n")
+     + "defaults: {decision_height_ft: 54}\n", _FULL_STOP,        # not the `assess` line
+     'phase 4 (landing "Full stop"), `defaults`: the `decision_height_ft` of 54 ft must be '
+     "above the threshold crossing height, 55 ft"),
     (lambda t: t + "defaults: {azimuth_limit_deg: 90}\n", r"defaults: \{azimuth",
      "`defaults`: `azimuth_limit_deg` must be below 90"),
     (lambda t: t.replace("    assess:\n      decision_height_ft: 250\n", "    assess: strict\n"),

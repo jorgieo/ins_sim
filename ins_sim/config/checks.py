@@ -708,16 +708,17 @@ def _check_landing(check: _Checker, phase: _Map, where: str, defaults: dict,
                    "slows down")
     tch_ft = float(approach["threshold_crossing_height_ft"])
     dh_ft = float(landing_limits(phase, defaults)["decision_height_ft"])
-    dh_from = "assess" if "decision_height_ft" in own else "defaults"
+    dh_from, dh_line = (("assess", own.key_lines["decision_height_ft"])
+                        if "decision_height_ft" in own else ("defaults", phase.line))
     if dh_ft <= tch_ft:
-        check.fail(_line(phase, "assess", "decision_height_ft"),
+        check.fail(dh_line,
                    f"{where}, `{dh_from}`: the `decision_height_ft` of {dh_ft:g} ft must be "
                    f"above the threshold crossing height, {tch_ft:g} ft, for the gate to "
                    "be on the final")
     gate_nm = (dh_ft - tch_ft) * 0.3048 / math.tan(math.radians(glide_deg)) / 1852.0
     final_nm = float(approach["final_length_nm"])
     if gate_nm > final_nm:
-        check.fail(_line(phase, "assess", "decision_height_ft"),
+        check.fail(dh_line,
                    f"{where}, `{dh_from}`: at a `decision_height_ft` of {dh_ft:g} ft the gate "
                    f"is {gate_nm:.2f} NM from the threshold, beyond the final of "
                    f"{final_nm:g} NM")

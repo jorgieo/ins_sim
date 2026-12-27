@@ -520,6 +520,14 @@ def test_landings_round_trip(tmp_path):
     validate(mission)
 
 
+def test_mission_wide_landing_limits_round_trip(tmp_path):
+    limits = "defaults: {decision_height_ft: 230, azimuth_limit_deg: 4, elevation_limit_deg: 1}\n"
+    mission = _model(tmp_path, LANDINGS + limits)
+    assert mission.defaults == Defaults(decision_height_ft=230.0, azimuth_limit_deg=4.0,
+                                        elevation_limit_deg=1.0)
+    assert _reread(tmp_path, mission) == mission
+
+
 def test_a_landing_is_flown_to_touchdown(tmp_path):
     # The approach and the flare are flown, down to touching down at the
     # aim point; the rollout comes next.
