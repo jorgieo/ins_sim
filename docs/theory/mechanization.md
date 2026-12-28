@@ -405,7 +405,10 @@ step 5. A 0.01 °/h gyro bias moves it 1.3 km in an hour.
       [Vertical channel](vertical-channel.md)).
     - **No aiding.** Apart from the barometer, nothing corrects the
       navigator: there is no GNSS or other measurement update.
-    - **Not over the poles**, where the NED frame is undefined.
+    - **Not over the poles in NED**, which is undefined there. With
+      `nav_frame="wander"`, `strapdown_navgrade` takes the same steps in a
+      [wander-azimuth frame](notation.md#frames), which also works at the
+      poles. The missions, the error measures and the app don't use it yet.
 
 ## In the code
 
@@ -415,7 +418,7 @@ step 5. A 0.01 °/h gyro bias moves it 1.3 km in an hour.
 | Coning correction | \(\boldsymbol{\phi}_k\) | [`coning_correction`][ins_sim.navigation.strapdown.coning_correction] |
 | Rotation and sculling corrections | \(\Delta\mathbf{v}^{b}\) | [`sculling_correction`][ins_sim.navigation.strapdown.sculling_correction] |
 | Initial state | \(L_b\), \(\lambda_b\), \(h_b\), \(\vvec{eb}{n}\), \(\qvec{b}{n}\) | [`NavState`][ins_sim.navigation.strapdown.NavState] |
-| Output history | Every state, plus \(\rvec{lb}{l}\) | [`NavSolution`][ins_sim.navigation.strapdown.NavSolution] |
+| Output history | Every state, plus \(\rvec{lb}{l}\) | [`NavSolution`][ins_sim.navigation.strapdown.NavSolution], or [`WanderNavSolution`][ins_sim.navigation.strapdown.WanderNavSolution] with `nav_frame="wander"` |
 | Earth rate, transport rate, gravity, radii | Step 1 | [`earth_rate_n`][ins_sim.core.earth_model.earth_rate_n], [`transport_rate_n`][ins_sim.core.earth_model.transport_rate_n], [`normal_gravity`][ins_sim.core.earth_model.normal_gravity], [`wgs84_radii`][ins_sim.core.earth_model.wgs84_radii] |
 
 This example runs the navigator for an hour on a level IMU at rest at 45° N,

@@ -25,7 +25,8 @@ from typing import NamedTuple
 import numpy as np
 import numpy.typing as npt
 
-from ins_sim.core.earth_model import WGS84_A, WGS84_E2, WGS84_OMEGA
+from ins_sim.core.earth_model import (WGS84_A, WGS84_E2, WGS84_OMEGA, _G_E,
+                                      _K_SOMIGLIANA)
 
 # Below this cos L_b, a few nanometres from a pole, the longitude is only
 # rounding errors, so it is set to 0.
@@ -219,6 +220,13 @@ def _transport_rate_w_scalar(v_x: float, v_y: float, C: tuple,
                              h_b: float) -> tuple[float, float, float]:
     """`transport_rate_w` for one sample [rad/s]."""
     return _transport_rate(v_x, v_y, C[2], C[5], C[8], h_b, math.sqrt)
+
+
+def _gravity_w_scalar(D_33: float, h_b: float) -> float:
+    """`normal_gravity` for one sample [m/s²], from C_e^w's last term, -sin L_b."""
+    sin2_L = D_33 * D_33
+    g0 = _G_E * (1.0 + _K_SOMIGLIANA * sin2_L) / math.sqrt(1.0 - WGS84_E2 * sin2_L)
+    return g0 * (1.0 - 2.0 * h_b / WGS84_A)
 
 
 def _advance_wander_scalar(C: tuple, theta_x: float, theta_y: float) -> tuple:
