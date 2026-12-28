@@ -541,6 +541,11 @@ class TruthTrajectory:
         Returns:
             TruthTrajectory: Truth trajectory, with its wander-frame states.
 
+        Raises:
+            ValueError: If the latitude is out of range, the profile is
+                shorter than one IMU interval, or `euler_wb` has another
+                number of rows.
+
         Examples:
             Straight across the North Pole at 100 m/s, from 1 km before it:
 
@@ -565,20 +570,24 @@ class TruthTrajectory:
         L_b0, lambda_b0 = float(np.deg2rad(L_b0_deg)), float(np.deg2rad(lambda_b0_deg))
         if not abs(L_b0) <= pi / 2:
             raise ValueError(f"L_b0_deg must be from -90 to 90, not {L_b0_deg!r}")
-        if oversample is not None:
-            oversample = int(oversample)
-            profile = _whole_intervals(profile, oversample)
-        step = oversample or 1
+        if euler_wb is not None and len(euler_wb) != len(profile):
+            raise ValueError("euler_wb needs one row per row of the velocity profile")
+        oversample = None if oversample is None else int(oversample)
+        step = 1 if oversample is None else oversample
+        profile = _whole_intervals(profile, step)
+        if len(profile) <= step:
+            raise ValueError("the velocity profile is shorter than one IMU interval: "
+                             f"it needs at least {step + 1} rows")
         tau_p = tau_i / step
         C_e_w, h_b, v_eb_w = _fly_wander(profile, L_b0, lambda_b0, h_b0, tau_p,
                                          trapezoidal=oversample is not None, from_ned=from_ned)
         if euler_wb is None:
             euler_wb = _euler_from_velocity(v_eb_w, tau_p, normal_gravity(L_b0, h_b0),
-                                            edge_order=1 if oversample is None else 2)
+                                            # second-order differences need three samples
+                                            edge_order=(1 if oversample is None
+                                                        or len(v_eb_w) < 3 else 2))
         else:
             euler_wb = _whole_intervals(euler_wb, step)
-            if len(euler_wb) != len(v_eb_w):
-                raise ValueError("euler_wb needs one row per row of v_eb_w")
 
         L_b, lambda_b, psi_nw, v_eb_n = _ned_states(C_e_w, v_eb_w, lambda_b0)
         C_b_w = _rotation_from_euler(euler_wb)
