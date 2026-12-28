@@ -165,3 +165,13 @@ def test_one_position_and_many_have_matching_shapes():
     assert transport_rate_w([1.0, 2.0, 0.0], one, 0.0).shape == (3,)
     assert transport_rate_w([1.0, 2.0, 0.0], many, 0.0).shape == (4, 3)
     assert advance_wander_matrix(one, [0.0, 0.0, 0.0]).shape == (3, 3)
+
+
+@pytest.mark.parametrize("pole", POLES)
+def test_the_longitude_at_a_pole_can_be_chosen(pole):
+    C_e_w = wander_matrix(pole, 0.7, 0.2)
+    for lambda_pole in (0.0, 0.7, -2.0):
+        position = wander_position(C_e_w, lambda_pole)
+        assert position.lambda_b == lambda_pole
+        np.testing.assert_allclose(wander_matrix(*position), C_e_w, atol=1e-15)
+    assert wander_position(C_e_w, 0.7).psi_nw == pytest.approx(0.2)

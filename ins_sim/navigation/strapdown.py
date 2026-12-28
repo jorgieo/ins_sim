@@ -26,7 +26,7 @@ from ins_sim.core.earth_model import (
 )
 from ins_sim.core.wander import (_advance_wander_scalar, _gravity_w_scalar,
                                  _transport_rate, _transport_rate_w_scalar,
-                                 _earth_rate_w_scalar, wander_matrix, wander_position)
+                                 _earth_rate_w_scalar, _ned_states, wander_matrix)
 
 
 #: Shown by the GUI and the CLI when the precision mechanization runs on
@@ -95,9 +95,8 @@ class WanderNavSolution(NavSolution):
         v_eb_w: Velocity resolved in wander axes, shape (M, 3) [m/s].
         q_b_w: Body-to-wander attitude quaternion, scalar-last, shape (M, 4).
         psi_nw: Wander angle, from North to the frame's x axis, clockwise
-            seen from above, shape (M,) [rad]. It starts at 0, except at
-            a pole, where it also holds the start's longitude (see
-            `ins_sim.core.wander.wander_position`).
+            seen from above, shape (M,) [rad]. It starts at 0. At a pole,
+            North is along the start's meridian.
     """
 
     C_e_w: np.ndarray
@@ -653,12 +652,7 @@ def _strapdown_wander(meas_omega_ib_b, meas_f_ib_b, init_state, tau_i, meas_h_b,
     h_b = np.array(h_hist)
 
     # The same states in latitude, longitude and NED
-    L_b, lambda_b, psi_nw = wander_position(C_e_w)
-    lambda_b = np.unwrap(lambda_b)              # continuous, from the start's longitude
-    lambda_b += 2.0 * np.pi * np.round((float(lambda_b0) - lambda_b[0]) / (2.0 * np.pi))
-    cos_psi, sin_psi = np.cos(psi_nw), np.sin(psi_nw)
-    v_eb_n = np.stack([cos_psi * v_eb_w[:, 0] - sin_psi * v_eb_w[:, 1],
-                       sin_psi * v_eb_w[:, 0] + cos_psi * v_eb_w[:, 1], v_eb_w[:, 2]], axis=-1)
+    L_b, lambda_b, psi_nw, v_eb_n = _ned_states(C_e_w, v_eb_w, float(lambda_b0))
     q_b_n = (Rot.from_euler("z", psi_nw[:, None]) * Rot.from_quat(q_b_w)).as_quat()
 
     return WanderNavSolution(_relative_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,

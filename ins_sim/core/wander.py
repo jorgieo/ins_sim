@@ -29,7 +29,7 @@ from ins_sim.core.earth_model import (WGS84_A, WGS84_E2, WGS84_OMEGA, _G_E,
                                       _K_SOMIGLIANA)
 
 # Below this cos L_b, a few nanometres from a pole, the longitude is only
-# rounding errors, so it is set to 0.
+# rounding errors, so it is set to a given value.
 _AT_POLE = 1e-15
 
 
@@ -80,7 +80,7 @@ def wander_matrix(L_b: npt.ArrayLike, lambda_b: npt.ArrayLike,
     ], axis=-2)
 
 
-def wander_position(C_e_w: npt.ArrayLike) -> WanderPosition:
+def wander_position(C_e_w: npt.ArrayLike, lambda_pole: float = 0.0) -> WanderPosition:
     """Finds the latitude, longitude and wander angle that C_e^w holds.
 
     The latitude keeps its precision up to the poles. The longitude and the
@@ -89,10 +89,12 @@ def wander_position(C_e_w: npt.ArrayLike) -> WanderPosition:
 
     At a pole, within a few nanometres, only the two together mean anything:
     psi_nw - lambda_b at the North Pole, and psi_nw + lambda_b at the South
-    Pole. The longitude is then given as 0, so the wander angle holds it all.
+    Pole. The longitude is then given as `lambda_pole`, and the wander angle
+    is the one that goes with it.
 
     Args:
         C_e_w: C_e^w, shape (3, 3) or (M, 3, 3).
+        lambda_pole: Longitude to give at a pole [rad]. Defaults to 0.
 
     Returns:
         WanderPosition: (L_b, lambda_b, psi_nw) [rad], each a scalar or of
@@ -108,13 +110,30 @@ def wander_position(C_e_w: npt.ArrayLike) -> WanderPosition:
     cos_L = np.hypot(C[..., 2, 0], C[..., 2, 1])
     # Not asin: near a pole it turns a rounding error of 1e-16 into 0.1 m
     L_b = np.arctan2(-C[..., 2, 2], cos_L)
-    lambda_b = np.where(cos_L < _AT_POLE, 0.0, np.arctan2(-C[..., 2, 1], -C[..., 2, 0]))
+    lambda_b = np.where(cos_L < _AT_POLE, lambda_pole,
+                        np.arctan2(-C[..., 2, 1], -C[..., 2, 0]))
     # From East at that longitude, not from the last column, whose first two
     # terms are only rounding errors near a pole: this keeps the two consistent
     sl, cl = np.sin(lambda_b), np.cos(lambda_b)
     psi_nw = np.arctan2(cl * C[..., 0, 1] - sl * C[..., 0, 0],
                         cl * C[..., 1, 1] - sl * C[..., 1, 0])
     return WanderPosition(L_b, lambda_b[()], psi_nw)
+
+
+def _ned_states(C_e_w: np.ndarray, v_eb_w: np.ndarray, lambda_b0: float) -> tuple:
+    """A flight's wander states as (L_b, lambda_b, psi_nw, v_eb_n), one row per sample.
+
+    The longitude is continuous, from `lambda_b0` at the first sample, and
+    is also `lambda_b0` at a pole. The North and East axes there are those
+    of that meridian.
+    """
+    L_b, lambda_b, psi_nw = wander_position(C_e_w, lambda_b0)
+    lambda_b = np.unwrap(lambda_b)
+    lambda_b += 2.0 * np.pi * np.round((lambda_b0 - lambda_b[0]) / (2.0 * np.pi))
+    cos_psi, sin_psi = np.cos(psi_nw), np.sin(psi_nw)
+    v_eb_n = np.stack([cos_psi * v_eb_w[:, 0] - sin_psi * v_eb_w[:, 1],
+                       sin_psi * v_eb_w[:, 0] + cos_psi * v_eb_w[:, 1], v_eb_w[:, 2]], axis=-1)
+    return L_b, lambda_b, psi_nw, v_eb_n
 
 
 def earth_rate_w(C_e_w: npt.ArrayLike) -> np.ndarray:

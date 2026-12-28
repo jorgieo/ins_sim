@@ -12,11 +12,15 @@ reproduces the truth to numerical precision. That zero-noise round trip
 checks the consistency of the two halves; it does not measure how
 accurately the mechanization integrates continuous motion. See the
 [Truth trajectory & ideal IMU][truth-trajectory-ideal-imu] theory page.
+
+A truth can also be flown in the wander-azimuth frame of
+`ins_sim.core.wander`, which works at the poles:
+`TruthTrajectory.from_wander_profile`.
 """
 
 import copy
 from math import ceil, cos, pi, sin, sqrt
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
@@ -27,6 +31,10 @@ from ins_sim.config.checks import (ConfigError, LANDING_SECTIONS, ROLLOUT_DECEL_
 from ins_sim.core.atmosphere import mach_to_speed
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
+)
+from ins_sim.core.wander import (
+    _AT_POLE, _advance_wander_scalar, _ned_states, _transport_rate, _transport_rate_w_scalar,
+    earth_rate_w, transport_rate_w, wander_matrix,
 )
 from ins_sim.trajectory.spline import NEDSplinePath
 
@@ -137,6 +145,161 @@ def _gamma_apply(psi: np.ndarray, x: np.ndarray) -> np.ndarray:
     return x + a * psi_x + b * np.cross(psi, psi_x)
 
 
+def _inverse_imu(v_eb_n, C_b_n, omega_ie_n, omega_en_n, g, tau_i):
+    """The IMU outputs that the basic strapdown update turns back into the motion.
+
+    n is the frame the navigator works in: NED, or the wander-azimuth frame,
+    whose equations are the same.
+
+    Args:
+        v_eb_n: Velocity, shape (M, 3) [m/s].
+        C_b_n: Body-to-n attitude, a stack of M rotations.
+        omega_ie_n: Earth rate, shape (M, 3) [rad/s].
+        omega_en_n: Transport rate, shape (M, 3) [rad/s].
+        g: Gravity, shape (M,) [m/s²].
+        tau_i: Sample interval [s].
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: (omega_ib_b, f_ib_b), each of
+            shape (M, 3).
+    """
+    # Consistent with strapdown_navgrade's forward-Euler recursion:
+    #   omega_ib_b[k] = exact discrete rotation vector C[k]→C[k+1] / tau_i
+    #                   plus Earth/transport rate in body axes
+    #   f_ib_b[k]     = forward-difference specific force in n,
+    #                   rotated to body axes:
+    #                     f_ib_n[k] = (v[k+1]-v[k])/tau_i + Coriolis[k] - g[k]
+    M = len(v_eb_n)
+    C_n_b = C_b_n.inv()
+    g_b_n = np.zeros((M, 3)); g_b_n[:, 2] = g
+
+    # --8<-- [start:truth_specific_force]
+    v_eb_n_rate = np.empty((M, 3))
+    v_eb_n_rate[:-1] = (v_eb_n[1:] - v_eb_n[:-1]) / tau_i
+    v_eb_n_rate[-1]  = v_eb_n_rate[-2]
+    f_ib_n = v_eb_n_rate + np.cross(2.0 * omega_ie_n + omega_en_n, v_eb_n) - g_b_n
+    f_ib_b = C_n_b.apply(f_ib_n)
+    # --8<-- [end:truth_specific_force]
+
+    # --8<-- [start:truth_angular_rate]
+    dC_b = C_b_n[:-1].inv() * C_b_n[1:]                  # C_b(k+1)^b(k)
+    omega_nb_b_fwd = dC_b.as_rotvec() / tau_i            # (M-1, 3)
+    omega_nb_b = np.vstack([omega_nb_b_fwd, omega_nb_b_fwd[-1:]])
+    omega_ib_b = omega_nb_b + C_n_b.apply(omega_ie_n + omega_en_n)
+    # --8<-- [end:truth_angular_rate]
+    return omega_ib_b, f_ib_b
+
+
+def _integrating_imu(v_eb_n, C_b_n, omega_ie_n, omega_en_n, g, tau_i, oversample):
+    """The average outputs of an integrating IMU over each interval tau_i.
+
+    As `_inverse_imu`, but the motion is sampled `oversample` times per
+    interval, over whole intervals, and is continuous between the samples.
+    """
+    tau_f = tau_i / oversample
+    n_fine = len(v_eb_n)
+    n_out = (n_fine - 1) // oversample + 1
+    C_n_b = C_b_n[:-1].inv()
+    omega_in_n = omega_ie_n + omega_en_n
+    g_b_n = np.zeros((n_fine, 3)); g_b_n[:, 2] = g
+
+    # Between profile samples j and j+1 the body turns relative to n
+    # at the constant rate omega_nb_b, and the specific force in n,
+    # f_ib_n, is constant. Over that sub-interval the gyro and the
+    # accelerometer therefore integrate
+    #   omega_nb_b·tau_f + ∫ C_n^b(t) dt · omega_in_n
+    #   ∫ C_n^b(t) dt · f_ib_n,
+    # with ∫ C_n^b(t) dt = tau_f·Gamma(−phi)·C_n^b(j), phi = omega_nb_b·tau_f.
+    # Coriolis, gravity and omega_in_n change along the interval, so they
+    # take the mean of their end values, as the trapezoidal position does.
+    # --8<-- [start:integrated_imu]
+    phi = (C_b_n[:-1].inv() * C_b_n[1:]).as_rotvec()     # (n_fine-1, 3)
+    coriolis_minus_g = np.cross(omega_ie_n + omega_in_n, v_eb_n) - g_b_n
+    f_ib_n = ((v_eb_n[1:] - v_eb_n[:-1]) / tau_f
+              + 0.5 * (coriolis_minus_g[:-1] + coriolis_minus_g[1:]))
+    omega_in_mid = 0.5 * (omega_in_n[:-1] + omega_in_n[1:])
+    alpha_fine = phi + tau_f * _gamma_apply(-phi, C_n_b.apply(omega_in_mid))
+    upsilon_fine = tau_f * _gamma_apply(-phi, C_n_b.apply(f_ib_n))
+    alpha = alpha_fine.reshape(n_out - 1, oversample, 3).sum(axis=1)
+    upsilon = upsilon_fine.reshape(n_out - 1, oversample, 3).sum(axis=1)
+    # --8<-- [end:integrated_imu]
+    # The last sample has no interval after it; repeat the one before.
+    return np.vstack([alpha, alpha[-1:]]) / tau_i, np.vstack([upsilon, upsilon[-1:]]) / tau_i
+
+
+def _whole_intervals(profile, oversample):
+    """The profile's samples up to the end of its last whole IMU interval."""
+    if oversample < 1:
+        raise ValueError("oversample must be a positive integer")
+    return np.asarray(profile, dtype=float)[:(len(profile) - 1) // oversample * oversample + 1]
+
+
+def _rotation_from_euler(euler):
+    """Body-to-frame rotations from Euler angles [roll, pitch, heading], shape (M, 3) [rad]."""
+    # --8<-- [start:attitude_from_euler]
+    return Rot.from_euler('ZYX', np.column_stack([euler[:, 2], euler[:, 1], euler[:, 0]]))
+    # --8<-- [end:attitude_from_euler]
+
+
+def _wander_axes(v_N, v_E, D_13, D_23):
+    """A horizontal NED velocity in wander axes, from the last column of C_e^w.
+
+    That column's first two terms are cos L_b times cos psi_nw and
+    -sin psi_nw. At a pole, North is taken along the frame's x axis.
+    """
+    cos_L = sqrt(D_13 * D_13 + D_23 * D_23)
+    if cos_L < _AT_POLE:
+        return v_N, v_E
+    cos_psi, sin_psi = D_13 / cos_L, -D_23 / cos_L
+    return cos_psi * v_N + sin_psi * v_E, cos_psi * v_E - sin_psi * v_N
+
+
+def _fly_wander(profile, L_b0, lambda_b0, h_b0, tau, trapezoidal, from_ned):
+    """Integrates a velocity profile to a position in the wander-azimuth frame.
+
+    Forward Euler, step by step as the basic navigator, or the trapezoidal
+    rule, for a velocity that changes linearly between samples.
+
+    Args:
+        profile: Velocity, shape (N, 3) [m/s], in wander axes, or in NED
+            when `from_ned`; it is then turned through the wander angle on
+            the way.
+        L_b0: Geodetic latitude of the first sample [rad].
+        lambda_b0: Its longitude [rad].
+        h_b0: Its geodetic height [m].
+        tau: Sample interval [s].
+        trapezoidal: Whether to use the trapezoidal rule.
+        from_ned: Whether the profile is in NED.
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray]: (C_e_w, h_b,
+            v_eb_w) at every sample, of shapes (N, 3, 3), (N,) and (N, 3).
+    """
+    # The frame starts as NED: a wander angle of 0
+    C = tuple(wander_matrix(L_b0, lambda_b0, 0.0).ravel().tolist())
+    h = float(h_b0)
+    (v_x, v_y, v_D), *rest = np.asarray(profile, dtype=float).tolist()
+    C_hist, h_hist, v_hist = [C], [h], [(v_x, v_y, v_D)]
+    for a, b, down in rest:                       # the velocity at the step's end
+        omega_x, omega_y, _ = _transport_rate_w_scalar(v_x, v_y, C, h)
+        if trapezoidal:
+            h -= 0.5 * (v_D + down) * tau
+            # The far end's rate, at C_e^w's last column carried there to first order
+            D_13 = C[2] - C[8] * omega_y * tau
+            D_23 = C[5] + C[8] * omega_x * tau
+            D_33 = C[8] + (C[2] * omega_y - C[5] * omega_x) * tau
+            v_x, v_y = _wander_axes(a, b, D_13, D_23) if from_ned else (a, b)
+            end_x, end_y, _ = _transport_rate(v_x, v_y, D_13, D_23, D_33, h, sqrt)
+            omega_x, omega_y = 0.5 * (omega_x + end_x), 0.5 * (omega_y + end_y)
+        else:
+            h -= v_D * tau
+        C = _advance_wander_scalar(C, omega_x * tau, omega_y * tau)
+        v_x, v_y = _wander_axes(a, b, C[2], C[5]) if from_ned else (a, b)
+        v_D = down
+        C_hist.append(C); h_hist.append(h); v_hist.append((v_x, v_y, v_D))
+    return np.array(C_hist).reshape(-1, 3, 3), np.array(h_hist), np.array(v_hist)
+
+
 class TruthTrajectory:
     """Truth state derived from a raw kinematic profile, consistent with rotating-Earth navigation kinematics.
 
@@ -155,6 +318,14 @@ class TruthTrajectory:
       equation so that a forward-Euler strapdown recovers the truth
       exactly.
 
+    A truth flown in the wander-azimuth frame w, from `from_wander_profile`
+    or `from_spline`, has the same attributes, and also the states in w.
+    Those stay smooth across a pole, where the longitude, the heading and
+    the North and East components jump, and where `r_lb_l`, which is worked
+    out from the longitude, means nothing. Its IMU outputs are the exact
+    inverse of the basic update in wander axes, so give the navigator the
+    truth's `nav_frame`. With `oversample`, either frame will do.
+
     Attributes:
         tau_i (float): Sample interval [s].
         t (numpy.ndarray): Time vector, shape (M,) [s].
@@ -163,7 +334,8 @@ class TruthTrajectory:
         v_eb_n (numpy.ndarray): Velocity of the body relative to the
             Earth, resolved in NED, shape (M, 3) [m/s].
         v_eb_n_dot (numpy.ndarray): Time derivative of v_eb_n (central
-            differences, diagnostic only), shape (M, 3) [m/s²].
+            differences, diagnostic only), shape (M, 3) [m/s²]. In a wander
+            truth, the derivative of v_eb_w, resolved in NED.
         L_b (numpy.ndarray): Geodetic latitude, shape (M,) [rad].
         lambda_b (numpy.ndarray): Longitude, shape (M,) [rad].
         h_b (numpy.ndarray): Geodetic height, shape (M,) [m].
@@ -183,8 +355,28 @@ class TruthTrajectory:
         landings (tuple[LandingGate, ...]): The gate of each landing, in
             the order flown, when a mission with landings built the truth;
             otherwise empty.
+        nav_frame (str): The frame the truth was flown in: "ned" or
+            "wander".
+        C_e_w (numpy.ndarray | None): The horizontal position in a wander
+            truth: the matrix that turns ECEF into wander components, shape
+            (M, 3, 3). None in NED, like the four below.
+        v_eb_w (numpy.ndarray | None): Velocity resolved in wander axes,
+            shape (M, 3) [m/s].
+        euler_wb (numpy.ndarray | None): Euler angles relative to the
+            wander axes, the heading from their x axis, shape (M, 3) [rad].
+        C_b_w (scipy.spatial.transform.Rotation | None): Body-to-wander
+            attitude C_b^w.
+        psi_nw (numpy.ndarray | None): Wander angle, from North to the
+            frame's x axis, clockwise seen from above, shape (M,) [rad]. It
+            starts at 0. At a pole, North is along the start's meridian.
     """
     landings: tuple[LandingGate, ...] = ()
+    nav_frame: str = "ned"
+    C_e_w: np.ndarray | None = None
+    v_eb_w: np.ndarray | None = None
+    euler_wb: np.ndarray | None = None
+    C_b_w: Rot | None = None
+    psi_nw: np.ndarray | None = None
 
     def __init__(self, pos_profile: np.ndarray, v_eb_n: np.ndarray,
                  euler_nb: np.ndarray, tau_i: float,
@@ -245,65 +437,37 @@ class TruthTrajectory:
         # --8<-- [end:truth_position]
         self.L_b, self.lambda_b, self.h_b = L_b, lambda_b, h_b
 
-        # Body-to-NED attitude as a vectorized scipy Rotation stack
-        # --8<-- [start:attitude_from_euler]
-        self.C_b_n = Rot.from_euler(
-            'ZYX', np.column_stack([euler_nb[:, 2], euler_nb[:, 1], euler_nb[:, 0]]))
-        # --8<-- [end:attitude_from_euler]
-        C_n_b = self.C_b_n.inv()
+        self.C_b_n = _rotation_from_euler(euler_nb)          # (M,) rotations
+        self.g = normal_gravity(L_b, h_b)                    # (M,)
+        self.omega_ib_b, self.f_ib_b = _inverse_imu(
+            v_eb_n, self.C_b_n, earth_rate_n(L_b), transport_rate_n(v_eb_n, L_b, h_b),
+            self.g, tau_i)
+        self.r_lb_l = self._relative_position(L_b0, lambda_b0, h_b0)
 
-        # ---- Truth IMU outputs (exact discrete, vectorized) --------------
-        # Consistent with strapdown_navgrade's forward-Euler recursion:
-        #   omega_ib_b[k] = exact discrete rotation vector C[k]→C[k+1] / tau_i
-        #                   plus Earth/transport rate in body axes
-        #   f_ib_b[k]     = forward-difference specific force in NED,
-        #                   rotated to body axes:
-        #                     f_ib_n[k] = (v[k+1]-v[k])/tau_i + Coriolis[k] - g[k]
-        omega_ie_n = earth_rate_n(L_b)                       # (M, 3)
-        omega_en_n = transport_rate_n(v_eb_n, L_b, h_b)      # (M, 3)
-        g = normal_gravity(L_b, h_b)                         # (M,)
-        self.g = g
-        g_b_n = np.zeros((M, 3)); g_b_n[:, 2] = g
+    def _relative_position(self, L_b0, lambda_b0, h_b0):
+        """The position relative to the start point, r_lb_l.
 
-        # --8<-- [start:truth_specific_force]
-        v_eb_n_rate = np.empty((M, 3))
-        v_eb_n_rate[:-1] = (v_eb_n[1:] - v_eb_n[:-1]) / tau_i
-        v_eb_n_rate[-1]  = v_eb_n_rate[-2]
-        f_ib_n = v_eb_n_rate + np.cross(2.0 * omega_ie_n + omega_en_n, v_eb_n) - g_b_n
-        self.f_ib_b = C_n_b.apply(f_ib_n)
-        # --8<-- [end:truth_specific_force]
-
-        # --8<-- [start:truth_angular_rate]
-        dC_b = self.C_b_n[:-1].inv() * self.C_b_n[1:]       # C_b(k+1)^b(k)
-        omega_nb_b_fwd = dC_b.as_rotvec() / tau_i            # (M-1, 3)
-        omega_nb_b = np.vstack([omega_nb_b_fwd, omega_nb_b_fwd[-1:]])
-        self.omega_ib_b = omega_nb_b + C_n_b.apply(omega_ie_n + omega_en_n)
-        # --8<-- [end:truth_angular_rate]
-
-        # Reproject truth position through the same linearized geodetic
-        # formula that strapdown_navgrade uses, so error =
-        # estimated r_lb_l - truth.r_lb_l measures actual navigation error
-        # rather than flat-earth vs. curved-earth bias.
+        It goes through the same linearized geodetic formula as
+        strapdown_navgrade's, so error = estimated r_lb_l - truth.r_lb_l
+        measures actual navigation error rather than flat-earth vs.
+        curved-earth bias.
+        """
         R_N0, R_E0 = wgs84_radii(L_b0)
-        r_lb_l = np.zeros((M, 3))
-        r_lb_l[:, 0] = (L_b - L_b0)   * (R_N0 + h_b0)
-        r_lb_l[:, 1] = (lambda_b - lambda_b[0]) * (R_E0 + h_b0) * np.cos(L_b0)
-        r_lb_l[:, 2] = -(h_b - h_b0)
-        self.r_lb_l = r_lb_l
+        r_lb_l = np.zeros((len(self.L_b), 3))
+        r_lb_l[:, 0] = (self.L_b - L_b0) * (R_N0 + h_b0)
+        r_lb_l[:, 1] = (self.lambda_b - lambda_b0) * (R_E0 + h_b0) * np.cos(L_b0)
+        r_lb_l[:, 2] = -(self.h_b - h_b0)
+        return r_lb_l
 
     def _init_integrating(self, v_eb_n, euler_nb, tau_i, oversample, L_b0,
                           lambda_b0, h_b0):
         """Builds the truth from profiles sampled at tau_i/oversample, with integrated IMU outputs."""
-        if oversample < 1:
-            raise ValueError("oversample must be a positive integer")
+        v_eb_n = _whole_intervals(v_eb_n, oversample)
+        euler_nb = _whole_intervals(euler_nb, oversample)
         self.oversample = oversample
         self.tau_i = tau_i
         tau_f = tau_i / oversample
-        # Keep whole IMU intervals only.
-        n_out = (len(v_eb_n) - 1) // oversample + 1
-        n_fine = (n_out - 1) * oversample + 1
-        v_eb_n = np.asarray(v_eb_n, dtype=float)[:n_fine]
-        euler_nb = np.asarray(euler_nb, dtype=float)[:n_fine]
+        n_fine = len(v_eb_n)
 
         # ---- Curvilinear position: trapezoidal rule, since the velocity
         # changes linearly between profile samples ------------------------
@@ -325,60 +489,128 @@ class TruthTrajectory:
         # --8<-- [end:fine_position]
         L_b, lambda_b, h_b = np.array(L), np.array(lam), np.array(h)
 
-        C_b_n = Rot.from_euler(
-            'ZYX', np.column_stack([euler_nb[:, 2], euler_nb[:, 1], euler_nb[:, 0]]))
-        C_n_b = C_b_n[:-1].inv()
-        omega_ie_n = earth_rate_n(L_b)
-        omega_in_n = omega_ie_n + transport_rate_n(v_eb_n, L_b, h_b)
+        C_b_n = _rotation_from_euler(euler_nb)
         g = normal_gravity(L_b, h_b)
-        g_b_n = np.zeros((n_fine, 3)); g_b_n[:, 2] = g
-
-        # ---- Integrated IMU outputs ---------------------------------------
-        # Between profile samples j and j+1 the body turns relative to NED
-        # at the constant rate omega_nb_b, and the specific force in NED,
-        # f_ib_n, is constant. Over that sub-interval the gyro and the
-        # accelerometer therefore integrate
-        #   omega_nb_b·tau_f + ∫ C_n^b(t) dt · omega_in_n
-        #   ∫ C_n^b(t) dt · f_ib_n,
-        # with ∫ C_n^b(t) dt = tau_f·Gamma(−phi)·C_n^b(j), phi = omega_nb_b·tau_f.
-        # Coriolis, gravity and omega_in_n change along the interval, so they
-        # take the mean of their end values, as the trapezoidal position does.
-        # --8<-- [start:integrated_imu]
-        phi = (C_b_n[:-1].inv() * C_b_n[1:]).as_rotvec()     # (n_fine-1, 3)
-        coriolis_minus_g = np.cross(omega_ie_n + omega_in_n, v_eb_n) - g_b_n
-        f_ib_n = ((v_eb_n[1:] - v_eb_n[:-1]) / tau_f
-                  + 0.5 * (coriolis_minus_g[:-1] + coriolis_minus_g[1:]))
-        omega_in_mid = 0.5 * (omega_in_n[:-1] + omega_in_n[1:])
-        alpha_fine = phi + tau_f * _gamma_apply(-phi, C_n_b.apply(omega_in_mid))
-        upsilon_fine = tau_f * _gamma_apply(-phi, C_n_b.apply(f_ib_n))
-        alpha = alpha_fine.reshape(n_out - 1, oversample, 3).sum(axis=1)
-        upsilon = upsilon_fine.reshape(n_out - 1, oversample, 3).sum(axis=1)
-        # --8<-- [end:integrated_imu]
-        # The last sample has no interval after it; repeat the one before.
-        self.omega_ib_b = np.vstack([alpha, alpha[-1:]]) / tau_i
-        self.f_ib_b = np.vstack([upsilon, upsilon[-1:]]) / tau_i
+        self.omega_ib_b, self.f_ib_b = _integrating_imu(
+            v_eb_n, C_b_n, earth_rate_n(L_b), transport_rate_n(v_eb_n, L_b, h_b), g,
+            tau_i, oversample)
 
         # ---- States at the IMU interval -----------------------------------
         keep = slice(None, None, oversample)
-        self.t = np.arange(n_out) * tau_i
         self.v_eb_n = v_eb_n[keep]
+        self.t = np.arange(len(self.v_eb_n)) * tau_i
         self.v_eb_n_dot = np.gradient(v_eb_n, tau_f, axis=0)[keep]
         self.euler_nb = euler_nb[keep]
         self.L_b, self.lambda_b, self.h_b = L_b[keep], lambda_b[keep], h_b[keep]
         self.C_b_n = C_b_n[keep]
         self.g = g[keep]
-        R_N0, R_E0 = wgs84_radii(L_b0)
-        r_lb_l = np.zeros((n_out, 3))
-        r_lb_l[:, 0] = (self.L_b - L_b0) * (R_N0 + h_b0)
-        r_lb_l[:, 1] = (self.lambda_b - lambda_b0) * (R_E0 + h_b0) * np.cos(L_b0)
-        r_lb_l[:, 2] = -(self.h_b - h_b0)
-        self.r_lb_l = r_lb_l
+        self.r_lb_l = self._relative_position(L_b0, lambda_b0, h_b0)
+
+    @classmethod
+    def from_wander_profile(cls, v_eb_w: np.ndarray, tau_i: float,
+                            L_b0_deg: float = 38.97, lambda_b0_deg: float = -76.49,
+                            h_b0: float = 100.0, euler_wb: np.ndarray | None = None,
+                            oversample: int | None = None) -> "TruthTrajectory":
+        """Builds a truth trajectory from a velocity profile in wander axes.
+
+        It works anywhere on the Earth, the poles included. The axes start
+        out as North, East and Down, and are then carried along without
+        turning about Down, so a constant velocity flies straight on.
+
+        The Monte Carlo and covariance analyses still work in NED, so they
+        can't use such a truth near a pole.
+
+        Args:
+            v_eb_w: Velocity profile resolved in wander axes, shape (M, 3)
+                [m/s].
+            tau_i: Sample interval [s].
+            L_b0_deg: Initial geodetic latitude [deg], from -90 to 90.
+                Defaults to 38.97.
+            lambda_b0_deg: Initial longitude [deg]. At a pole, it is the
+                meridian that the x axis starts along: at the North Pole
+                it points away from that meridian, across the pole, and at
+                the South Pole along it. Defaults to -76.49.
+            h_b0: Initial geodetic height [m]. Defaults to 100.0.
+            euler_wb: Euler angles [roll, pitch, heading] relative to the
+                wander axes, shape (M, 3) [rad]. When None, the attitude
+                follows the velocity, and every turn is coordinated.
+            oversample: Profile samples per IMU interval for an integrating
+                IMU, with the profiles sampled at tau_i/oversample; see
+                `TruthTrajectory`. Defaults to None.
+
+        Returns:
+            TruthTrajectory: Truth trajectory, with its wander-frame states.
+
+        Examples:
+            Straight across the North Pole at 100 m/s, from 1 km before it:
+
+            >>> import numpy as np
+            >>> from ins_sim.trajectory.kinematics import TruthTrajectory
+            >>> north = np.tile([100.0, 0.0, 0.0], (201, 1))
+            >>> truth = TruthTrajectory.from_wander_profile(
+            ...     north, tau_i=0.1, L_b0_deg=90.0 - np.rad2deg(1000.0 / 6.4e6),
+            ...     lambda_b0_deg=20.0)
+            >>> [round(float(np.rad2deg(x))) % 360 for x in truth.lambda_b[[0, -1]]]
+            [20, 200]
+            >>> [round(float(v)) for v in truth.v_eb_n[[0, -1], 0]]     # now flying South
+            [100, -100]
+        """
+        return cls._in_wander_axes(v_eb_w, euler_wb, tau_i, L_b0_deg, lambda_b0_deg, h_b0,
+                                   oversample, from_ned=False)
+
+    @classmethod
+    def _in_wander_axes(cls, profile, euler_wb, tau_i, L_b0_deg, lambda_b0_deg, h_b0,
+                        oversample, from_ned):
+        """Builds a wander truth from a velocity in wander axes, or in NED when `from_ned`."""
+        L_b0, lambda_b0 = float(np.deg2rad(L_b0_deg)), float(np.deg2rad(lambda_b0_deg))
+        if not abs(L_b0) <= pi / 2:
+            raise ValueError(f"L_b0_deg must be from -90 to 90, not {L_b0_deg!r}")
+        if oversample is not None:
+            oversample = int(oversample)
+            profile = _whole_intervals(profile, oversample)
+        step = oversample or 1
+        tau_p = tau_i / step
+        C_e_w, h_b, v_eb_w = _fly_wander(profile, L_b0, lambda_b0, h_b0, tau_p,
+                                         trapezoidal=oversample is not None, from_ned=from_ned)
+        if euler_wb is None:
+            euler_wb = _euler_from_velocity(v_eb_w, tau_p, normal_gravity(L_b0, h_b0),
+                                            edge_order=1 if oversample is None else 2)
+        else:
+            euler_wb = _whole_intervals(euler_wb, step)
+            if len(euler_wb) != len(v_eb_w):
+                raise ValueError("euler_wb needs one row per row of v_eb_w")
+
+        L_b, lambda_b, psi_nw, v_eb_n = _ned_states(C_e_w, v_eb_w, lambda_b0)
+        C_b_w = _rotation_from_euler(euler_wb)
+        g = normal_gravity(L_b, h_b)
+        rates = earth_rate_w(C_e_w), transport_rate_w(v_eb_w, C_e_w, h_b), g, tau_i
+        truth = cls.__new__(cls)
+        truth.nav_frame, truth.tau_i, truth.oversample = "wander", tau_i, oversample
+        if oversample is None:
+            truth.omega_ib_b, truth.f_ib_b = _inverse_imu(v_eb_w, C_b_w, *rates)
+        else:
+            truth.omega_ib_b, truth.f_ib_b = _integrating_imu(v_eb_w, C_b_w, *rates, oversample)
+
+        keep = slice(None, None, step)
+        C_w_n = Rot.from_euler("z", psi_nw[keep][:, None])
+        truth.C_e_w, truth.v_eb_w, truth.euler_wb = C_e_w[keep], v_eb_w[keep], euler_wb[keep]
+        truth.C_b_w, truth.psi_nw = C_b_w[keep], psi_nw[keep]
+        truth.L_b, truth.lambda_b, truth.h_b = L_b[keep], lambda_b[keep], h_b[keep]
+        truth.g, truth.v_eb_n = g[keep], v_eb_n[keep]
+        truth.t = np.arange(len(truth.h_b)) * tau_i
+        truth.v_eb_n_dot = C_w_n.apply(np.gradient(v_eb_w, tau_p, axis=0)[keep])
+        truth.C_b_n = C_w_n * truth.C_b_w
+        truth.euler_nb = truth.euler_wb.copy()
+        truth.euler_nb[:, 2] = np.unwrap(truth.euler_wb[:, 2] + truth.psi_nw)
+        truth.r_lb_l = truth._relative_position(L_b0, lambda_b0, h_b0)
+        return truth
 
     @classmethod
     def from_spline(cls, path: NEDSplinePath, speed: float, tau_i: float,
                      L_b0_deg: float = 38.97, lambda_b0_deg: float = -76.49,
                      h_b0: float = 100.0,
-                     oversample: int | None = None) -> "TruthTrajectory":
+                     oversample: int | None = None,
+                     nav_frame: Literal["ned", "wander"] = "ned") -> "TruthTrajectory":
         """Builds a truth trajectory by traversing a spline path at constant speed.
 
         Args:
@@ -392,9 +624,17 @@ class TruthTrajectory:
                 IMU; see `TruthTrajectory`. Defaults to None. When set, the
                 path stops at the last whole profile step, up to one step
                 short of its end.
+            nav_frame: The frame to fly the truth in, "ned" or "wander": the
+                one that the navigator will use. The path's velocity is
+                along North and East either way, so near a pole the path
+                bends with them; use `from_wander_profile` there. Defaults
+                to "ned".
 
         Returns:
             TruthTrajectory: Truth trajectory over the spline.
+
+        Raises:
+            ValueError: If `nav_frame` is not one of the two.
 
         Examples:
             A 5 km leg flown due north at 100 m/s:
@@ -406,6 +646,8 @@ class TruthTrajectory:
             >>> [round(float(v), 6) for v in truth.v_eb_n[100]]
             [100.0, 0.0, 0.0]
         """
+        if nav_frame not in ("ned", "wander"):
+            raise ValueError(f"Unknown nav_frame: {nav_frame!r}")
         T = path.length / speed
         tau_p = tau_i / (oversample or 1)                  # profile interval
         if oversample is None:
@@ -419,6 +661,9 @@ class TruthTrajectory:
         # differences at the ends would show up as a jump in roll there.
         edge_order = 1 if oversample is None else 2
         v_eb_n = np.gradient(pos_profile, tau_p, axis=0, edge_order=edge_order)
+        if nav_frame == "wander":
+            return cls._in_wander_axes(v_eb_n, None, tau_i, L_b0_deg, lambda_b0_deg, h_b0,
+                                       oversample, from_ned=True)
         # Coordinated-turn bank uses local gravity at the start; for short
         # trajectories using a mean g is well within the rounding error
         # of the heading-rate derivative itself.
