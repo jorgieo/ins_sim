@@ -239,6 +239,27 @@ next sample to difference against, repeats the previous outputs.
     navigator's own first-order update, so the truth and the navigator
     agree exactly when the sensors are perfect.
 
+### In wander axes { #in-wander-axes }
+
+The steps above need North, which a pole doesn't have.
+[`TruthTrajectory.from_wander_profile`][ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile]
+takes the same steps in a [wander-azimuth frame](notation.md#frames)
+instead, from a velocity profile in its axes. The frame w takes the place
+of n: the heading is measured from its x axis, and the position is held as
+the matrix \(\Cmat{e}{w}\), not as a latitude and longitude. The outputs are
+then the exact inverse of the basic update with `nav_frame="wander"`.
+
+- **At a pole,** a level flight straight across at 250 kt feels 1 g to
+  within 0.03%, and turns no faster than the Earth and transport rates.
+- **Away from the poles,** the packaged mission's velocity flown in both
+  frames gives positions within 0.2 m of each other at \(\tau_i\) = 0.1 s,
+  the difference between two first-order integrations. With an
+  [integrating IMU](#integrating-imu), at ten profile samples per 1 s
+  interval, it is 0.1 mm.
+- **The bank** differs by up to 0.011° on that mission. It follows the turn
+  relative to w, so it leaves out the slow spin of the NED axes. A rhumb
+  line does turn, very slightly.
+
 ### Waypoint legs { #waypoint-legs }
 
 A waypoint phase turns onto a leg and then flies it at a constant heading
@@ -934,6 +955,8 @@ that residual.
       [Flare](#flare)), the touchdown stops the sink in one step, and the
       aircraft holds the centreline without wind or steering errors. Only
       straight-in approaches are flown, not published procedures.
+    - **Missions can't fly over the poles.** They are built in NED. A
+      velocity profile [in wander axes](#in-wander-axes) can.
     - **Standard atmosphere.** Mach numbers are converted to speed with the
       ISA temperature at the current altitude, up to 20 km. The departure
       altitude, given above mean sea level, is used as the ellipsoidal
@@ -948,6 +971,7 @@ that residual.
 | Curvilinear position | Forward-Euler \(L_b\), \(\lambda_b\), \(h_b\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Ideal IMU outputs | \(\fvec{ib}{b}\), \(\wvec{ib}{b}\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
+| Truth in wander axes | \(\Cmat{e}{w}\), \(\vvec{eb}{w}\), \(\Cmat{b}{w}\) | [`TruthTrajectory.from_wander_profile`][ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile] |
 | Patterns | Orbit, racetrack, figure-eight, raster, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_raster`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
 | Landings | \(h_{GP}(x)\), \(h(s)\), rollout | `_approach`, `_flare_plan`, `_flare` and the rollout in `ins_sim/trajectory/kinematics.py`; the gates are [`LandingGate`][ins_sim.trajectory.kinematics.LandingGate] |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |

@@ -408,7 +408,9 @@ step 5. A 0.01 °/h gyro bias moves it 1.3 km in an hour.
     - **Not over the poles in NED**, which is undefined there. With
       `nav_frame="wander"`, `strapdown_navgrade` takes the same steps in a
       [wander-azimuth frame](notation.md#frames), which also works at the
-      poles. The missions, the error measures and the app don't use it yet.
+      poles, and a [truth in wander axes](truth-kinematics.md#in-wander-axes)
+      to test it with. The missions, the error measures and the app don't
+      use it yet.
 
 ## In the code
 

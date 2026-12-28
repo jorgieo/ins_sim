@@ -189,6 +189,11 @@ version may change the API.
   default, with unchanged results. On the packaged mission the two frames
   agree within 1.3 m with the basic update and 0.3 mm with the precision
   one, at a 0.1 s step. Missions and the app can't use it yet. ([#277])
+- **A truth trajectory over the poles.** `TruthTrajectory.from_wander_profile`
+  flies a velocity profile in wander axes, anywhere on the Earth, and
+  `TruthTrajectory.from_spline(..., nav_frame="wander")` flies a spline in
+  them. A perfect IMU then gives no error with the basic wander navigator.
+  Truths in NED, missions included, don't change. ([#278])
 - **Landing cards in the app.** After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's
@@ -513,6 +518,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
 [#276]: https://github.com/jorgieo/ins_sim/issues/276
 [#277]: https://github.com/jorgieo/ins_sim/issues/277
+[#278]: https://github.com/jorgieo/ins_sim/issues/278
 [#293]: https://github.com/jorgieo/ins_sim/issues/293
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
 [#295]: https://github.com/jorgieo/ins_sim/issues/295

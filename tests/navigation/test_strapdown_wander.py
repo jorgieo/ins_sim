@@ -114,7 +114,7 @@ def test_an_aircraft_at_rest_at_a_pole_stays_at_rest(pole, mechanization):
     nav = strapdown_navgrade(gyro, accel, start, 1.0, meas_h_b=np.full(3600, 100.0),
                              mechanization=mechanization, nav_frame="wander")
     assert all(np.all(np.isfinite(x)) for x in nav)
-    assert nav.psi_nw[0] == pytest.approx(-np.sign(pole) * 1.0)
+    assert nav.lambda_b[0] == 1.0 and nav.psi_nw[0] == pytest.approx(0.0, abs=1e-15)
     assert np.abs(nav.v_eb_w).max() < 1e-9
     assert np.abs(nav.h_b - 100.0).max() < 1e-9
     assert np.hypot(nav.C_e_w[:, 2, 0], nav.C_e_w[:, 2, 1]).max() * 6.4e6 < 1e-6   # metres
