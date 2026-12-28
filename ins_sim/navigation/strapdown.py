@@ -1,4 +1,4 @@
-"""Strapdown inertial navigation in the local North-East-Down frame.
+"""Strapdown inertial navigation in a local-level frame.
 
 `strapdown_navgrade` integrates gyro and accelerometer outputs into
 attitude, velocity and curvilinear position on the rotating WGS-84 Earth,
@@ -6,6 +6,9 @@ accounting for Earth rate, transport rate, Coriolis and normal gravity.
 An optional barometric height measurement stabilizes the vertical channel,
 which is unstable when the navigator runs on inertial sensors alone. See the
 [Strapdown mechanization][strapdown-mechanization] theory page.
+
+It works in North, East and Down, or, to cross or start at a pole, in the
+wander-azimuth frame of `ins_sim.core.wander`.
 """
 
 import math
@@ -21,6 +24,9 @@ from ins_sim.core.earth_model import (
     _radii_scalar as wgs84_radii,
     _transport_rate_scalar as transport_rate_n,
 )
+from ins_sim.core.wander import (_advance_wander_scalar, _gravity_w_scalar,
+                                 _transport_rate, _transport_rate_w_scalar,
+                                 _earth_rate_w_scalar, wander_matrix, wander_position)
 
 
 #: Shown by the GUI and the CLI when the precision mechanization runs on
@@ -70,6 +76,29 @@ class NavSolution(NamedTuple):
     h_b: np.ndarray
     v_eb_n: np.ndarray
     q_b_n: np.ndarray
+
+
+class WanderNavSolution(NavSolution):
+    """The solution of `strapdown_navgrade` in wander axes.
+
+    It is a `NavSolution`, unpacks as one, and also has the states the
+    navigator integrated. Those stay smooth across a pole, where the
+    longitude and the North and East components jump, and where `r_lb_l`,
+    which is worked out from the longitude, means nothing.
+
+    Attributes:
+        C_e_w: The horizontal position: the matrix that turns ECEF into
+            wander components, shape (M, 3, 3).
+        v_eb_w: Velocity resolved in wander axes, shape (M, 3) [m/s].
+        q_b_w: Body-to-wander attitude quaternion, scalar-last, shape (M, 4).
+        psi_nw: Wander angle, from North to the frame's x axis, clockwise
+            seen from above, shape (M,) [rad]. It starts at 0.
+    """
+
+    C_e_w: np.ndarray
+    v_eb_w: np.ndarray
+    q_b_w: np.ndarray
+    psi_nw: np.ndarray
 
 
 Vec3 = tuple[float, float, float]
@@ -243,8 +272,9 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
                        meas_h_b: np.ndarray | None = None,
                        baro_tau: float = 100.0,
                        mechanization: Literal["basic", "precision"] = "basic",
+                       nav_frame: Literal["ned", "wander"] = "ned",
                        ) -> NavSolution:
-    """Runs local-level (NED) strapdown integration with rotating-Earth corrections.
+    """Runs local-level strapdown integration with rotating-Earth corrections.
 
     Each step (Groves notation):
 
@@ -269,6 +299,13 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
       rotation over the interval, replaces f_ib^n·tau_i.
     - Position: the trapezoidal rule on the velocities at both ends.
 
+    With `nav_frame="wander"` the same steps run in the wander-azimuth frame
+    w in place of n, for either mechanization. The latitude and longitude
+    are held as the matrix C_e^w, which step 6 turns through
+    omega_ew^w·tau_i. Nothing divides by cos L_b, so the navigator can
+    start at a pole or cross one. Away from the poles the two frames give
+    the same solution, apart from the integration error of each.
+
     Args:
         meas_omega_ib_b: Gyro output, angular rate of the body relative to
             inertial space resolved in body axes, shape (M, 3) [rad/s].
@@ -292,10 +329,14 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
         mechanization: "basic" (the steps above, first order in tau_i) or
             "precision" (coning, rotation and sculling corrections and a
             trapezoidal position update). Defaults to "basic".
+        nav_frame: The axes to integrate in: "ned", or "wander" for
+            flights near or over a pole. Defaults to "ned".
 
     Returns:
         NavSolution: (r_lb_l, L_b, lambda_b, h_b, v_eb_n, q_b_n) at every
-            sample; unpacks positionally in that order.
+            sample; unpacks positionally in that order. With
+            `nav_frame="wander"`, a `WanderNavSolution`, which also has the
+            wander-frame states.
 
     Examples:
         A level IMU at rest senses only Earth rate and gravity, and the
@@ -315,7 +356,12 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
     """
     if mechanization not in ("basic", "precision"):
         raise ValueError(f"Unknown mechanization: {mechanization!r}")
+    if nav_frame not in ("ned", "wander"):
+        raise ValueError(f"Unknown nav_frame: {nav_frame!r}")
     precision = mechanization == "precision"
+    if nav_frame == "wander":
+        return _strapdown_wander(meas_omega_ib_b, meas_f_ib_b, init_state, tau_i,
+                                 meas_h_b, baro_tau, precision)
     M = len(meas_omega_ib_b)
     # The loop works on plain floats and lists, which index and add far
     # faster than numpy's 3-element arrays; the arrays are built at the end.
@@ -466,15 +512,140 @@ def strapdown_navgrade(meas_omega_ib_b: np.ndarray, meas_f_ib_b: np.ndarray,
     v_eb_n = np.array(v_hist).reshape(M, 3)
     q_b_n = np.array(q_hist).reshape(M, 4)
 
-    # Position relative to the start point, for plotting against truth: the
-    # linearized curvilinear-to-metres conversion with the start point's
-    # radii R_N0 and R_E0.
+    return NavSolution(_relative_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,
+                       v_eb_n, q_b_n)
+
+
+def _relative_position(L_b: np.ndarray, lambda_b: np.ndarray, h_b: np.ndarray) -> np.ndarray:
+    """Position relative to the start point, for plotting against truth.
+
+    The linearized curvilinear-to-metres conversion with the start point's
+    radii R_N0 and R_E0.
+    """
     R_N0, R_E0 = wgs84_radii(L_b[0])
-    r_lb_l = np.zeros((M, 3))
+    r_lb_l = np.zeros((len(L_b), 3))
     # --8<-- [start:relative_position]
     r_lb_l[1:, 0] = (L_b[1:] - L_b[0]) * (R_N0 + h_b[0])
     r_lb_l[1:, 1] = (lambda_b[1:] - lambda_b[0]) * (R_E0 + h_b[0]) * np.cos(L_b[0])
     r_lb_l[1:, 2] = -(h_b[1:] - h_b[0])
     # --8<-- [end:relative_position]
+    return r_lb_l
 
-    return NavSolution(r_lb_l, L_b, lambda_b, h_b, v_eb_n, q_b_n)
+
+def _strapdown_wander(meas_omega_ib_b, meas_f_ib_b, init_state, tau_i, meas_h_b,
+                      baro_tau, precision) -> WanderNavSolution:
+    """`strapdown_navgrade` in wander axes, step by step as its NED loop.
+
+    A loop of its own, because the NED loop is tuned for speed and choosing
+    the frame within it would slow it down. Keep the two alike: only the
+    frame's rates and the position update differ.
+    """
+    M = len(meas_omega_ib_b)
+    gyro = np.asarray(meas_omega_ib_b, dtype=float).tolist()
+    accel = np.asarray(meas_f_ib_b, dtype=float).tolist()
+    if meas_h_b is not None:
+        baro = np.asarray(meas_h_b, dtype=float).tolist()
+        K1, K2, K3 = 3.0 / baro_tau, 3.0 / baro_tau ** 2, 1.0 / baro_tau ** 3
+        acc_corr = 0.0
+
+    L_b0, lambda_b0, h_b0, v_eb_n0, q_b_n0 = init_state
+    # The frame starts as NED: a wander angle of 0
+    C = tuple(wander_matrix(float(L_b0), float(lambda_b0), 0.0).ravel().tolist())
+    h = float(h_b0)
+    v = tuple(float(x) for x in v_eb_n0)
+    q_b_w = tuple(Rot.from_quat(q_b_n0).as_quat().reshape(4).tolist())
+    C_hist, h_hist, v_hist, q_hist = [C], [h], [v], [q_b_w]
+    alpha_prev = upsilon_prev = (0.0, 0.0, 0.0)
+
+    for k in range(M - 1):
+        v_x, v_y, v_D = v
+        C_b_w = _dcm(q_b_w)
+        # --- 1. The frame's rates and gravity at step k -------------------
+        omega_ie_w = _earth_rate_w_scalar(C)
+        omega_ew_w = _transport_rate_w_scalar(v_x, v_y, C, h)
+        omega_iw_w = [omega_ie_w[i] + omega_ew_w[i] for i in range(3)]
+        g = _gravity_w_scalar(C[8], h)
+        coriolis = _cross([2.0 * omega_ie_w[i] + omega_ew_w[i] for i in range(3)], v)
+
+        if precision:
+            # The rates in the middle of the interval, extrapolated
+            gravity_coriolis = (-coriolis[0], -coriolis[1], g - coriolis[2])
+            if k == 0:
+                omega_iw_prev, gravity_coriolis_prev = omega_iw_w, gravity_coriolis
+            zeta = [(1.5 * omega_iw_w[i] - 0.5 * omega_iw_prev[i]) * tau_i for i in range(3)]
+            gravity_coriolis_mid = [1.5 * gravity_coriolis[i] - 0.5 * gravity_coriolis_prev[i]
+                                    for i in range(3)]
+            omega_iw_prev, gravity_coriolis_prev = omega_iw_w, gravity_coriolis
+
+            # Attitude
+            alpha = [x * tau_i for x in gyro[k]]
+            upsilon = [x * tau_i for x in accel[k]]
+            q_next = _quat_mul(_quat_mul(_quat_from_rotvec([-x for x in zeta]), q_b_w),
+                               _quat_from_rotvec(_coning(alpha_prev, alpha)))
+
+            # Velocity
+            dv_w = _rotate(C_b_w, _sculling(alpha_prev, upsilon_prev, alpha, upsilon))
+            turn = _cross(zeta, _rotate(C_b_w, upsilon))
+            v_next = [v[i] + (dv_w[i] - 0.5 * turn[i]) + gravity_coriolis_mid[i] * tau_i
+                      for i in range(3)]
+            if meas_h_b is not None:
+                baro_residual = h - baro[k]
+                v_next[2] += (K2 * baro_residual + acc_corr) * tau_i
+                acc_corr += K3 * baro_residual * tau_i
+
+            # Position: the transport rate averaged over both ends, the far
+            # one at C_e^w's last column carried there to first order
+            h_next = h - 0.5 * (v_D + v_next[2]) * tau_i
+            turned = _cross((C[2], C[5], C[8]), omega_ew_w)
+            omega_x, omega_y, _ = _transport_rate(
+                v_next[0], v_next[1], C[2] + turned[0] * tau_i, C[5] + turned[1] * tau_i,
+                C[8] + turned[2] * tau_i, h_next, math.sqrt)
+            theta_x = 0.5 * (omega_ew_w[0] + omega_x) * tau_i
+            theta_y = 0.5 * (omega_ew_w[1] + omega_y) * tau_i
+            if meas_h_b is not None:
+                h_next -= K1 * baro_residual * tau_i
+            alpha_prev, upsilon_prev = alpha, upsilon
+
+        else:
+            # --- 2 and 3. Attitude, driven by the body rate relative to w
+            omega_iw_b = _rotate_back(C_b_w, omega_iw_w)
+            q_next = _quat_mul(q_b_w, _quat_from_rotvec(
+                [(gyro[k][i] - omega_iw_b[i]) * tau_i for i in range(3)]))
+
+            # --- 4 and 5. Specific force and velocity ----------------------
+            f_ib_w = _rotate(C_b_w, accel[k])
+            v_dot = [f_ib_w[0] - coriolis[0], f_ib_w[1] - coriolis[1],
+                     f_ib_w[2] - coriolis[2] + g]
+            h_next = h - v_D * tau_i
+            if meas_h_b is not None:
+                baro_residual = h - baro[k]
+                v_dot[2] += K2 * baro_residual + acc_corr
+                acc_corr += K3 * baro_residual * tau_i
+                h_next -= K1 * baro_residual * tau_i
+            v_next = [v[i] + v_dot[i] * tau_i for i in range(3)]
+
+            # --- 6. Position -----------------------------------------------
+            theta_x, theta_y = omega_ew_w[0] * tau_i, omega_ew_w[1] * tau_i
+
+        C = _advance_wander_scalar(C, theta_x, theta_y)
+        q_b_w = _quat_normalize(q_next)
+        h, v = h_next, tuple(v_next)
+        C_hist.append(C); h_hist.append(h); v_hist.append(v); q_hist.append(q_b_w)
+
+    C_e_w = np.array(C_hist).reshape(M, 3, 3)
+    v_eb_w, q_b_w = np.array(v_hist).reshape(M, 3), np.array(q_hist).reshape(M, 4)
+    h_b = np.array(h_hist)
+
+    # The same states in latitude, longitude and NED
+    L_b, lambda_b, psi_nw = wander_position(C_e_w)
+    lambda_b = np.unwrap(lambda_b)              # continuous, from the start's longitude
+    lambda_b += 2.0 * np.pi * np.round((float(lambda_b0) - lambda_b[0]) / (2.0 * np.pi))
+    cos_psi, sin_psi = np.cos(psi_nw), np.sin(psi_nw)
+    v_eb_n = np.stack([cos_psi * v_eb_w[:, 0] - sin_psi * v_eb_w[:, 1],
+                       sin_psi * v_eb_w[:, 0] + cos_psi * v_eb_w[:, 1], v_eb_w[:, 2]], axis=-1)
+    q_b_n = (Rot.from_euler("z", psi_nw) * Rot.from_quat(q_b_w)).as_quat()
+
+    nav = WanderNavSolution(_relative_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,
+                            v_eb_n, q_b_n)
+    nav.C_e_w, nav.v_eb_w, nav.q_b_w, nav.psi_nw = C_e_w, v_eb_w, q_b_w, psi_nw
+    return nav
