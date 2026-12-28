@@ -65,6 +65,7 @@ measure and what the navigator outputs:
 | Earth-centred inertial (ECI) | i | Earth's centre | Fixed relative to the distant stars | The frame gyros and accelerometers measure motion against. |
 | Earth-centred, Earth-fixed (ECEF) | e | Earth's centre | Rotate with the Earth at \(\omega_{ie}\) | Velocity is Earth-referenced. |
 | Local navigation (NED) | n | The vehicle | North, East, Down at the current position | Attitude and velocity are resolved here. |
+| Wander azimuth | w | The vehicle | As NED, but turned from North about Down by the wander angle \(\psi_{nw}\) | Level axes that also work at the poles. The navigator doesn't use them yet. |
 | Body | b | The IMU | x forward, y right, z down | The sensor axes. |
 | Local tangent plane | l | The start point | North, East, Down at the start point | Drawing tracks relative to the start. |
 

@@ -179,6 +179,10 @@ version may change the API.
   131 m to either side at BQN's runway 08. The limits and the decision
   height can also be set once for a whole mission, under `defaults`; a
   landing's own `assess` wins. ([#293])
+- **The wander-azimuth frame.** `ins_sim.core.wander` has the rotations and
+  rates of a level frame that works at the poles, where North, East and
+  Down don't. It is the first step towards flying over the poles; nothing
+  uses it yet. ([#276])
 - **Landing cards in the app.** After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's
@@ -501,6 +505,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#246]: https://github.com/jorgieo/ins_sim/issues/246
 [#271]: https://github.com/jorgieo/ins_sim/issues/271
 [#274]: https://github.com/jorgieo/ins_sim/issues/274
+[#276]: https://github.com/jorgieo/ins_sim/issues/276
 [#293]: https://github.com/jorgieo/ins_sim/issues/293
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
 [#295]: https://github.com/jorgieo/ins_sim/issues/295
