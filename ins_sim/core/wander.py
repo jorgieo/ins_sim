@@ -152,7 +152,7 @@ def transport_rate_w(v_eb_w: npt.ArrayLike, C_e_w: npt.ArrayLike,
         >>> pole = wander_matrix(np.pi / 2, 0.0, 0.0)
         >>> omega_ew_w = transport_rate_w([250.0, 0.0, 0.0], pole, 4572.0)
         >>> [round(float(x), 3) + 0.0 for x in np.rad2deg(omega_ew_w) * 3600]   # °/h
-        [0.0, -8.05, 0.0]
+        [0.0, -8.052, 0.0]
     """
     v, C = np.asarray(v_eb_w), np.asarray(C_e_w)
     omega_x, omega_y, omega_z = _transport_rate(
