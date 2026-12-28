@@ -1,5 +1,8 @@
 """The navigator in wander axes: as the NED one away from the poles, and sound at them."""
 
+import copy
+import pickle
+
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation as Rot
@@ -60,10 +63,21 @@ def test_the_solution_holds_the_same_state_in_both_frames(truth):
     r_lb_l, L_b, lambda_b, h_b, v_eb_n, q_b_n = nav                 # unpacks as before
     assert nav.psi_nw[0] == pytest.approx(0.0, abs=1e-15) and np.abs(nav.psi_nw).max() > 1e-3
     np.testing.assert_allclose(wander_matrix(L_b, lambda_b, nav.psi_nw), nav.C_e_w, atol=1e-14)
-    to_ned = Rot.from_euler("z", nav.psi_nw)
+    to_ned = Rot.from_euler("z", nav.psi_nw[:, None])
     np.testing.assert_allclose(to_ned.apply(nav.v_eb_w), v_eb_n, atol=1e-11)
     turn = (to_ned * Rot.from_quat(nav.q_b_w)).inv() * Rot.from_quat(q_b_n)
     assert turn.magnitude().max() < 1e-14
+
+
+def test_a_copy_keeps_the_wander_states(truth):
+    nav = _navigate(truth, nav_frame="wander")
+    for other in (nav._replace(h_b=nav.h_b + 1.0), copy.deepcopy(nav),
+                  pickle.loads(pickle.dumps(nav))):
+        assert type(other) is WanderNavSolution and len(other) == 6
+        for name in ("C_e_w", "v_eb_w", "q_b_w", "psi_nw"):
+            np.testing.assert_array_equal(getattr(other, name), getattr(nav, name))
+    assert nav._replace(h_b=0.0, psi_nw=1.0).psi_nw == 1.0
+    np.testing.assert_array_equal(nav._replace(h_b=nav.h_b + 1.0).h_b, nav.h_b + 1.0)
 
 
 def test_ned_is_the_default_and_returns_a_plain_solution(truth):
@@ -100,6 +114,7 @@ def test_an_aircraft_at_rest_at_a_pole_stays_at_rest(pole, mechanization):
     nav = strapdown_navgrade(gyro, accel, start, 1.0, meas_h_b=np.full(3600, 100.0),
                              mechanization=mechanization, nav_frame="wander")
     assert all(np.all(np.isfinite(x)) for x in nav)
+    assert nav.psi_nw[0] == pytest.approx(-np.sign(pole) * 1.0)
     assert np.abs(nav.v_eb_w).max() < 1e-9
     assert np.abs(nav.h_b - 100.0).max() < 1e-9
     assert np.hypot(nav.C_e_w[:, 2, 0], nav.C_e_w[:, 2, 1]).max() * 6.4e6 < 1e-6   # metres

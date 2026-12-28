@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from ins_sim.core.earth_model import WGS84_OMEGA, earth_rate_n, transport_rate_n
+from ins_sim.core.earth_model import WGS84_OMEGA, earth_rate_n, normal_gravity, transport_rate_n
 from ins_sim.core.wander import (
-    _advance_wander_scalar, _earth_rate_w_scalar, _transport_rate_w_scalar,
+    _advance_wander_scalar, _earth_rate_w_scalar, _gravity_w_scalar, _transport_rate_w_scalar,
     advance_wander_matrix, earth_rate_w, transport_rate_w, wander_matrix, wander_position,
 )
 
@@ -151,6 +151,8 @@ def test_the_scalar_versions_agree():
         assert _earth_rate_w_scalar(C) == pytest.approx(earth[i], rel=1e-14, abs=0.0)
         assert _transport_rate_w_scalar(*v[i, :2].tolist(), C, float(h[i])) == pytest.approx(
             transport[i], rel=1e-13, abs=1e-20)
+        assert _gravity_w_scalar(C[8], float(h[i])) == pytest.approx(
+            normal_gravity(lat[i], h[i]), rel=1e-15)
         np.testing.assert_allclose(_advance_wander_scalar(C, *theta[i, :2].tolist()),
                                    advanced[i].ravel(), atol=5e-16)
 
