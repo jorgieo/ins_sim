@@ -105,13 +105,28 @@ def test_the_states_agree_in_both_frames():
 
 def test_a_given_attitude_is_flown():
     v = np.tile([50.0, 0.0, 0.0], (101, 1))
-    euler = np.tile(np.radians([5.0, 2.0, 30.0]), (101, 1))
-    for oversample, kept in ((None, 101), (10, 11)):
+    euler = np.radians([5.0, 2.0, 30.0]) + np.linspace(0.0, 0.1, 101)[:, None]
+    for oversample in (None, 10):
         truth = TruthTrajectory.from_wander_profile(v, 1.0, 90.0, 0.0, euler_wb=euler,
                                                     oversample=oversample)
-        np.testing.assert_array_equal(truth.euler_wb, euler[:kept])
-    with pytest.raises(ValueError, match="one row per row"):
-        TruthTrajectory.from_wander_profile(v, 1.0, 90.0, 0.0, euler_wb=euler[:50])
+        np.testing.assert_array_equal(truth.euler_wb, euler[::oversample or 1])
+    # 105 rows and the velocity's 101 both make 10 whole intervals
+    for rows, oversample in ((95, None), (95, 10), (105, 10)):
+        with pytest.raises(ValueError, match="one row per row"):
+            TruthTrajectory.from_wander_profile(v, 1.0, 90.0, 0.0, oversample=oversample,
+                                                euler_wb=np.zeros((rows, 3)))
+
+
+@pytest.mark.parametrize("oversample", [None, 1, 5])
+def test_the_shortest_flight_is_one_imu_interval(oversample):
+    needed = (oversample or 1) + 1
+    v = np.tile([50.0, 0.0, 0.0], (needed, 1))
+    truth = TruthTrajectory.from_wander_profile(v, 1.0, 90.0, 0.0, oversample=oversample)
+    assert truth.omega_ib_b.shape == truth.f_ib_b.shape == (2, 3)
+    assert np.linalg.norm(truth.f_ib_b[0]) == pytest.approx(truth.g[0], rel=1e-3)
+    for rows in (0, needed - 1):
+        with pytest.raises(ValueError, match=f"at least {needed} rows"):
+            TruthTrajectory.from_wander_profile(v[:rows], 1.0, 90.0, 0.0, oversample=oversample)
 
 
 # The first-order truth takes its position steps in its own frame, so the
