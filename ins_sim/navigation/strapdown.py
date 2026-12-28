@@ -86,19 +86,35 @@ class WanderNavSolution(NavSolution):
     longitude and the North and East components jump, and where `r_lb_l`,
     which is worked out from the longitude, means nothing.
 
+    Create one with the six values of a `NavSolution` and the four below as
+    keywords.
+
     Attributes:
         C_e_w: The horizontal position: the matrix that turns ECEF into
             wander components, shape (M, 3, 3).
         v_eb_w: Velocity resolved in wander axes, shape (M, 3) [m/s].
         q_b_w: Body-to-wander attitude quaternion, scalar-last, shape (M, 4).
         psi_nw: Wander angle, from North to the frame's x axis, clockwise
-            seen from above, shape (M,) [rad]. It starts at 0.
+            seen from above, shape (M,) [rad]. It starts at 0, except at
+            a pole, where it also holds the start's longitude (see
+            `ins_sim.core.wander.wander_position`).
     """
 
     C_e_w: np.ndarray
     v_eb_w: np.ndarray
     q_b_w: np.ndarray
     psi_nw: np.ndarray
+
+    def __new__(cls, *args, C_e_w, v_eb_w, q_b_w, psi_nw, **kwargs):
+        self = super().__new__(cls, *args, **kwargs)
+        self.C_e_w, self.v_eb_w, self.q_b_w, self.psi_nw = C_e_w, v_eb_w, q_b_w, psi_nw
+        return self
+
+    def _replace(self, **changes):
+        return type(self)(**{**self._asdict(), **vars(self), **changes})
+
+    def __getnewargs_ex__(self):               # for copy and pickle
+        return tuple(self), vars(self)
 
 
 Vec3 = tuple[float, float, float]
@@ -643,9 +659,8 @@ def _strapdown_wander(meas_omega_ib_b, meas_f_ib_b, init_state, tau_i, meas_h_b,
     cos_psi, sin_psi = np.cos(psi_nw), np.sin(psi_nw)
     v_eb_n = np.stack([cos_psi * v_eb_w[:, 0] - sin_psi * v_eb_w[:, 1],
                        sin_psi * v_eb_w[:, 0] + cos_psi * v_eb_w[:, 1], v_eb_w[:, 2]], axis=-1)
-    q_b_n = (Rot.from_euler("z", psi_nw) * Rot.from_quat(q_b_w)).as_quat()
+    q_b_n = (Rot.from_euler("z", psi_nw[:, None]) * Rot.from_quat(q_b_w)).as_quat()
 
-    nav = WanderNavSolution(_relative_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,
-                            v_eb_n, q_b_n)
-    nav.C_e_w, nav.v_eb_w, nav.q_b_w, nav.psi_nw = C_e_w, v_eb_w, q_b_w, psi_nw
-    return nav
+    return WanderNavSolution(_relative_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,
+                             v_eb_n, q_b_n, C_e_w=C_e_w, v_eb_w=v_eb_w, q_b_w=q_b_w,
+                             psi_nw=psi_nw)
