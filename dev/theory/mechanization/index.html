@@ -2560,7 +2560,10 @@ step 5. A 0.01 °/h gyro bias moves it 1.3 km in an hour.</p>
   <a href="../vertical-channel/">Vertical channel</a>).</li>
 <li><strong>No aiding.</strong> Apart from the barometer, nothing corrects the
   navigator: there is no <abbr title="Global navigation satellite system (GPS, Galileo, GLONASS, BeiDou).">GNSS</abbr> or other measurement update.</li>
-<li><strong>Not over the poles</strong>, where the <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr> frame is undefined.</li>
+<li><strong>Not over the poles in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr></strong>, which is undefined there. With
+  <code>nav_frame="wander"</code>, <code>strapdown_navgrade</code> takes the same steps in a
+  <a href="../notation/#frames">wander-azimuth frame</a>, which also works at the
+  poles. The missions, the error measures and the app don't use it yet.</li>
 </ul>
 </div>
 <h2 id="in-the-code">In the code<a class="headerlink" href="#in-the-code" title="Permanent link">&para;</a></h2>
@@ -2596,7 +2599,7 @@ step 5. A 0.01 °/h gyro bias moves it 1.3 km in an hour.</p>
 <tr>
 <td>Output history</td>
 <td>Every state, plus <span class="arithmatex">\(\rvec{lb}{l}\)</span></td>
-<td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NavSolution&lt;/span&gt;" href="../../reference/api/navigation/#ins_sim.navigation.strapdown.NavSolution"><code>NavSolution</code></a></td>
+<td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NavSolution&lt;/span&gt;" href="../../reference/api/navigation/#ins_sim.navigation.strapdown.NavSolution"><code>NavSolution</code></a>, or <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WanderNavSolution&lt;/span&gt;" href="../../reference/api/navigation/#ins_sim.navigation.strapdown.WanderNavSolution"><code>WanderNavSolution</code></a> with <code>nav_frame="wander"</code></td>
 </tr>
 <tr>
 <td>Earth rate, transport rate, gravity, radii</td>
