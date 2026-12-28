@@ -3383,7 +3383,7 @@ its wander components, shape (3, 3) or (M, 3, 3).</p>
 
 
 <a href="#ins_sim.core.wander.wander_position" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">wander_position</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n"><span title="numpy.typing.ArrayLike">ArrayLike</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WanderPosition&lt;/span&gt; (&lt;code&gt;ins_sim.core.wander.WanderPosition&lt;/code&gt;)" href="#ins_sim.core.wander.WanderPosition">WanderPosition</a></span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">wander_position</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n"><span title="numpy.typing.ArrayLike">ArrayLike</span></span><span class="p">,</span> <span class="n">lambda_pole</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WanderPosition&lt;/span&gt; (&lt;code&gt;ins_sim.core.wander.WanderPosition&lt;/code&gt;)" href="#ins_sim.core.wander.WanderPosition">WanderPosition</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3394,7 +3394,8 @@ wander angle each lose theirs towards a pole, but together they always
 give <code>C_e_w</code> back, so a direction in w stays right.</p>
 <p>At a pole, within a few nanometres, only the two together mean anything:
 psi_nw - lambda_b at the North Pole, and psi_nw + lambda_b at the South
-Pole. The longitude is then given as 0, so the wander angle holds it all.</p>
+Pole. The longitude is then given as <code>lambda_pole</code>, and the wander angle
+is the one that goes with it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3405,6 +3406,16 @@ Pole. The longitude is then given as 0, so the wander angle holds it all.</p>
           –
           <div class="doc-md-description">
             <p>C_e^w, shape (3, 3) or (M, 3, 3).</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>lambda_pole</code></b>
+              (<code><span title="float">float</span></code>, default:
+                  <code>0.0</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Longitude to give at a pole [rad]. Defaults to 0.</p>
           </div>
         </li>
     </ul>
@@ -3467,7 +3478,10 @@ shape (M,).</p>
 <span class="normal">114</span>
 <span class="normal">115</span>
 <span class="normal">116</span>
-<span class="normal">117</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wander_position</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WanderPosition</span><span class="p">:</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">wander_position</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">lambda_pole</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WanderPosition</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Finds the latitude, longitude and wander angle that C_e^w holds.</span>
 
 <span class="sd">    The latitude keeps its precision up to the poles. The longitude and the</span>
@@ -3476,10 +3490,12 @@ shape (M,).</p>
 
 <span class="sd">    At a pole, within a few nanometres, only the two together mean anything:</span>
 <span class="sd">    psi_nw - lambda_b at the North Pole, and psi_nw + lambda_b at the South</span>
-<span class="sd">    Pole. The longitude is then given as 0, so the wander angle holds it all.</span>
+<span class="sd">    Pole. The longitude is then given as `lambda_pole`, and the wander angle</span>
+<span class="sd">    is the one that goes with it.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        C_e_w: C_e^w, shape (3, 3) or (M, 3, 3).</span>
+<span class="sd">        lambda_pole: Longitude to give at a pole [rad]. Defaults to 0.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        WanderPosition: (L_b, lambda_b, psi_nw) [rad], each a scalar or of</span>
@@ -3495,7 +3511,8 @@ shape (M,).</p>
     <span class="n">cos_L</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
     <span class="c1"># Not asin: near a pole it turns a rounding error of 1e-16 into 0.1 m</span>
     <span class="n">L_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="o">-</span><span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">cos_L</span><span class="p">)</span>
-    <span class="n">lambda_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">cos_L</span> <span class="o">&lt;</span> <span class="n">_AT_POLE</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="o">-</span><span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]))</span>
+    <span class="n">lambda_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">cos_L</span> <span class="o">&lt;</span> <span class="n">_AT_POLE</span><span class="p">,</span> <span class="n">lambda_pole</span><span class="p">,</span>
+                        <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="o">-</span><span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="n">C</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]))</span>
     <span class="c1"># From East at that longitude, not from the last column, whose first two</span>
     <span class="c1"># terms are only rounding errors near a pole: this keeps the two consistent</span>
     <span class="n">sl</span><span class="p">,</span> <span class="n">cl</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">lambda_b</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">lambda_b</span><span class="p">)</span>
@@ -3551,16 +3568,16 @@ shape (M,).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/core/wander.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">120</span>
-<span class="normal">121</span>
-<span class="normal">122</span>
-<span class="normal">123</span>
-<span class="normal">124</span>
-<span class="normal">125</span>
-<span class="normal">126</span>
-<span class="normal">127</span>
-<span class="normal">128</span>
-<span class="normal">129</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">earth_rate_w</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">earth_rate_w</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Computes the Earth's rotation rate resolved in the wander-azimuth frame.</span>
 
 <span class="sd">    Args:</span>
@@ -3649,26 +3666,7 @@ shape (3,) or (M, 3) [m/s].</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/core/wander.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">132</span>
-<span class="normal">133</span>
-<span class="normal">134</span>
-<span class="normal">135</span>
-<span class="normal">136</span>
-<span class="normal">137</span>
-<span class="normal">138</span>
-<span class="normal">139</span>
-<span class="normal">140</span>
-<span class="normal">141</span>
-<span class="normal">142</span>
-<span class="normal">143</span>
-<span class="normal">144</span>
-<span class="normal">145</span>
-<span class="normal">146</span>
-<span class="normal">147</span>
-<span class="normal">148</span>
-<span class="normal">149</span>
-<span class="normal">150</span>
-<span class="normal">151</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">151</span>
 <span class="normal">152</span>
 <span class="normal">153</span>
 <span class="normal">154</span>
@@ -3679,7 +3677,26 @@ shape (3,) or (M, 3) [m/s].</p>
 <span class="normal">159</span>
 <span class="normal">160</span>
 <span class="normal">161</span>
-<span class="normal">162</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">transport_rate_w</span><span class="p">(</span><span class="n">v_eb_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">transport_rate_w</span><span class="p">(</span><span class="n">v_eb_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span>
                      <span class="n">h_b</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Computes the wander-azimuth frame's rotation rate relative to the Earth.</span>
 
@@ -3772,26 +3789,7 @@ resolved in w: <code>transport_rate_w</code> times the time step, shape
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/core/wander.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">181</span>
-<span class="normal">182</span>
-<span class="normal">183</span>
-<span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
-<span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">200</span>
 <span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
@@ -3799,7 +3797,26 @@ resolved in w: <code>transport_rate_w</code> times the time step, shape
 <span class="normal">205</span>
 <span class="normal">206</span>
 <span class="normal">207</span>
-<span class="normal">208</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">advance_wander_matrix</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">theta_ew_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">advance_wander_matrix</span><span class="p">(</span><span class="n">C_e_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span> <span class="n">theta_ew_w</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Carries C_e^w through a rotation of the wander-azimuth frame.</span>
 
 <span class="sd">    Exact for a rotation about a fixed axis, whatever its size. The result is</span>

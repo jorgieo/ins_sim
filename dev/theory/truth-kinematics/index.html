@@ -1133,6 +1133,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#in-wander-axes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In wander axes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#waypoint-legs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2160,6 +2171,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#in-wander-axes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In wander axes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#waypoint-legs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2534,7 +2556,7 @@ will take:</p>
 <span class="n">v_eb_n_rate</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">v_eb_n</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">v_eb_n</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">tau_i</span>
 <span class="n">v_eb_n_rate</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>  <span class="o">=</span> <span class="n">v_eb_n_rate</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>
 <span class="n">f_ib_n</span> <span class="o">=</span> <span class="n">v_eb_n_rate</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">omega_ie_n</span> <span class="o">+</span> <span class="n">omega_en_n</span><span class="p">,</span> <span class="n">v_eb_n</span><span class="p">)</span> <span class="o">-</span> <span class="n">g_b_n</span>
-<span class="bp">self</span><span class="o">.</span><span class="n">f_ib_b</span> <span class="o">=</span> <span class="n">C_n_b</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">f_ib_n</span><span class="p">)</span>
+<span class="n">f_ib_b</span> <span class="o">=</span> <span class="n">C_n_b</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">f_ib_n</span><span class="p">)</span>
 </code></pre></div>
 </div>
 </div>
@@ -2551,10 +2573,10 @@ two attitudes at either end of it, exactly, as a rotation vector:</p>
 \]</div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="n">dC_b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>       <span class="c1"># C_b(k+1)^b(k)</span>
+<div class="highlight"><pre><span></span><code><span class="n">dC_b</span> <span class="o">=</span> <span class="n">C_b_n</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="n">C_b_n</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>                  <span class="c1"># C_b(k+1)^b(k)</span>
 <span class="n">omega_nb_b_fwd</span> <span class="o">=</span> <span class="n">dC_b</span><span class="o">.</span><span class="n">as_rotvec</span><span class="p">()</span> <span class="o">/</span> <span class="n">tau_i</span>            <span class="c1"># (M-1, 3)</span>
 <span class="n">omega_nb_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">omega_nb_b_fwd</span><span class="p">,</span> <span class="n">omega_nb_b_fwd</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]])</span>
-<span class="bp">self</span><span class="o">.</span><span class="n">omega_ib_b</span> <span class="o">=</span> <span class="n">omega_nb_b</span> <span class="o">+</span> <span class="n">C_n_b</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">omega_ie_n</span> <span class="o">+</span> <span class="n">omega_en_n</span><span class="p">)</span>
+<span class="n">omega_ib_b</span> <span class="o">=</span> <span class="n">omega_nb_b</span> <span class="o">+</span> <span class="n">C_n_b</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">omega_ie_n</span> <span class="o">+</span> <span class="n">omega_en_n</span><span class="p">)</span>
 </code></pre></div>
 </div>
 </div>
@@ -2571,6 +2593,31 @@ What is specific to ins_sim is that they are discretized to invert the
 navigator's own first-order update, so the truth and the navigator
 agree exactly when the sensors are perfect.</p>
 </div>
+<h3 id="in-wander-axes">In wander axes<a class="headerlink" href="#in-wander-axes" title="Permanent link">&para;</a></h3>
+<p>The steps above need North, which a pole doesn't have.
+<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-method&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;from_wander_profile&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-classmethod&quot;&gt;&lt;code&gt;classmethod&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile"><code>TruthTrajectory.from_wander_profile</code></a>
+takes the same steps in a <a href="../notation/#frames">wander-azimuth frame</a>
+instead, from a velocity profile in its axes. The frame w takes the place
+of n: the heading is measured from its x axis, and the position is held as
+the matrix <span class="arithmatex">\(\Cmat{e}{w}\)</span>, not as a latitude and longitude. The outputs are
+then the exact inverse of the basic update with <code>nav_frame="wander"</code>.</p>
+<ul>
+<li><strong>At a pole,</strong> a level flight straight across at 250 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> feels 1 g to
+  within 0.03%, and turns no faster than the Earth and transport rates.</li>
+<li><strong>Away from the poles,</strong> the packaged mission's velocity flown in both
+  frames gives positions within 0.2 m of each other at <span class="arithmatex">\(\tau_i\)</span> = 0.1 s,
+  the difference between two first-order integrations. With an
+  <a href="#integrating-imu">integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr></a>, at ten profile samples per 1 s
+  interval, it is 0.1 mm.</li>
+<li><strong>The bank</strong> differs by up to 0.011° on that mission. It follows the turn
+  relative to w, so it leaves out the slow spin of the <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr> axes. A rhumb
+  line does turn, very slightly.</li>
+</ul>
 <h3 id="waypoint-legs">Waypoint legs<a class="headerlink" href="#waypoint-legs" title="Permanent link">&para;</a></h3>
 <p>A waypoint phase turns onto a leg and then flies it at a constant heading
 <span class="arithmatex">\(\psi_{nb}\)</span>. The truth integrates that motion through the local radii of
@@ -3452,6 +3499,8 @@ that residual.</p>
   <a href="#flare">Flare</a>), the touchdown stops the sink in one step, and the
   aircraft holds the centreline without wind or steering errors. Only
   straight-in approaches are flown, not published procedures.</li>
+<li><strong>Missions can't fly over the poles.</strong> They are built in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>. A
+  velocity profile <a href="#in-wander-axes">in wander axes</a> can.</li>
 <li><strong>Standard atmosphere.</strong> Mach numbers are converted to speed with the
   <abbr title="International Standard Atmosphere: the reference profile of temperature and pressure with altitude.">ISA</abbr> temperature at the current altitude, up to 20 km. The departure
   altitude, given above mean sea level, is used as the ellipsoidal
@@ -3492,6 +3541,16 @@ that residual.</p>
 <td>Integrating <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr></td>
 <td><span class="arithmatex">\(\avec{ib}{b}\)</span>, <span class="arithmatex">\(\uvec{ib}{b}\)</span> over each interval</td>
 <td><code>oversample</code> in <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory"><code>TruthTrajectory</code></a> and <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;build_trajectory&lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.kinematics.build_trajectory"><code>build_trajectory</code></a></td>
+</tr>
+<tr>
+<td>Truth in wander axes</td>
+<td><span class="arithmatex">\(\Cmat{e}{w}\)</span>, <span class="arithmatex">\(\vvec{eb}{w}\)</span>, <span class="arithmatex">\(\Cmat{b}{w}\)</span></td>
+<td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-method&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;from_wander_profile&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-classmethod&quot;&gt;&lt;code&gt;classmethod&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile"><code>TruthTrajectory.from_wander_profile</code></a></td>
 </tr>
 <tr>
 <td>Patterns</td>

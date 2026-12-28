@@ -1539,6 +1539,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_wander_profile
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ins_sim.trajectory.kinematics.TruthTrajectory.from_spline" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2188,6 +2199,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_wander_profile
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ins_sim.trajectory.kinematics.TruthTrajectory.from_spline" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2429,6 +2451,9 @@ reproduces the truth to numerical precision. That zero-noise round trip
 checks the consistency of the two halves; it does not measure how
 accurately the mechanization integrates continuous motion. See the
 <a class="autorefs autorefs-internal" title="Truth trajectory &amp; ideal " href="../../../theory/truth-kinematics/#truth-trajectory-ideal-imu">Truth trajectory &amp; ideal <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr></a> theory page.</p>
+<p>A truth can also be flown in the wander-azimuth frame of
+<code>ins_sim.core.wander</code>, which works at the poles:
+<code>TruthTrajectory.from_wander_profile</code>.</p>
 
 
 
@@ -2602,6 +2627,13 @@ when it is blank.</p>
   equation so that a forward-Euler strapdown recovers the truth
   exactly.</li>
 </ul>
+<p>A truth flown in the wander-azimuth frame w, from <code>from_wander_profile</code>
+or <code>from_spline</code>, has the same attributes, and also the states in w.
+Those stay smooth across a pole, where the longitude, the heading and
+the North and East components jump, and where <code>r_lb_l</code>, which is worked
+out from the longitude, means nothing. Its <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> outputs are the exact
+inverse of the basic update in wander axes, so give the navigator the
+truth's <code>nav_frame</code>. With <code>oversample</code>, either frame will do.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -2646,7 +2678,8 @@ Earth, resolved in <abbr title="North-East-Down: the local navigation frame (n) 
           –
           <div class="doc-md-description">
             <p>Time derivative of v_eb_n (central
-differences, diagnostic only), shape (M, 3) [m/s²].</p>
+differences, diagnostic only), shape (M, 3) [m/s²]. In a wander
+truth, the derivative of v_eb_w, resolved in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2736,6 +2769,62 @@ basic strapdown update.</p>
             <p>The gate of each landing, in
 the order flown, when a mission with landings built the truth;
 otherwise empty.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.trajectory.kinematics.TruthTrajectory.nav_frame">nav_frame</span></code></b>
+              (<code><span title="str">str</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>The frame the truth was flown in: "ned" or
+"wander".</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.trajectory.kinematics.TruthTrajectory.C_e_w">C_e_w</span></code></b>
+              (<code>ndarray | None</code>)
+          –
+          <div class="doc-md-description">
+            <p>The horizontal position in a wander
+truth: the matrix that turns <abbr title="Earth-centred, Earth-fixed frame (e): rotates with the Earth.">ECEF</abbr> into wander components, shape
+(M, 3, 3). None in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, like the four below.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.trajectory.kinematics.TruthTrajectory.v_eb_w">v_eb_w</span></code></b>
+              (<code>ndarray | None</code>)
+          –
+          <div class="doc-md-description">
+            <p>Velocity resolved in wander axes,
+shape (M, 3) [m/s].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.trajectory.kinematics.TruthTrajectory.euler_wb">euler_wb</span></code></b>
+              (<code>ndarray | None</code>)
+          –
+          <div class="doc-md-description">
+            <p>Euler angles relative to the
+wander axes, the heading from their x axis, shape (M, 3) [rad].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.trajectory.kinematics.TruthTrajectory.C_b_w">C_b_w</span></code></b>
+              (<code>Rotation | None</code>)
+          –
+          <div class="doc-md-description">
+            <p>Body-to-wander
+attitude C_b^w.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="ins_sim.trajectory.kinematics.TruthTrajectory.psi_nw">psi_nw</span></code></b>
+              (<code>ndarray | None</code>)
+          –
+          <div class="doc-md-description">
+            <p>Wander angle, from North to the
+frame's x axis, clockwise seen from above, shape (M,) [rad]. It
+starts at 0. At a pole, North is along the start's meridian.</p>
           </div>
         </li>
     </ul>
@@ -2840,110 +2929,71 @@ reports them, and the states are kept every M-th sample.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
-<span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span>
-<span class="normal">214</span>
-<span class="normal">215</span>
-<span class="normal">216</span>
-<span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span>
-<span class="normal">231</span>
-<span class="normal">232</span>
-<span class="normal">233</span>
-<span class="normal">234</span>
-<span class="normal">235</span>
-<span class="normal">236</span>
-<span class="normal">237</span>
-<span class="normal">238</span>
-<span class="normal">239</span>
-<span class="normal">240</span>
-<span class="normal">241</span>
-<span class="normal">242</span>
-<span class="normal">243</span>
-<span class="normal">244</span>
-<span class="normal">245</span>
-<span class="normal">246</span>
-<span class="normal">247</span>
-<span class="normal">248</span>
-<span class="normal">249</span>
-<span class="normal">250</span>
-<span class="normal">251</span>
-<span class="normal">252</span>
-<span class="normal">253</span>
-<span class="normal">254</span>
-<span class="normal">255</span>
-<span class="normal">256</span>
-<span class="normal">257</span>
-<span class="normal">258</span>
-<span class="normal">259</span>
-<span class="normal">260</span>
-<span class="normal">261</span>
-<span class="normal">262</span>
-<span class="normal">263</span>
-<span class="normal">264</span>
-<span class="normal">265</span>
-<span class="normal">266</span>
-<span class="normal">267</span>
-<span class="normal">268</span>
-<span class="normal">269</span>
-<span class="normal">270</span>
-<span class="normal">271</span>
-<span class="normal">272</span>
-<span class="normal">273</span>
-<span class="normal">274</span>
-<span class="normal">275</span>
-<span class="normal">276</span>
-<span class="normal">277</span>
-<span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
-<span class="normal">285</span>
-<span class="normal">286</span>
-<span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
-<span class="normal">290</span>
-<span class="normal">291</span>
-<span class="normal">292</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos_profile</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">v_eb_n</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">381</span>
+<span class="normal">382</span>
+<span class="normal">383</span>
+<span class="normal">384</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span>
+<span class="normal">400</span>
+<span class="normal">401</span>
+<span class="normal">402</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span>
+<span class="normal">409</span>
+<span class="normal">410</span>
+<span class="normal">411</span>
+<span class="normal">412</span>
+<span class="normal">413</span>
+<span class="normal">414</span>
+<span class="normal">415</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span>
+<span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span>
+<span class="normal">441</span>
+<span class="normal">442</span>
+<span class="normal">443</span>
+<span class="normal">444</span>
+<span class="normal">445</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos_profile</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">v_eb_n</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
              <span class="n">euler_nb</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
              <span class="n">L_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span>
              <span class="n">h_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
@@ -3002,51 +3052,12 @@ reports them, and the states are kept every M-th sample.</p>
     <span class="c1"># --8&lt;-- [end:truth_position]</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">L_b</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lambda_b</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h_b</span> <span class="o">=</span> <span class="n">L_b</span><span class="p">,</span> <span class="n">lambda_b</span><span class="p">,</span> <span class="n">h_b</span>
 
-    <span class="c1"># Body-to-NED attitude as a vectorized scipy Rotation stack</span>
-    <span class="c1"># --8&lt;-- [start:attitude_from_euler]</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span> <span class="o">=</span> <span class="n">Rot</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span>
-        <span class="s1">'ZYX'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]))</span>
-    <span class="c1"># --8&lt;-- [end:attitude_from_euler]</span>
-    <span class="n">C_n_b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
-
-    <span class="c1"># ---- Truth IMU outputs (exact discrete, vectorized) --------------</span>
-    <span class="c1"># Consistent with strapdown_navgrade's forward-Euler recursion:</span>
-    <span class="c1">#   omega_ib_b[k] = exact discrete rotation vector C[k]→C[k+1] / tau_i</span>
-    <span class="c1">#                   plus Earth/transport rate in body axes</span>
-    <span class="c1">#   f_ib_b[k]     = forward-difference specific force in NED,</span>
-    <span class="c1">#                   rotated to body axes:</span>
-    <span class="c1">#                     f_ib_n[k] = (v[k+1]-v[k])/tau_i + Coriolis[k] - g[k]</span>
-    <span class="n">omega_ie_n</span> <span class="o">=</span> <span class="n">earth_rate_n</span><span class="p">(</span><span class="n">L_b</span><span class="p">)</span>                       <span class="c1"># (M, 3)</span>
-    <span class="n">omega_en_n</span> <span class="o">=</span> <span class="n">transport_rate_n</span><span class="p">(</span><span class="n">v_eb_n</span><span class="p">,</span> <span class="n">L_b</span><span class="p">,</span> <span class="n">h_b</span><span class="p">)</span>      <span class="c1"># (M, 3)</span>
-    <span class="n">g</span> <span class="o">=</span> <span class="n">normal_gravity</span><span class="p">(</span><span class="n">L_b</span><span class="p">,</span> <span class="n">h_b</span><span class="p">)</span>                         <span class="c1"># (M,)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">g</span> <span class="o">=</span> <span class="n">g</span>
-    <span class="n">g_b_n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">M</span><span class="p">,</span> <span class="mi">3</span><span class="p">));</span> <span class="n">g_b_n</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">g</span>
-
-    <span class="c1"># --8&lt;-- [start:truth_specific_force]</span>
-    <span class="n">v_eb_n_rate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">M</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
-    <span class="n">v_eb_n_rate</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">v_eb_n</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">v_eb_n</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">tau_i</span>
-    <span class="n">v_eb_n_rate</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>  <span class="o">=</span> <span class="n">v_eb_n_rate</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>
-    <span class="n">f_ib_n</span> <span class="o">=</span> <span class="n">v_eb_n_rate</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">omega_ie_n</span> <span class="o">+</span> <span class="n">omega_en_n</span><span class="p">,</span> <span class="n">v_eb_n</span><span class="p">)</span> <span class="o">-</span> <span class="n">g_b_n</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">f_ib_b</span> <span class="o">=</span> <span class="n">C_n_b</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">f_ib_n</span><span class="p">)</span>
-    <span class="c1"># --8&lt;-- [end:truth_specific_force]</span>
-
-    <span class="c1"># --8&lt;-- [start:truth_angular_rate]</span>
-    <span class="n">dC_b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>       <span class="c1"># C_b(k+1)^b(k)</span>
-    <span class="n">omega_nb_b_fwd</span> <span class="o">=</span> <span class="n">dC_b</span><span class="o">.</span><span class="n">as_rotvec</span><span class="p">()</span> <span class="o">/</span> <span class="n">tau_i</span>            <span class="c1"># (M-1, 3)</span>
-    <span class="n">omega_nb_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">omega_nb_b_fwd</span><span class="p">,</span> <span class="n">omega_nb_b_fwd</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]])</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">omega_ib_b</span> <span class="o">=</span> <span class="n">omega_nb_b</span> <span class="o">+</span> <span class="n">C_n_b</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">omega_ie_n</span> <span class="o">+</span> <span class="n">omega_en_n</span><span class="p">)</span>
-    <span class="c1"># --8&lt;-- [end:truth_angular_rate]</span>
-
-    <span class="c1"># Reproject truth position through the same linearized geodetic</span>
-    <span class="c1"># formula that strapdown_navgrade uses, so error =</span>
-    <span class="c1"># estimated r_lb_l - truth.r_lb_l measures actual navigation error</span>
-    <span class="c1"># rather than flat-earth vs. curved-earth bias.</span>
-    <span class="n">R_N0</span><span class="p">,</span> <span class="n">R_E0</span> <span class="o">=</span> <span class="n">wgs84_radii</span><span class="p">(</span><span class="n">L_b0</span><span class="p">)</span>
-    <span class="n">r_lb_l</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">M</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
-    <span class="n">r_lb_l</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">L_b</span> <span class="o">-</span> <span class="n">L_b0</span><span class="p">)</span>   <span class="o">*</span> <span class="p">(</span><span class="n">R_N0</span> <span class="o">+</span> <span class="n">h_b0</span><span class="p">)</span>
-    <span class="n">r_lb_l</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">lambda_b</span> <span class="o">-</span> <span class="n">lambda_b</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="n">R_E0</span> <span class="o">+</span> <span class="n">h_b0</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">L_b0</span><span class="p">)</span>
-    <span class="n">r_lb_l</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">h_b</span> <span class="o">-</span> <span class="n">h_b0</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">r_lb_l</span> <span class="o">=</span> <span class="n">r_lb_l</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span> <span class="o">=</span> <span class="n">_rotation_from_euler</span><span class="p">(</span><span class="n">euler_nb</span><span class="p">)</span>          <span class="c1"># (M,) rotations</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">g</span> <span class="o">=</span> <span class="n">normal_gravity</span><span class="p">(</span><span class="n">L_b</span><span class="p">,</span> <span class="n">h_b</span><span class="p">)</span>                    <span class="c1"># (M,)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">omega_ib_b</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">f_ib_b</span> <span class="o">=</span> <span class="n">_inverse_imu</span><span class="p">(</span>
+        <span class="n">v_eb_n</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span><span class="p">,</span> <span class="n">earth_rate_n</span><span class="p">(</span><span class="n">L_b</span><span class="p">),</span> <span class="n">transport_rate_n</span><span class="p">(</span><span class="n">v_eb_n</span><span class="p">,</span> <span class="n">L_b</span><span class="p">,</span> <span class="n">h_b</span><span class="p">),</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">g</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">r_lb_l</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_relative_position</span><span class="p">(</span><span class="n">L_b0</span><span class="p">,</span> <span class="n">lambda_b0</span><span class="p">,</span> <span class="n">h_b0</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -3066,6 +3077,271 @@ reports them, and the states are kept every M-th sample.</p>
 <div class="doc doc-object doc-function">
 
 
+<h4 id="ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">from_wander_profile</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_wander_profile</span><span class="p">(</span><span class="n">v_eb_w</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">L_b0_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span> <span class="n">h_b0</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">euler_wb</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Builds a truth trajectory from a velocity profile in wander axes.</p>
+<p>It works anywhere on the Earth, the poles included. The axes start
+out as North, East and Down, and are then carried along without
+turning about Down, so a constant velocity flies straight on.</p>
+<p>The Monte Carlo and covariance analyses still work in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, so they
+can't use such a truth near a pole.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>v_eb_w</code></b>
+              (<code><span title="numpy.ndarray">ndarray</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Velocity profile resolved in wander axes, shape (M, 3)
+[m/s].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tau_i</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Sample interval [s].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>L_b0_deg</code></b>
+              (<code><span title="float">float</span></code>, default:
+                  <code>38.97</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Initial geodetic latitude [deg], from -90 to 90.
+Defaults to 38.97.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>lambda_b0_deg</code></b>
+              (<code><span title="float">float</span></code>, default:
+                  <code>-76.49</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Initial longitude [deg]. At a pole, it is the
+meridian that the x axis starts along: at the North Pole
+it points away from that meridian, across the pole, and at
+the South Pole along it. Defaults to -76.49.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>h_b0</code></b>
+              (<code><span title="float">float</span></code>, default:
+                  <code>100.0</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Initial geodetic height [m]. Defaults to 100.0.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>euler_wb</code></b>
+              (<code><span title="numpy.ndarray">ndarray</span> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Euler angles [roll, pitch, heading] relative to the
+wander axes, shape (M, 3) [rad]. When None, the attitude
+follows the velocity, and every turn is coordinated.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>oversample</code></b>
+              (<code><span title="int">int</span> | None</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Profile samples per <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> interval for an integrating
+<abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr>, with the profiles sampled at tau_i/oversample; see
+<code>TruthTrajectory</code>. Defaults to None.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>TruthTrajectory</code></b> (              <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>Truth trajectory, with its wander-frame states.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the latitude is out of range, the profile is
+shorter than one <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> interval, or <code>euler_wb</code> has another
+number of rows.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Straight across the North Pole at 100 m/s, from 1 km before it:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">TruthTrajectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">north</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">([</span><span class="mf">100.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">(</span><span class="mi">201</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">truth</span> <span class="o">=</span> <span class="n">TruthTrajectory</span><span class="o">.</span><span class="n">from_wander_profile</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">north</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">L_b0_deg</span><span class="o">=</span><span class="mf">90.0</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="mf">1000.0</span> <span class="o">/</span> <span class="mf">6.4e6</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">lambda_b0_deg</span><span class="o">=</span><span class="mf">20.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="n">x</span><span class="p">)))</span> <span class="o">%</span> <span class="mi">360</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">truth</span><span class="o">.</span><span class="n">lambda_b</span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]]]</span>
+<span class="go">[20, 200]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">truth</span><span class="o">.</span><span class="n">v_eb_n</span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">0</span><span class="p">]]</span>     <span class="c1"># now flying South</span>
+<span class="go">[100, -100]</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">509</span>
+<span class="normal">510</span>
+<span class="normal">511</span>
+<span class="normal">512</span>
+<span class="normal">513</span>
+<span class="normal">514</span>
+<span class="normal">515</span>
+<span class="normal">516</span>
+<span class="normal">517</span>
+<span class="normal">518</span>
+<span class="normal">519</span>
+<span class="normal">520</span>
+<span class="normal">521</span>
+<span class="normal">522</span>
+<span class="normal">523</span>
+<span class="normal">524</span>
+<span class="normal">525</span>
+<span class="normal">526</span>
+<span class="normal">527</span>
+<span class="normal">528</span>
+<span class="normal">529</span>
+<span class="normal">530</span>
+<span class="normal">531</span>
+<span class="normal">532</span>
+<span class="normal">533</span>
+<span class="normal">534</span>
+<span class="normal">535</span>
+<span class="normal">536</span>
+<span class="normal">537</span>
+<span class="normal">538</span>
+<span class="normal">539</span>
+<span class="normal">540</span>
+<span class="normal">541</span>
+<span class="normal">542</span>
+<span class="normal">543</span>
+<span class="normal">544</span>
+<span class="normal">545</span>
+<span class="normal">546</span>
+<span class="normal">547</span>
+<span class="normal">548</span>
+<span class="normal">549</span>
+<span class="normal">550</span>
+<span class="normal">551</span>
+<span class="normal">552</span>
+<span class="normal">553</span>
+<span class="normal">554</span>
+<span class="normal">555</span>
+<span class="normal">556</span>
+<span class="normal">557</span>
+<span class="normal">558</span>
+<span class="normal">559</span>
+<span class="normal">560</span>
+<span class="normal">561</span>
+<span class="normal">562</span>
+<span class="normal">563</span>
+<span class="normal">564</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">from_wander_profile</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v_eb_w</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                        <span class="n">L_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span>
+                        <span class="n">h_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">euler_wb</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                        <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TruthTrajectory"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Builds a truth trajectory from a velocity profile in wander axes.</span>
+
+<span class="sd">    It works anywhere on the Earth, the poles included. The axes start</span>
+<span class="sd">    out as North, East and Down, and are then carried along without</span>
+<span class="sd">    turning about Down, so a constant velocity flies straight on.</span>
+
+<span class="sd">    The Monte Carlo and covariance analyses still work in NED, so they</span>
+<span class="sd">    can't use such a truth near a pole.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        v_eb_w: Velocity profile resolved in wander axes, shape (M, 3)</span>
+<span class="sd">            [m/s].</span>
+<span class="sd">        tau_i: Sample interval [s].</span>
+<span class="sd">        L_b0_deg: Initial geodetic latitude [deg], from -90 to 90.</span>
+<span class="sd">            Defaults to 38.97.</span>
+<span class="sd">        lambda_b0_deg: Initial longitude [deg]. At a pole, it is the</span>
+<span class="sd">            meridian that the x axis starts along: at the North Pole</span>
+<span class="sd">            it points away from that meridian, across the pole, and at</span>
+<span class="sd">            the South Pole along it. Defaults to -76.49.</span>
+<span class="sd">        h_b0: Initial geodetic height [m]. Defaults to 100.0.</span>
+<span class="sd">        euler_wb: Euler angles [roll, pitch, heading] relative to the</span>
+<span class="sd">            wander axes, shape (M, 3) [rad]. When None, the attitude</span>
+<span class="sd">            follows the velocity, and every turn is coordinated.</span>
+<span class="sd">        oversample: Profile samples per IMU interval for an integrating</span>
+<span class="sd">            IMU, with the profiles sampled at tau_i/oversample; see</span>
+<span class="sd">            `TruthTrajectory`. Defaults to None.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        TruthTrajectory: Truth trajectory, with its wander-frame states.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If the latitude is out of range, the profile is</span>
+<span class="sd">            shorter than one IMU interval, or `euler_wb` has another</span>
+<span class="sd">            number of rows.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        Straight across the North Pole at 100 m/s, from 1 km before it:</span>
+
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.kinematics import TruthTrajectory</span>
+<span class="sd">        &gt;&gt;&gt; north = np.tile([100.0, 0.0, 0.0], (201, 1))</span>
+<span class="sd">        &gt;&gt;&gt; truth = TruthTrajectory.from_wander_profile(</span>
+<span class="sd">        ...     north, tau_i=0.1, L_b0_deg=90.0 - np.rad2deg(1000.0 / 6.4e6),</span>
+<span class="sd">        ...     lambda_b0_deg=20.0)</span>
+<span class="sd">        &gt;&gt;&gt; [round(float(np.rad2deg(x))) % 360 for x in truth.lambda_b[[0, -1]]]</span>
+<span class="sd">        [20, 200]</span>
+<span class="sd">        &gt;&gt;&gt; [round(float(v)) for v in truth.v_eb_n[[0, -1], 0]]     # now flying South</span>
+<span class="sd">        [100, -100]</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_in_wander_axes</span><span class="p">(</span><span class="n">v_eb_w</span><span class="p">,</span> <span class="n">euler_wb</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">,</span> <span class="n">L_b0_deg</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">,</span> <span class="n">h_b0</span><span class="p">,</span>
+                               <span class="n">oversample</span><span class="p">,</span> <span class="n">from_ned</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="ins_sim.trajectory.kinematics.TruthTrajectory.from_spline" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">from_spline</span>
 
@@ -3075,7 +3351,7 @@ reports them, and the states are kept every M-th sample.</p>
   </span>
 
 <a href="#ins_sim.trajectory.kinematics.TruthTrajectory.from_spline" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_spline</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NEDSplinePath&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.spline.NEDSplinePath&lt;/code&gt;)" href="#ins_sim.trajectory.spline.NEDSplinePath">NEDSplinePath</a></span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">L_b0_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span> <span class="n">h_b0</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_spline</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NEDSplinePath&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.spline.NEDSplinePath&lt;/code&gt;)" href="#ins_sim.trajectory.spline.NEDSplinePath">NEDSplinePath</a></span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">L_b0_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span> <span class="n">h_b0</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s1">'ned'</span><span class="p">,</span> <span class="s1">'wander'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'ned'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TruthTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.TruthTrajectory&lt;/code&gt;)" href="#ins_sim.trajectory.kinematics.TruthTrajectory">TruthTrajectory</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3152,6 +3428,20 @@ path stops at the last whole profile step, up to one step
 short of its end.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>nav_frame</code></b>
+              (<code><span title="typing.Literal">Literal</span>[&#39;ned&#39;, &#39;wander&#39;]</code>, default:
+                  <code>&#39;ned&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The frame to fly the truth in, "ned" or "wander": the
+one that the navigator will use. The path's velocity is
+along North and East either way, so near a pole the path
+bends with them; use <code>from_wander_profile</code> there. Defaults
+to "ned".</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -3162,6 +3452,18 @@ short of its end.</p>
 )          –
           <div class="doc-md-description">
             <p>Truth trajectory over the spline.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>nav_frame</code> is not one of the two.</p>
           </div>
         </li>
     </ul>
@@ -3180,63 +3482,78 @@ short of its end.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">377</span>
-<span class="normal">378</span>
-<span class="normal">379</span>
-<span class="normal">380</span>
-<span class="normal">381</span>
-<span class="normal">382</span>
-<span class="normal">383</span>
-<span class="normal">384</span>
-<span class="normal">385</span>
-<span class="normal">386</span>
-<span class="normal">387</span>
-<span class="normal">388</span>
-<span class="normal">389</span>
-<span class="normal">390</span>
-<span class="normal">391</span>
-<span class="normal">392</span>
-<span class="normal">393</span>
-<span class="normal">394</span>
-<span class="normal">395</span>
-<span class="normal">396</span>
-<span class="normal">397</span>
-<span class="normal">398</span>
-<span class="normal">399</span>
-<span class="normal">400</span>
-<span class="normal">401</span>
-<span class="normal">402</span>
-<span class="normal">403</span>
-<span class="normal">404</span>
-<span class="normal">405</span>
-<span class="normal">406</span>
-<span class="normal">407</span>
-<span class="normal">408</span>
-<span class="normal">409</span>
-<span class="normal">410</span>
-<span class="normal">411</span>
-<span class="normal">412</span>
-<span class="normal">413</span>
-<span class="normal">414</span>
-<span class="normal">415</span>
-<span class="normal">416</span>
-<span class="normal">417</span>
-<span class="normal">418</span>
-<span class="normal">419</span>
-<span class="normal">420</span>
-<span class="normal">421</span>
-<span class="normal">422</span>
-<span class="normal">423</span>
-<span class="normal">424</span>
-<span class="normal">425</span>
-<span class="normal">426</span>
-<span class="normal">427</span>
-<span class="normal">428</span>
-<span class="normal">429</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">617</span>
+<span class="normal">618</span>
+<span class="normal">619</span>
+<span class="normal">620</span>
+<span class="normal">621</span>
+<span class="normal">622</span>
+<span class="normal">623</span>
+<span class="normal">624</span>
+<span class="normal">625</span>
+<span class="normal">626</span>
+<span class="normal">627</span>
+<span class="normal">628</span>
+<span class="normal">629</span>
+<span class="normal">630</span>
+<span class="normal">631</span>
+<span class="normal">632</span>
+<span class="normal">633</span>
+<span class="normal">634</span>
+<span class="normal">635</span>
+<span class="normal">636</span>
+<span class="normal">637</span>
+<span class="normal">638</span>
+<span class="normal">639</span>
+<span class="normal">640</span>
+<span class="normal">641</span>
+<span class="normal">642</span>
+<span class="normal">643</span>
+<span class="normal">644</span>
+<span class="normal">645</span>
+<span class="normal">646</span>
+<span class="normal">647</span>
+<span class="normal">648</span>
+<span class="normal">649</span>
+<span class="normal">650</span>
+<span class="normal">651</span>
+<span class="normal">652</span>
+<span class="normal">653</span>
+<span class="normal">654</span>
+<span class="normal">655</span>
+<span class="normal">656</span>
+<span class="normal">657</span>
+<span class="normal">658</span>
+<span class="normal">659</span>
+<span class="normal">660</span>
+<span class="normal">661</span>
+<span class="normal">662</span>
+<span class="normal">663</span>
+<span class="normal">664</span>
+<span class="normal">665</span>
+<span class="normal">666</span>
+<span class="normal">667</span>
+<span class="normal">668</span>
+<span class="normal">669</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span>
+<span class="normal">673</span>
+<span class="normal">674</span>
+<span class="normal">675</span>
+<span class="normal">676</span>
+<span class="normal">677</span>
+<span class="normal">678</span>
+<span class="normal">679</span>
+<span class="normal">680</span>
+<span class="normal">681</span>
+<span class="normal">682</span>
+<span class="normal">683</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">from_spline</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">NEDSplinePath</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                  <span class="n">L_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span>
                  <span class="n">h_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span>
-                 <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TruthTrajectory"</span><span class="p">:</span>
+                 <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">nav_frame</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"ned"</span><span class="p">,</span> <span class="s2">"wander"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"ned"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TruthTrajectory"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a truth trajectory by traversing a spline path at constant speed.</span>
 
 <span class="sd">    Args:</span>
@@ -3250,9 +3567,17 @@ short of its end.</p>
 <span class="sd">            IMU; see `TruthTrajectory`. Defaults to None. When set, the</span>
 <span class="sd">            path stops at the last whole profile step, up to one step</span>
 <span class="sd">            short of its end.</span>
+<span class="sd">        nav_frame: The frame to fly the truth in, "ned" or "wander": the</span>
+<span class="sd">            one that the navigator will use. The path's velocity is</span>
+<span class="sd">            along North and East either way, so near a pole the path</span>
+<span class="sd">            bends with them; use `from_wander_profile` there. Defaults</span>
+<span class="sd">            to "ned".</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        TruthTrajectory: Truth trajectory over the spline.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If `nav_frame` is not one of the two.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        A 5 km leg flown due north at 100 m/s:</span>
@@ -3264,6 +3589,8 @@ short of its end.</p>
 <span class="sd">        &gt;&gt;&gt; [round(float(v), 6) for v in truth.v_eb_n[100]]</span>
 <span class="sd">        [100.0, 0.0, 0.0]</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">nav_frame</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"ned"</span><span class="p">,</span> <span class="s2">"wander"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown nav_frame: </span><span class="si">{</span><span class="n">nav_frame</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">T</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">length</span> <span class="o">/</span> <span class="n">speed</span>
     <span class="n">tau_p</span> <span class="o">=</span> <span class="n">tau_i</span> <span class="o">/</span> <span class="p">(</span><span class="n">oversample</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>                  <span class="c1"># profile interval</span>
     <span class="k">if</span> <span class="n">oversample</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -3277,6 +3604,9 @@ short of its end.</p>
     <span class="c1"># differences at the ends would show up as a jump in roll there.</span>
     <span class="n">edge_order</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">oversample</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">2</span>
     <span class="n">v_eb_n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">gradient</span><span class="p">(</span><span class="n">pos_profile</span><span class="p">,</span> <span class="n">tau_p</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">edge_order</span><span class="o">=</span><span class="n">edge_order</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">nav_frame</span> <span class="o">==</span> <span class="s2">"wander"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_in_wander_axes</span><span class="p">(</span><span class="n">v_eb_n</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">,</span> <span class="n">L_b0_deg</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">,</span> <span class="n">h_b0</span><span class="p">,</span>
+                                   <span class="n">oversample</span><span class="p">,</span> <span class="n">from_ned</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="c1"># Coordinated-turn bank uses local gravity at the start; for short</span>
     <span class="c1"># trajectories using a mean g is well within the rounding error</span>
     <span class="c1"># of the heading-rate derivative itself.</span>
@@ -3481,50 +3811,50 @@ whole steps, so coarse sampling shortens it slightly):</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1828</span>
-<span class="normal">1829</span>
-<span class="normal">1830</span>
-<span class="normal">1831</span>
-<span class="normal">1832</span>
-<span class="normal">1833</span>
-<span class="normal">1834</span>
-<span class="normal">1835</span>
-<span class="normal">1836</span>
-<span class="normal">1837</span>
-<span class="normal">1838</span>
-<span class="normal">1839</span>
-<span class="normal">1840</span>
-<span class="normal">1841</span>
-<span class="normal">1842</span>
-<span class="normal">1843</span>
-<span class="normal">1844</span>
-<span class="normal">1845</span>
-<span class="normal">1846</span>
-<span class="normal">1847</span>
-<span class="normal">1848</span>
-<span class="normal">1849</span>
-<span class="normal">1850</span>
-<span class="normal">1851</span>
-<span class="normal">1852</span>
-<span class="normal">1853</span>
-<span class="normal">1854</span>
-<span class="normal">1855</span>
-<span class="normal">1856</span>
-<span class="normal">1857</span>
-<span class="normal">1858</span>
-<span class="normal">1859</span>
-<span class="normal">1860</span>
-<span class="normal">1861</span>
-<span class="normal">1862</span>
-<span class="normal">1863</span>
-<span class="normal">1864</span>
-<span class="normal">1865</span>
-<span class="normal">1866</span>
-<span class="normal">1867</span>
-<span class="normal">1868</span>
-<span class="normal">1869</span>
-<span class="normal">1870</span>
-<span class="normal">1871</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2082</span>
+<span class="normal">2083</span>
+<span class="normal">2084</span>
+<span class="normal">2085</span>
+<span class="normal">2086</span>
+<span class="normal">2087</span>
+<span class="normal">2088</span>
+<span class="normal">2089</span>
+<span class="normal">2090</span>
+<span class="normal">2091</span>
+<span class="normal">2092</span>
+<span class="normal">2093</span>
+<span class="normal">2094</span>
+<span class="normal">2095</span>
+<span class="normal">2096</span>
+<span class="normal">2097</span>
+<span class="normal">2098</span>
+<span class="normal">2099</span>
+<span class="normal">2100</span>
+<span class="normal">2101</span>
+<span class="normal">2102</span>
+<span class="normal">2103</span>
+<span class="normal">2104</span>
+<span class="normal">2105</span>
+<span class="normal">2106</span>
+<span class="normal">2107</span>
+<span class="normal">2108</span>
+<span class="normal">2109</span>
+<span class="normal">2110</span>
+<span class="normal">2111</span>
+<span class="normal">2112</span>
+<span class="normal">2113</span>
+<span class="normal">2114</span>
+<span class="normal">2115</span>
+<span class="normal">2116</span>
+<span class="normal">2117</span>
+<span class="normal">2118</span>
+<span class="normal">2119</span>
+<span class="normal">2120</span>
+<span class="normal">2121</span>
+<span class="normal">2122</span>
+<span class="normal">2123</span>
+<span class="normal">2124</span>
+<span class="normal">2125</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
 
@@ -3657,55 +3987,55 @@ returns it.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1874</span>
-<span class="normal">1875</span>
-<span class="normal">1876</span>
-<span class="normal">1877</span>
-<span class="normal">1878</span>
-<span class="normal">1879</span>
-<span class="normal">1880</span>
-<span class="normal">1881</span>
-<span class="normal">1882</span>
-<span class="normal">1883</span>
-<span class="normal">1884</span>
-<span class="normal">1885</span>
-<span class="normal">1886</span>
-<span class="normal">1887</span>
-<span class="normal">1888</span>
-<span class="normal">1889</span>
-<span class="normal">1890</span>
-<span class="normal">1891</span>
-<span class="normal">1892</span>
-<span class="normal">1893</span>
-<span class="normal">1894</span>
-<span class="normal">1895</span>
-<span class="normal">1896</span>
-<span class="normal">1897</span>
-<span class="normal">1898</span>
-<span class="normal">1899</span>
-<span class="normal">1900</span>
-<span class="normal">1901</span>
-<span class="normal">1902</span>
-<span class="normal">1903</span>
-<span class="normal">1904</span>
-<span class="normal">1905</span>
-<span class="normal">1906</span>
-<span class="normal">1907</span>
-<span class="normal">1908</span>
-<span class="normal">1909</span>
-<span class="normal">1910</span>
-<span class="normal">1911</span>
-<span class="normal">1912</span>
-<span class="normal">1913</span>
-<span class="normal">1914</span>
-<span class="normal">1915</span>
-<span class="normal">1916</span>
-<span class="normal">1917</span>
-<span class="normal">1918</span>
-<span class="normal">1919</span>
-<span class="normal">1920</span>
-<span class="normal">1921</span>
-<span class="normal">1922</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2128</span>
+<span class="normal">2129</span>
+<span class="normal">2130</span>
+<span class="normal">2131</span>
+<span class="normal">2132</span>
+<span class="normal">2133</span>
+<span class="normal">2134</span>
+<span class="normal">2135</span>
+<span class="normal">2136</span>
+<span class="normal">2137</span>
+<span class="normal">2138</span>
+<span class="normal">2139</span>
+<span class="normal">2140</span>
+<span class="normal">2141</span>
+<span class="normal">2142</span>
+<span class="normal">2143</span>
+<span class="normal">2144</span>
+<span class="normal">2145</span>
+<span class="normal">2146</span>
+<span class="normal">2147</span>
+<span class="normal">2148</span>
+<span class="normal">2149</span>
+<span class="normal">2150</span>
+<span class="normal">2151</span>
+<span class="normal">2152</span>
+<span class="normal">2153</span>
+<span class="normal">2154</span>
+<span class="normal">2155</span>
+<span class="normal">2156</span>
+<span class="normal">2157</span>
+<span class="normal">2158</span>
+<span class="normal">2159</span>
+<span class="normal">2160</span>
+<span class="normal">2161</span>
+<span class="normal">2162</span>
+<span class="normal">2163</span>
+<span class="normal">2164</span>
+<span class="normal">2165</span>
+<span class="normal">2166</span>
+<span class="normal">2167</span>
+<span class="normal">2168</span>
+<span class="normal">2169</span>
+<span class="normal">2170</span>
+<span class="normal">2171</span>
+<span class="normal">2172</span>
+<span class="normal">2173</span>
+<span class="normal">2174</span>
+<span class="normal">2175</span>
+<span class="normal">2176</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                  <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds the truth trajectory of a mission that has already been read and checked.</span>
 

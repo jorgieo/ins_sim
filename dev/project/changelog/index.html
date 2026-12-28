@@ -2611,8 +2611,7 @@ version may change the API.</p>
   distance, duration, and start and end speeds, with the whole flight's
   distance and duration. <code>preview_track</code> returns the same summary with its
   track, as <code>summary</code>. (<a href="https://github.com/jorgieo/ins_sim/issues/169">#169</a>)</li>
-<li><strong>The probability of a successful landing.</strong> <code>landing_assessment(truth,
-  mc)</code> in <code>ins_sim.evaluation.landing</code> takes each Monte Carlo trial's
+<li><strong>The probability of a successful landing.</strong> <code>landing_assessment(truth, mc)</code> in <code>ins_sim.evaluation.landing</code> takes each Monte Carlo trial's
   position error at a landing's decision-height gate and gives the
   azimuth and elevation errors of an aircraft guided by that estimate,
   seen from where the glide path meets the runway. It returns the angles,
@@ -2640,6 +2639,11 @@ version may change the API.</p>
   default, with unchanged results. On the packaged mission the two frames
   agree within 1.3 m with the basic update and 0.3 mm with the precision
   one, at a 0.1 s step. Missions and the app can't use it yet. (<a href="https://github.com/jorgieo/ins_sim/issues/277">#277</a>)</li>
+<li><strong>A truth trajectory over the poles.</strong> <code>TruthTrajectory.from_wander_profile</code>
+  flies a velocity profile in wander axes, anywhere on the Earth, and
+  <code>TruthTrajectory.from_spline(..., nav_frame="wander")</code> flies a spline in
+  them. A perfect <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> then gives no error with the basic wander navigator.
+  Truths in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, missions included, don't change. (<a href="https://github.com/jorgieo/ins_sim/issues/278">#278</a>)</li>
 <li><strong>Landing cards in the app.</strong> After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's

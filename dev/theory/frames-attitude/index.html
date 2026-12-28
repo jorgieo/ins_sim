@@ -2415,8 +2415,7 @@ its Euler angles with scipy, heading first:</p>
 rotations about the z, y and x axes.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="bp">self</span><span class="o">.</span><span class="n">C_b_n</span> <span class="o">=</span> <span class="n">Rot</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span>
-    <span class="s1">'ZYX'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">euler_nb</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]))</span>
+<div class="highlight"><pre><span></span><code><span class="k">return</span> <span class="n">Rot</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span><span class="s1">'ZYX'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">euler</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">euler</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">euler</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]))</span>
 </code></pre></div>
 </div>
 </div>
