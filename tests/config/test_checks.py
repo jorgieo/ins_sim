@@ -130,12 +130,15 @@ def test_speeds_lengths_and_durations_must_be_above_0(tmp_path, source, value, p
 
 
 @pytest.mark.parametrize("key, bad, good, rule", [
-    ("lat_deg", (90, -90, 95.5), (89.99, -89.99), "above -90 and below 90"),
+    ("lat_deg", (90.5, -95.5), (89.99, -89.99), "between -90 and 90"),
     ("lon_deg", (180.5, -180.5), (180, -180), "between -180 and 180"),
 ])
 @pytest.mark.parametrize("where", ["departure", "on_ground", "airborne", "waypoint", "landing"])
 def test_positions_must_be_on_the_globe(tmp_path, where, key, bad, good, rule):
-    """A latitude of 95 deg used to be flown, and a start at a pole, at 21 g (#271)."""
+    """A latitude of 95 deg used to be flown, and a start at a pole, at 21 g (#271).
+
+    A pole is allowed when the mission is flown in wander axes (#280).
+    """
     source = {"departure": MISSION_1, "on_ground": _with_start(FORMAT_1_SITE),
               "airborne": AIRBORNE, "waypoint": MISSION,
               "landing": LANDINGS}[where]
@@ -152,6 +155,12 @@ def test_positions_must_be_on_the_globe(tmp_path, where, key, bad, good, rule):
         assert str(value) in text.splitlines()[error.line - 1]
     for value in good:
         read_mission(_write(tmp_path, with_value(value)))
+    if key == "lat_deg":
+        for value in (90, -90):
+            error = _error(read_mission, tmp_path, with_value(value))
+            assert f"`lat_deg` {value} is at a pole" in error.reason
+            assert 'nav_frame="wander"' in error.reason
+            read_mission(_write(tmp_path, with_value(value)), nav_frame="wander")
 
 
 def test_format_description_and_labels_are_read(tmp_path):

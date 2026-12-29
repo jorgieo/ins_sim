@@ -192,7 +192,8 @@ motion, rather than one that passes exactly through every point:
   shortest route; on long legs it bows away from the great circle, by
   about 11 km over 1,000 km. For the shortest route, give the waypoint
   `path: great_circle`, or set it for every leg under `defaults`. The
-  heading then changes along the leg.
+  heading then changes along the leg. To fly near or over a pole, see
+  [Near the poles](../reference/mission-yaml.md#near-the-poles).
 - **Phases end exactly where they should.** A phase lasts a whole number
   of time steps, so a leg, climb or turn would rarely end exactly on its
   waypoint, altitude or heading. Instead, its speed or turn rate is

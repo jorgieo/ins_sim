@@ -13,7 +13,10 @@ coordinates and a known direction, and writes them to
 - ``elevation_ft``: the runway end's elevation, blank where OurAirports
   has none.
 - ``heading_deg``: the true heading of the runway end, from
-  ``*_heading_degT``, or worked out from the two ends' positions.
+  ``*_heading_degT``, or worked out from the two ends' positions. Within
+  0.1 deg of a pole it is always worked out: the meridians converge so
+  fast there that the two ends' headings aren't opposite, as the source
+  gives them.
 - ``length_ft``: the runway's length, blank where OurAirports has none.
 
 The first two lines are comments (``#``) that credit OurAirports and give
@@ -46,11 +49,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ins_sim.core.earth_model import wgs84_radii  # noqa: E402
+from ins_sim.trajectory.great_circle import great_circle  # noqa: E402
 
 URL = "https://davidmegginson.github.io/ourairports-data/runways.csv"
 OUTPUT = ROOT / "ins_sim" / "data" / "runways.csv.gz"
 MAX_DOWNLOAD = 50_000_000  # bytes; the file is about 4 MB
 FT = 0.3048
+POLAR_LAT = 89.9  # closer to a pole than this, North turns too fast for flat offsets
 COLUMNS = ["airport", "runway", "lat_deg", "lon_deg", "elevation_ft", "heading_deg", "length_ft"]
 SOURCE_COLUMNS = {
     "airport_ident", "length_ft", "closed",
@@ -75,8 +80,11 @@ def _heading_between(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
     """True heading [deg] from one runway end to the other, on the WGS-84 ellipsoid.
 
     The ends are a few kilometres apart at most, so the north and east
-    offsets use the radii of curvature at the mid latitude.
+    offsets use the radii of curvature at the mid latitude, except close to
+    a pole.
     """
+    if abs(lat1) > POLAR_LAT:
+        return great_circle(lat1, lon1, lat2, lon2)[0]
     R_N, R_E = wgs84_radii(math.radians(0.5 * (lat1 + lat2)))
     d_lon = (lon2 - lon1 + 180.0) % 360.0 - 180.0
     d_N = math.radians(lat2 - lat1) * float(R_N)
@@ -91,7 +99,7 @@ def _move(lat: float, lon: float, heading_deg: float, distance_m: float,
     The east offset divides by cos(latitude), so a point within 0.1 deg of
     a pole, or one the move would take past it, is rejected.
     """
-    if abs(lat) > 89.9:
+    if abs(lat) > POLAR_LAT:
         raise ValueError(f"{label}: a displaced threshold this close to a pole is not supported")
     L = math.radians(lat)
     R_N, R_E = wgs84_radii(L)
@@ -137,12 +145,13 @@ def runway_ends(rows: Iterable[dict[str, str]]) -> Iterator[dict[str, object]]:
             if not ident or lat is None or lon is None:
                 continue
             heading = _number(row, f"{end}_heading_degT", 0.0, 360.0)
-            if heading is None:
+            if heading is None or abs(lat) > POLAR_LAT:
                 lat2 = _number(row, f"{other}_latitude_deg", -90.0, 90.0)
                 lon2 = _number(row, f"{other}_longitude_deg", -180.0, 180.0)
-                if lat2 is None or lon2 is None or (lat2, lon2) == (lat, lon):
+                if lat2 is not None and lon2 is not None and (lat2, lon2) != (lat, lon):
+                    heading = _heading_between(lat, lon, lat2, lon2)
+                if heading is None:
                     continue
-                heading = _heading_between(lat, lon, lat2, lon2)
             heading %= 360.0
             elevation_ft = _number(row, f"{end}_elevation_ft", -2_000.0, 30_000.0)
             displaced_ft = _number(row, f"{end}_displaced_threshold_ft", 0.0, 20_000.0)

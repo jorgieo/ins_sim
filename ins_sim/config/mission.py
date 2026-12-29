@@ -757,13 +757,13 @@ def dump_mission(mission: Mission) -> str:
 # Checking and building
 # --------------------------------------------------------------------------
 
-def _checked(mission: Mission, name: str, need_dt: bool) -> dict:
+def _checked(mission: Mission, name: str, need_dt: bool, nav_frame: str) -> dict:
     # Imported here: ins_sim.config.checks needs nothing from this module.
     from ins_sim.config.checks import read_mission_text
-    return read_mission_text(dump_mission(mission), name, need_dt=need_dt)
+    return read_mission_text(dump_mission(mission), name, need_dt=need_dt, nav_frame=nav_frame)
 
 
-def validate(mission: Mission, name: str = "mission.yaml") -> None:
+def validate(mission: Mission, name: str = "mission.yaml", nav_frame: str = "ned") -> None:
     """Checks a mission against the rules of the mission reference.
 
     The mission is written with `dump_mission` and checked as
@@ -776,6 +776,8 @@ def validate(mission: Mission, name: str = "mission.yaml") -> None:
         mission: The mission.
         name: The name the messages give the mission. Defaults to
             "mission.yaml".
+        nav_frame: The frame it will be flown in, "ned" or "wander"; only
+            "wander" can have a position at a pole. Defaults to "ned".
 
     Raises:
         ConfigError: If the mission breaks a rule, naming the first one.
@@ -792,11 +794,11 @@ def validate(mission: Mission, name: str = "mission.yaml") -> None:
         ...
         ins_sim.config.checks.ConfigError: draft, line 20: phase 1 (climb "Up"): `pitch_deg` must not be 0
     """
-    _checked(mission, name, need_dt=False)
+    _checked(mission, name, need_dt=False, nav_frame=nav_frame)
 
 
-def build(mission: Mission, tau_i: float | None = None,
-          oversample: int | None = None) -> "MissionTrajectory":
+def build(mission: Mission, tau_i: float | None = None, oversample: int | None = None,
+          nav_frame: str = "ned") -> "MissionTrajectory":
     """Flies a mission, as `build_trajectory` flies a file.
 
     The mission is checked as `validate` checks it, then built with
@@ -807,6 +809,8 @@ def build(mission: Mission, tau_i: float | None = None,
         mission: The mission.
         tau_i: Sample interval [s]. When None, the mission's `dt_s`.
         oversample: As for `build_trajectory`.
+        nav_frame: As for `build_trajectory`: "ned", or "wander" for a
+            mission near or over a pole. Defaults to "ned".
 
     Returns:
         MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`
@@ -817,5 +821,6 @@ def build(mission: Mission, tau_i: float | None = None,
             or `tau_i` is None and the mission has no `dt_s`.
     """
     from ins_sim.trajectory.kinematics import build_trajectory_from_config
-    cfg = _checked(mission, "mission.yaml", need_dt=tau_i is None)
-    return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample)
+    cfg = _checked(mission, "mission.yaml", need_dt=tau_i is None, nav_frame=nav_frame)
+    return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample,
+                                        nav_frame=nav_frame)

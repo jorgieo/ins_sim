@@ -66,6 +66,19 @@ def test_heading_comes_from_the_two_ends_when_missing():
     assert [float(r["heading_deg"]) for r in rows] == pytest.approx([45.0, 225.0], abs=0.05)
 
 
+def test_headings_close_to_a_pole_come_from_the_two_ends():
+    # South Pole station: the source gives headings of 129 and 309 deg, but
+    # the ends' own Norths point 73 deg apart.
+    rows = build("1,NZSP,12013,0,02T,-89.965942,-150.059265,9301,129,,"
+                 "20T,-89.99498,-77.069283,9301,309,\n")
+    assert [r["heading_deg"] for r in rows] == ["171.6", "278.6"]
+    # From the South Pole's side, grid north is along 0 deg E: runway 02 and 20
+    assert [(float(r["heading_deg"]) + float(r["lon_deg"])) % 360.0 for r in rows] == (
+        pytest.approx([20.0, 200.0], abs=2.0))
+    packaged = {r["runway"]: r for r in table_rows(packaged_table())[1] if r["airport"] == "NZSP"}
+    assert [packaged[r["runway"]] for r in rows] == rows
+
+
 def test_displaced_threshold_moves_along_the_heading():
     rows = build("1,AAAA,9000,0,18,30,-90,0,180,2000,36,29.97,-90,0,0,\n")
     shift_m = (30.0 - float(rows[0]["lat_deg"])) * math.pi / 180 * float(wgs84_radii(math.radians(30))[0])

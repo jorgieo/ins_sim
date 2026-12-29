@@ -20,7 +20,8 @@ import numpy as np
 from ins_sim.config.checks import read_mission_text
 from ins_sim.config.mission import Mission, dump_mission
 from ins_sim.core.earth_model import wgs84_radii
-from ins_sim.trajectory.kinematics import _fly_phases
+from ins_sim.core.wander import _ned_states
+from ins_sim.trajectory.kinematics import _fly_phases, _fly_wander
 
 __all__ = ["TrackPreview", "PatternOutline", "LegSummary", "Leg", "preview_track", "leg_summary"]
 
@@ -114,15 +115,16 @@ def _check_step(name, step):
         raise ValueError(f"{name} must be a finite number above 0, not {step!r}")
 
 
-def _fly(mission, tau_i):
+def _fly(mission, tau_i, nav_frame):
     """Checks a mission and flies its phases: (checked mapping, _Flown, time step [s])."""
     if tau_i is not None:
         _check_step("tau_i", tau_i)
-    cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None)
+    cfg = read_mission_text(dump_mission(mission), "mission.yaml", need_dt=tau_i is None,
+                            nav_frame=nav_frame)
     if tau_i is None:
         tau_i = cfg["simulation_time"]["dt_s"]
     tau_i = float(tau_i)
-    return cfg, _fly_phases(cfg, tau_i), tau_i
+    return cfg, _fly_phases(cfg, tau_i, nav_frame), tau_i
 
 
 def _summary(flown, tau_i):
@@ -137,14 +139,23 @@ def _summary(flown, tau_i):
     return LegSummary(legs, float(flown_m[-1]), last * tau_i)
 
 
-def _positions(origin, vel, tau_i):
-    """Integrates a NED velocity to (L_b, lambda_b, h_b), as `TruthTrajectory` does.
+def _positions(origin, vel, tau_i, nav_frame):
+    """Integrates a velocity to (L_b, lambda_b, h_b), as `TruthTrajectory` does.
+
+    In wander axes it takes the truth's own steps, which are slower.
 
     The truth steps the latitude one sample at a time, because the radii
     depend on it. Here the same sums are taken over whole arrays, and the
     latitude is refined until it agrees with its own radii: they change so
     little with latitude that this takes a few passes.
     """
+    if nav_frame == "wander":
+        L_b0, lambda_b0 = float(np.radians(origin[0])), float(np.radians(origin[1]))
+        C_e_w, h_b, v_eb_w = _fly_wander(vel, L_b0, lambda_b0, origin[2], tau_i,
+                                         trapezoidal=False, from_ned=False)
+        L_b, lambda_b, *_ = _ned_states(C_e_w, v_eb_w, lambda_b0)
+        return L_b, lambda_b, h_b
+
     def stepped(start, rate):
         return start + tau_i * np.concatenate([[0.0], np.cumsum(rate[:-1])])
 
@@ -162,7 +173,8 @@ def _positions(origin, vel, tau_i):
     return L_b, lambda_b, h_b
 
 
-def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None) -> TrackPreview:
+def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None,
+                  nav_frame: str = "ned") -> TrackPreview:
     """Flies a mission for its track only, about three to four times faster than `build`.
 
     The mission is checked as `ins_sim.config.mission.validate` checks it.
@@ -177,6 +189,8 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
             the last one, are always kept, so some are closer together.
         tau_i: Time step the phases are flown at [s]. When None, the
             mission's `dt_s`.
+        nav_frame: The axes the phases are flown in, "ned" or "wander", as for
+            `build`. Defaults to "ned".
 
     Returns:
         TrackPreview: The points, where each phase starts, the patterns'
@@ -202,8 +216,8 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
         [(3, 'orbit'), (5, 'orbit')]
     """
     _check_step("dt", dt)
-    cfg, flown, tau_i = _fly(mission, tau_i)
-    L_b, lambda_b, h_b = _positions(flown.origin, flown.vel, tau_i)
+    cfg, flown, tau_i = _fly(mission, tau_i, nav_frame)
+    L_b, lambda_b, h_b = _positions(flown.origin, flown.vel, tau_i, nav_frame)
 
     last = len(L_b) - 1
     every = max(1, round(min(dt / tau_i, last + 1)))
@@ -221,7 +235,8 @@ def preview_track(mission: Mission, dt: float = 1.0, tau_i: float | None = None)
                         patterns, _summary(flown, tau_i))
 
 
-def leg_summary(mission: Mission, tau_i: float | None = None) -> LegSummary:
+def leg_summary(mission: Mission, tau_i: float | None = None,
+                nav_frame: str = "ned") -> LegSummary:
     """Flies a mission for each phase's distance, duration and speeds, and the totals.
 
     `preview_track` gives the same summary with its track, from one flight.
@@ -231,6 +246,8 @@ def leg_summary(mission: Mission, tau_i: float | None = None) -> LegSummary:
             checks it.
         tau_i: Time step the phases are flown at [s]. When None, the
             mission's `dt_s`.
+        nav_frame: The axes the phases are flown in, "ned" or "wander", as for
+            `build`. Defaults to "ned".
 
     Returns:
         LegSummary: One `Leg` per phase, and the totals.
@@ -259,5 +276,5 @@ def leg_summary(mission: Mission, tau_i: float | None = None) -> LegSummary:
         >>> round(summary.duration / 60)            # minutes of flight
         77
     """
-    _, flown, tau_i = _fly(mission, tau_i)
+    _, flown, tau_i = _fly(mission, tau_i, nav_frame)
     return _summary(flown, tau_i)
