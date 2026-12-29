@@ -2502,7 +2502,8 @@ set by the gravity gradient.</p>
 <li><strong>Not over the poles.</strong> The transport rate contains <span class="arithmatex">\(\tan L_b\)</span>, and
   the <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr> frame is undefined at the poles. Navigators that cross them use
   other frames, such as <a href="../notation/#frames">wander-azimuth axes</a>. The
-  navigator has them as an option, but missions can't fly there yet.</li>
+  navigator and the <a href="../../reference/mission-yaml/#near-the-poles">missions</a>
+  have them as an option; the error analyses don't yet.</li>
 <li>The Earth rotation rate is the value of the GPS interface
   specification, 7.2921151467 × 10⁻⁵ rad/s. The <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> standard rounds it
   to 7.292115 × 10⁻⁵ rad/s; the difference is negligible.</li>

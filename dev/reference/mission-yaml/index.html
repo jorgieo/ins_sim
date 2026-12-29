@@ -1650,6 +1650,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#near-the-poles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Near the poles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#top-level" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2255,6 +2266,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#near-the-poles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Near the poles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#top-level" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2639,11 +2661,35 @@ converts them all to SI units; <a href="../units-constants/">Units &amp; constan
 gives the factors.</p>
 <p><strong>Headings and courses</strong> are measured clockwise from <em>true</em> north. A
 runway's painted number and most charts are magnetic: at <abbr title="Rafael Hernández Airport, Aguadilla, Puerto Rico: where the packaged mission starts.">BQN</abbr>, runway 08
-points 82° magnetic but 72° true.</p>
-<p><strong>Positions.</strong> Every <code>lat_deg</code> must be above -90 and below 90, because
-ins_sim <a href="../../theory/earth-gravity/#assumptions-limitations">can't fly over the poles</a>.
+points 82° magnetic but 72° true. At a pole, where every direction is
+south or north, north is taken along the meridian of the <code>lon_deg</code> given
+there: at the South Pole, <code>heading_deg: 0</code> flies away along that meridian,
+and at the North Pole it flies straight across from it.</p>
+<p><strong>Positions.</strong> Every <code>lat_deg</code> must be between -90 and 90. Exactly ±90, a
+pole, needs a mission <a href="#near-the-poles">flown in wander axes</a>.
 Every <code>lon_deg</code> must be between -180 and 180. A leg can cross the date
 line: it goes the shorter way round, so from 179.8 to -179.8 it flies east.</p>
+<h3 id="near-the-poles">Near the poles<a class="headerlink" href="#near-the-poles" title="Permanent link">&para;</a></h3>
+<p>A mission is flown in North, East and Down axes unless the run asks for
+<a href="../../theory/notation/#frames">wander axes</a>, which work everywhere. It is an
+option of the run, not a key of the file. From Python:</p>
+<div class="highlight"><pre><span></span><code><span class="n">truth</span> <span class="o">=</span> <span class="n">build_trajectory</span><span class="p">(</span><span class="s2">"polar.yaml"</span><span class="p">,</span> <span class="n">nav_frame</span><span class="o">=</span><span class="s2">"wander"</span><span class="p">)</span><span class="o">.</span><span class="n">truth</span>
+</code></pre></div>
+<p><code>build</code>, <code>validate</code>, <code>preview_track</code>, <code>leg_summary</code> and <code>read_mission</code> take
+the same option. The app and <code>main.py</code> don't have it yet, and the Monte Carlo
+and covariance analyses refuse a truth flown this way.</p>
+<p>In wander axes:</p>
+<ul>
+<li>a leg on a <code>great_circle</code> can start at, end at or cross a pole;</li>
+<li>turns, patterns, climbs and landings keep their shape anywhere;</li>
+<li>a pattern's own course, such as <code>inbound_course_deg</code>, is the true course
+  at the fix, held from there without turning, so near a pole the heading
+  changes along the pattern's legs. A figure-eight or raster reached within
+  0.5° of its course starts at the fix, without flying round to join;</li>
+<li>a <code>rhumb</code> leg still keeps its true heading. Close to a pole that is a tight
+  spiral, and an error once it turns more tightly than <code>bank_angle_deg</code>
+  allows.</li>
+</ul>
 <h2 id="top-level">Top level<a class="headerlink" href="#top-level" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3174,12 +3220,13 @@ goes on at the heading the leg ends with. Two such legs are an error, at the
 line of the <code>path</code>, or of the <code>lat_deg</code> without one:</p>
 <ul>
 <li>a leg that passes close to a pole, where its heading would turn faster
-  than 0.1 °/s: within about 75 km at 250 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>, and more at higher speeds;</li>
+  than 0.1 °/s: within about 75 km at 250 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>, and more at higher speeds. In
+  <a href="#near-the-poles">wander axes</a> it is no error;</li>
 <li>a leg to a point almost opposite on the Earth, over 179° away, where the
   shortest way may not be unique.</li>
 </ul>
 <p>A landing's way to its final is flown at constant headings, whatever the
-<code>path</code>.</p>
+<code>path</code>, or straight on in wander axes.</p>
 <p><strong>The leg must be long enough for its altitude change.</strong> After the turn,
 the aircraft must be able to reach <code>alt_ft</code> and level off before the fix,
 climbing or descending no more steeply than the <code>defaults</code> limits and

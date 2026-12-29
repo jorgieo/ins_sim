@@ -2563,9 +2563,8 @@ step 5. A 0.01 °/h gyro bias moves it 1.3 km in an hour.</p>
 <li><strong>Not over the poles in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr></strong>, which is undefined there. With
   <code>nav_frame="wander"</code>, <code>strapdown_navgrade</code> takes the same steps in a
   <a href="../notation/#frames">wander-azimuth frame</a>, which also works at the
-  poles, and a <a href="../truth-kinematics/#in-wander-axes">truth in wander axes</a>
-  to test it with. The missions, the error measures and the app don't
-  use it yet.</li>
+  poles, and <a href="../truth-kinematics/#missions-in-wander-axes">missions</a> can
+  be flown in it too. The error measures and the app don't use it yet.</li>
 </ul>
 </div>
 <h2 id="in-the-code">In the code<a class="headerlink" href="#in-the-code" title="Permanent link">&para;</a></h2>

@@ -2638,7 +2638,7 @@ version may change the API.</p>
   mechanization, and can start at a pole or cross one. <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr> stays the
   default, with unchanged results. On the packaged mission the two frames
   agree within 1.3 m with the basic update and 0.3 mm with the precision
-  one, at a 0.1 s step. Missions and the app can't use it yet. (<a href="https://github.com/jorgieo/ins_sim/issues/277">#277</a>)</li>
+  one, at a 0.1 s step. The app can't use it yet. (<a href="https://github.com/jorgieo/ins_sim/issues/277">#277</a>)</li>
 <li><strong>A truth trajectory over the poles.</strong> <code>TruthTrajectory.from_wander_profile</code>
   flies a velocity profile in wander axes, anywhere on the Earth, and
   <code>TruthTrajectory.from_spline(..., nav_frame="wander")</code> flies a spline in
@@ -2646,9 +2646,19 @@ version may change the API.</p>
   Truths in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, missions included, don't change. (<a href="https://github.com/jorgieo/ins_sim/issues/278">#278</a>)</li>
 <li><strong>Great-circle legs.</strong> A waypoint with <code>path: great_circle</code> is flown to by
   the shortest way, not at a constant heading. The path can also be set for
-  every leg, under <code>defaults</code>; <code>rhumb</code> stays the default. A leg that passes
-  too close to a pole is an error for now, as missions are flown in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>.
-  (<a href="https://github.com/jorgieo/ins_sim/issues/279">#279</a>)</li>
+  every leg, under <code>defaults</code>; <code>rhumb</code> stays the default. In <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, a leg that
+  passes too close to a pole is an error. (<a href="https://github.com/jorgieo/ins_sim/issues/279">#279</a>)</li>
+<li><strong>Missions at and across the poles.</strong> <code>build_trajectory(..., nav_frame="wander")</code>
+  flies a mission in wander axes: it can start at a pole, cross it and hold
+  over it, and patterns there keep the shape they have elsewhere. <code>build</code>,
+  <code>validate</code>, <code>read_mission</code>, <code>preview_track</code> and <code>leg_summary</code> take the same
+  option. <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr> stays the default, with unchanged results, and its error for a
+  position at a pole now names the option. The app can't use it yet, and the
+  Monte Carlo and covariance analyses refuse its truth. (<a href="https://github.com/jorgieo/ins_sim/issues/280">#280</a>, <a href="https://github.com/jorgieo/ins_sim/issues/314">#314</a>)</li>
+<li><strong>The South Pole station's runways point the right way.</strong> The runway table
+  gave NZSP 02T and 20T true headings of 129° and 309°, 43° and 30° off the
+  runway; they are now 171.6° and 278.6°, from the two ends' positions.
+  (<a href="https://github.com/jorgieo/ins_sim/issues/280">#280</a>)</li>
 <li><strong>Landing cards in the app.</strong> After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's

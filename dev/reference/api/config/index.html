@@ -3218,10 +3218,10 @@ way.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">112</span>
-<span class="normal">113</span>
-<span class="normal">114</span>
-<span class="normal">115</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">file</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reason</span> <span class="o">=</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">reason</span>
     <span class="n">where</span> <span class="o">=</span> <span class="n">file</span> <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file</span><span class="si">}</span><span class="s2">, line </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">"</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -3258,7 +3258,7 @@ way.</p>
 
 
 <a href="#ins_sim.config.checks.read_mission" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'ned'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3287,6 +3287,17 @@ planner hasn't saved.</p>
           <div class="doc-md-description">
             <p>True when the caller gives no time step, so the file's
 <code>simulation_time.dt_s</code> is required.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nav_frame</code></b>
+              (<code><span title="str">str</span></code>, default:
+                  <code>&#39;ned&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The frame the mission will be flown in, "ned" or "wander";
+only "wander" can have a position at a pole. Defaults to "ned".</p>
           </div>
         </li>
     </ul>
@@ -3323,30 +3334,32 @@ mission reference.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">268</span>
-<span class="normal">269</span>
-<span class="normal">270</span>
-<span class="normal">271</span>
-<span class="normal">272</span>
-<span class="normal">273</span>
-<span class="normal">274</span>
-<span class="normal">275</span>
-<span class="normal">276</span>
-<span class="normal">277</span>
-<span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">284</span>
 <span class="normal">285</span>
 <span class="normal">286</span>
 <span class="normal">287</span>
 <span class="normal">288</span>
 <span class="normal">289</span>
 <span class="normal">290</span>
-<span class="normal">291</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ned"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks a mission YAML file.</span>
 
 <span class="sd">    `read_mission_text` does the same for YAML text, such as a mission the</span>
@@ -3356,6 +3369,8 @@ mission reference.</p>
 <span class="sd">        path: The mission file.</span>
 <span class="sd">        need_dt: True when the caller gives no time step, so the file's</span>
 <span class="sd">            ``simulation_time.dt_s`` is required.</span>
+<span class="sd">        nav_frame: The frame the mission will be flown in, "ned" or "wander";</span>
+<span class="sd">            only "wander" can have a position at a pole. Defaults to "ned".</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        dict: The parsed mission, in format 2. A format 1 file is converted:</span>
@@ -3368,7 +3383,7 @@ mission reference.</p>
 <span class="sd">        ConfigError: If the file can't be read or breaks a rule of the</span>
 <span class="sd">            mission reference.</span>
 <span class="sd">    """</span>
-    <span class="n">check</span> <span class="o">=</span> <span class="n">_Checker</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">check</span> <span class="o">=</span> <span class="n">_Checker</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_check_mission</span><span class="p">(</span><span class="n">check</span><span class="p">,</span> <span class="n">check</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">need_dt</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -3384,7 +3399,7 @@ mission reference.</p>
 
 
 <a href="#ins_sim.config.checks.read_mission_text" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">read_mission_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'mission.yaml'</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">read_mission_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'mission.yaml'</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'ned'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3423,6 +3438,17 @@ mission reference.</p>
           <div class="doc-md-description">
             <p>True when the caller gives no time step, so the text's
 <code>simulation_time.dt_s</code> is required.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nav_frame</code></b>
+              (<code><span title="str">str</span></code>, default:
+                  <code>&#39;ned&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The frame the mission will be flown in, "ned" or "wander";
+only "wander" can have a position at a pole. Defaults to "ned".</p>
           </div>
         </li>
     </ul>
@@ -3476,25 +3502,7 @@ Its line numbers count from the text's first line.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">294</span>
-<span class="normal">295</span>
-<span class="normal">296</span>
-<span class="normal">297</span>
-<span class="normal">298</span>
-<span class="normal">299</span>
-<span class="normal">300</span>
-<span class="normal">301</span>
-<span class="normal">302</span>
-<span class="normal">303</span>
-<span class="normal">304</span>
-<span class="normal">305</span>
-<span class="normal">306</span>
-<span class="normal">307</span>
-<span class="normal">308</span>
-<span class="normal">309</span>
-<span class="normal">310</span>
-<span class="normal">311</span>
-<span class="normal">312</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">312</span>
 <span class="normal">313</span>
 <span class="normal">314</span>
 <span class="normal">315</span>
@@ -3515,7 +3523,29 @@ Its line numbers count from the text's first line.</p>
 <span class="normal">330</span>
 <span class="normal">331</span>
 <span class="normal">332</span>
-<span class="normal">333</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_mission_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                      <span class="n">nav_frame</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ned"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks a mission given as YAML text, as `read_mission` reads a file.</span>
 
 <span class="sd">    Args:</span>
@@ -3525,6 +3555,8 @@ Its line numbers count from the text's first line.</p>
 <span class="sd">            "mission.yaml".</span>
 <span class="sd">        need_dt: True when the caller gives no time step, so the text's</span>
 <span class="sd">            ``simulation_time.dt_s`` is required.</span>
+<span class="sd">        nav_frame: The frame the mission will be flown in, "ned" or "wander";</span>
+<span class="sd">            only "wander" can have a position at a pole. Defaults to "ned".</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        dict: The parsed mission, in format 2, exactly as `read_mission`</span>
@@ -3553,7 +3585,7 @@ Its line numbers count from the text's first line.</p>
 <span class="sd">        &gt;&gt;&gt; read_mission_text(fixed)["phases"][0]["to_altitude_ft"]</span>
 <span class="sd">        8000</span>
 <span class="sd">    """</span>
-    <span class="n">check</span> <span class="o">=</span> <span class="n">_Checker</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">check</span> <span class="o">=</span> <span class="n">_Checker</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_check_mission</span><span class="p">(</span><span class="n">check</span><span class="p">,</span> <span class="n">check</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">need_dt</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -3618,33 +3650,33 @@ a number or is below 0, or a correlation time that is not above 0.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1081</span>
-<span class="normal">1082</span>
-<span class="normal">1083</span>
-<span class="normal">1084</span>
-<span class="normal">1085</span>
-<span class="normal">1086</span>
-<span class="normal">1087</span>
-<span class="normal">1088</span>
-<span class="normal">1089</span>
-<span class="normal">1090</span>
-<span class="normal">1091</span>
-<span class="normal">1092</span>
-<span class="normal">1093</span>
-<span class="normal">1094</span>
-<span class="normal">1095</span>
-<span class="normal">1096</span>
-<span class="normal">1097</span>
-<span class="normal">1098</span>
-<span class="normal">1099</span>
-<span class="normal">1100</span>
-<span class="normal">1101</span>
-<span class="normal">1102</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1102</span>
 <span class="normal">1103</span>
 <span class="normal">1104</span>
 <span class="normal">1105</span>
 <span class="normal">1106</span>
-<span class="normal">1107</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_imu_spec</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">1107</span>
+<span class="normal">1108</span>
+<span class="normal">1109</span>
+<span class="normal">1110</span>
+<span class="normal">1111</span>
+<span class="normal">1112</span>
+<span class="normal">1113</span>
+<span class="normal">1114</span>
+<span class="normal">1115</span>
+<span class="normal">1116</span>
+<span class="normal">1117</span>
+<span class="normal">1118</span>
+<span class="normal">1119</span>
+<span class="normal">1120</span>
+<span class="normal">1121</span>
+<span class="normal">1122</span>
+<span class="normal">1123</span>
+<span class="normal">1124</span>
+<span class="normal">1125</span>
+<span class="normal">1126</span>
+<span class="normal">1127</span>
+<span class="normal">1128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_imu_spec</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads and checks an IMU-spec YAML file.</span>
 
 <span class="sd">    Args:</span>
@@ -6141,7 +6173,7 @@ written as a literal block.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'mission.yaml'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'mission.yaml'</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'ned'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -6178,6 +6210,17 @@ label when it has one; their line numbers count lines of the written
           <div class="doc-md-description">
             <p>The name the messages give the mission. Defaults to
 "mission.yaml".</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nav_frame</code></b>
+              (<code><span title="str">str</span></code>, default:
+                  <code>&#39;ned&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The frame it will be flown in, "ned" or "wander"; only
+"wander" can have a position at a pole. Defaults to "ned".</p>
           </div>
         </li>
     </ul>
@@ -6240,7 +6283,9 @@ label when it has one; their line numbers count lines of the written
 <span class="normal">792</span>
 <span class="normal">793</span>
 <span class="normal">794</span>
-<span class="normal">795</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">795</span>
+<span class="normal">796</span>
+<span class="normal">797</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ned"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Checks a mission against the rules of the mission reference.</span>
 
 <span class="sd">    The mission is written with `dump_mission` and checked as</span>
@@ -6253,6 +6298,8 @@ label when it has one; their line numbers count lines of the written
 <span class="sd">        mission: The mission.</span>
 <span class="sd">        name: The name the messages give the mission. Defaults to</span>
 <span class="sd">            "mission.yaml".</span>
+<span class="sd">        nav_frame: The frame it will be flown in, "ned" or "wander"; only</span>
+<span class="sd">            "wander" can have a position at a pole. Defaults to "ned".</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ConfigError: If the mission breaks a rule, naming the first one.</span>
@@ -6269,7 +6316,7 @@ label when it has one; their line numbers count lines of the written
 <span class="sd">        ...</span>
 <span class="sd">        ins_sim.config.checks.ConfigError: draft, line 20: phase 1 (climb "Up"): `pitch_deg` must not be 0</span>
 <span class="sd">    """</span>
-    <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nav_frame</span><span class="o">=</span><span class="n">nav_frame</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -6289,7 +6336,7 @@ label when it has one; their line numbers count lines of the written
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissionTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.MissionTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.MissionTrajectory">MissionTrajectory</a></span>
+  &lt;/span&gt; (&lt;code&gt;ins_sim.config.mission.Mission&lt;/code&gt;)" href="#ins_sim.config.mission.Mission">Mission</a></span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nav_frame</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'ned'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissionTrajectory&lt;/span&gt; (&lt;code&gt;ins_sim.trajectory.kinematics.MissionTrajectory&lt;/code&gt;)" href="../trajectory/#ins_sim.trajectory.kinematics.MissionTrajectory">MissionTrajectory</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -6335,6 +6382,17 @@ mission and its saved file give the same truth.</p>
             <p>As for <code>build_trajectory</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>nav_frame</code></b>
+              (<code><span title="str">str</span></code>, default:
+                  <code>&#39;ned&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>build_trajectory</code>: "ned", or "wander" for a
+mission near or over a pole. Defaults to "ned".</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -6366,9 +6424,7 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/config/mission.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">798</span>
-<span class="normal">799</span>
-<span class="normal">800</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">800</span>
 <span class="normal">801</span>
 <span class="normal">802</span>
 <span class="normal">803</span>
@@ -6389,8 +6445,13 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 <span class="normal">818</span>
 <span class="normal">819</span>
 <span class="normal">820</span>
-<span class="normal">821</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-          <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"MissionTrajectory"</span><span class="p">:</span>
+<span class="normal">821</span>
+<span class="normal">822</span>
+<span class="normal">823</span>
+<span class="normal">824</span>
+<span class="normal">825</span>
+<span class="normal">826</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">mission</span><span class="p">:</span> <span class="n">Mission</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+          <span class="n">nav_frame</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ned"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"MissionTrajectory"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Flies a mission, as `build_trajectory` flies a file.</span>
 
 <span class="sd">    The mission is checked as `validate` checks it, then built with</span>
@@ -6401,6 +6462,8 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 <span class="sd">        mission: The mission.</span>
 <span class="sd">        tau_i: Sample interval [s]. When None, the mission's `dt_s`.</span>
 <span class="sd">        oversample: As for `build_trajectory`.</span>
+<span class="sd">        nav_frame: As for `build_trajectory`: "ned", or "wander" for a</span>
+<span class="sd">            mission near or over a pole. Defaults to "ned".</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`</span>
@@ -6411,8 +6474,9 @@ or <code>tau_i</code> is None and the mission has no <code>dt_s</code>.</p>
 <span class="sd">            or `tau_i` is None and the mission has no `dt_s`.</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.kinematics</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_trajectory_from_config</span>
-    <span class="n">cfg</span> <span class="o">=</span> <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="n">tau_i</span><span class="p">,</span> <span class="n">oversample</span><span class="o">=</span><span class="n">oversample</span><span class="p">)</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">_checked</span><span class="p">(</span><span class="n">mission</span><span class="p">,</span> <span class="s2">"mission.yaml"</span><span class="p">,</span> <span class="n">need_dt</span><span class="o">=</span><span class="n">tau_i</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nav_frame</span><span class="o">=</span><span class="n">nav_frame</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">tau_i</span><span class="o">=</span><span class="n">tau_i</span><span class="p">,</span> <span class="n">oversample</span><span class="o">=</span><span class="n">oversample</span><span class="p">,</span>
+                                        <span class="n">nav_frame</span><span class="o">=</span><span class="n">nav_frame</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
