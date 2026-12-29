@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from ins_sim.evaluation.covariance import covariance_analysis, error_budget
 from ins_sim.evaluation.errors import position_error
 from ins_sim.evaluation.monte_carlo import percentile_envelope, run_monte_carlo
 from ins_sim.sensors.baro import BaroSpec
@@ -200,3 +201,13 @@ def test_worker_count_respects_the_windows_limit(monkeypatch):
     monkeypatch.setattr(monte_carlo.os, "cpu_count", lambda: 128)
     expected = 61 if sys.platform == "win32" else 128
     assert monte_carlo.choose_n_workers(1000, 10_000) == expected
+
+
+@pytest.mark.parametrize("analysis", [lambda truth: run_monte_carlo(truth, IMUSpec(), n_trials=1),
+                                      lambda truth: covariance_analysis(truth, IMUSpec()),
+                                      lambda truth: error_budget(truth, IMUSpec())])
+def test_a_truth_in_wander_axes_is_refused(analysis):
+    path = NEDSplinePath([[0.0, 0.0, 0.0], [3000.0, 1000.0, -50.0]])
+    truth = TruthTrajectory.from_spline(path, speed=150.0, tau_i=0.1, nav_frame="wander")
+    with pytest.raises(ValueError, match="doesn't support a truth in wander axes yet"):
+        analysis(truth)

@@ -30,6 +30,7 @@ from scipy.special import erf
 
 from ins_sim.core.earth_model import (WGS84_A, WGS84_E2, WGS84_OMEGA,
                                       normal_gravity, wgs84_radii)
+from ins_sim.evaluation.errors import _refuse_wander
 from ins_sim.sensors.imu import IMUSpec
 
 if TYPE_CHECKING:
@@ -474,6 +475,9 @@ def error_budget(truth: "TruthTrajectory", spec: IMUSpec,
     Returns:
         ErrorBudget: The total prediction and each source's share.
 
+    Raises:
+        ValueError: If the truth is in wander axes, which it can't use yet.
+
     Examples:
         On a short straight flight, a heading error barely matters (it
         only misresolves accelerations), and the accelerometer biases
@@ -493,6 +497,7 @@ def error_budget(truth: "TruthTrajectory", spec: IMUSpec,
         >>> round(float(north / budget.total.var[-1, 6]), 9)
         1.0
     """
+    _refuse_wander(truth, "The covariance analysis")
     stride = max(1, int(round(step_s / truth.tau_i)))
     idx = np.arange(0, len(truth.t), stride)
     if idx[-1] != len(truth.t) - 1:                         # always end at the truth's end
@@ -562,5 +567,8 @@ def covariance_analysis(truth: "TruthTrajectory", spec: IMUSpec,
 
     Returns:
         CovarianceResult: The predicted variances over time.
+
+    Raises:
+        ValueError: If the truth is in wander axes, which it can't use yet.
     """
     return error_budget(truth, spec, baro_aiding, step_s).total

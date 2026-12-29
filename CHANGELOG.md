@@ -203,8 +203,8 @@ version may change the API.
   over it, and patterns there keep the shape they have elsewhere. `build`,
   `validate`, `read_mission`, `preview_track` and `leg_summary` take the same
   option. NED stays the default, with unchanged results, and its error for a
-  position at a pole now names the option. The Monte Carlo and covariance
-  analyses and the app can't use it yet. ([#280])
+  position at a pole now names the option. The app can't use it yet, and the
+  Monte Carlo and covariance analyses refuse its truth. ([#280], [#314])
 - **The South Pole station's runways point the right way.** The runway table
   gave NZSP 02T and 20T true headings of 129° and 309°, 43° and 30° off the
   runway; they are now 171.6° and 278.6°, from the two ends' positions.
@@ -542,6 +542,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#296]: https://github.com/jorgieo/ins_sim/issues/296
 [#297]: https://github.com/jorgieo/ins_sim/issues/297
 [#301]: https://github.com/jorgieo/ins_sim/issues/301
+[#314]: https://github.com/jorgieo/ins_sim/issues/314
 
 ## [0.4.0] - 2026-11-23
 
