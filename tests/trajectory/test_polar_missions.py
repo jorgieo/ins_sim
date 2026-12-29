@@ -257,3 +257,73 @@ def test_an_unknown_frame_is_refused():
                  lambda: preview_track(mission, nav_frame="ecef")):
         with pytest.raises(ValueError, match="nav_frame: 'ecef'"):
             call()
+
+
+@pytest.mark.parametrize("lat", [18.0, -45.0, 80.0, 89.0])
+@pytest.mark.parametrize("pattern", ["type: figure_eight, loops: 1, axis_deg: 90",
+                                     "type: raster, track_deg: 90, line_length_nm: 5, "
+                                     "line_spacing_m: 2000, lines: 2",
+                                     "type: racetrack, laps: 1, inbound_course_deg: 90"])
+def test_a_pattern_reached_on_its_own_course_starts_at_the_fix(lat, pattern):
+    # The straight start is a great circle in wander axes, so the rhumb leg
+    # after it arrives a little off the course: by 0.24° at 89° N (#312).
+    cfg = _read(_waypoint(lat, 1.0, f", pattern: {{{pattern}}}"), lat, 0.0, 90.0, path="rhumb")
+    took = {}
+    for frame in ("ned", "wander"):
+        flown = _fly_phases(cfg, 0.1, frame)
+        (_, first, last), = flown.patterns
+        took[frame] = (last - first) * 0.1
+    assert took["wander"] == pytest.approx(took["ned"], abs=5.0)
+
+
+def test_a_pattern_starting_a_little_off_its_course_turns_gently():
+    cfg = _read(_waypoint(89.0, 1.0, ", pattern: {type: figure_eight, loops: 1, axis_deg: 90}"),
+                89.0, 0.0, 90.0, path="rhumb")
+    truth = _fly(cfg)
+    # The bank angle of its turns is 25°
+    assert np.degrees(np.abs(truth.C_b_w.as_euler("ZYX")[:, 2])).max() < 25.0
+
+
+def test_a_pattern_reached_well_off_its_course_still_joins_it():
+    phases = _waypoint(60.0, 1.0, ", pattern: {type: figure_eight, loops: 1, axis_deg: 91}")
+    flown = _fly_phases(_read(phases, 60.0, 0.0, 90.0, path="rhumb"), 0.1, "wander")
+    (_, first, last), = flown.patterns
+    assert (last - first) * 0.1 > 400.0
+
+
+START = "{lat_deg: 18, lon_deg: 0, alt_ft: 10000, heading_deg: 90, speed_kt: 220}"
+
+
+def _ned_mission(start_more="", climb_more="", lat=18.0):
+    return f"""format: 2
+start: {{airborne: {START}{start_more}}}
+simulation_time: {{dt_s: 0.1}}
+phases:
+  - {{type: climb, pitch_deg: 5, speed_kt: 250, to_altitude_ft: 11000{climb_more}}}
+  - {{type: waypoint, lat_deg: {lat}, lon_deg: 0.5, alt_ft: 11000}}
+"""
+
+
+@pytest.mark.parametrize("more", [{"start_more": ", note: hello"},
+                                  {"climb_more": ", lat_deg: null"},
+                                  {"climb_more": ", lat_deg: here"},
+                                  {"climb_more": ", lat_deg: 90"}])
+def test_keys_the_checker_ignores_dont_change_the_flight(more):
+    plain, extra = (build_trajectory_from_config(read_mission_text(_ned_mission(**m))).truth
+                    for m in ({}, more))
+    np.testing.assert_array_equal(extra.f_ib_b, plain.f_ib_b)
+    np.testing.assert_array_equal(extra.lambda_b, plain.lambda_b)
+
+
+@pytest.mark.parametrize("text, line", [
+    (_ned_mission(lat=90), 6),
+    (_ned_mission().replace("lat_deg: 18,", "lat_deg: -90,"), 2),
+    (_ned_mission() + "  - {type: landing, site: {lat_deg: 90, lon_deg: 0, elevation_ft: 0, "
+     "heading_deg: 0}, approach: {speed_kt: 140}, touchdown: {speed_kt: 120}}\n", 7)],
+    ids=["waypoint", "start", "landing"])
+def test_ned_refuses_every_position_flown_at_a_pole(text, line):
+    # Read for wander axes, so that the build has to notice.
+    cfg = read_mission_text(text, nav_frame="wander")
+    with pytest.raises(ConfigError, match='nav_frame="wander"') as error:
+        build_trajectory_from_config(cfg)
+    assert error.value.line == line

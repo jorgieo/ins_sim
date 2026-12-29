@@ -59,8 +59,8 @@ truth = build_trajectory("polar.yaml", nav_frame="wander").truth
 ```
 
 `build`, `validate`, `preview_track`, `leg_summary` and `read_mission` take
-the same option. The app, `main.py` and the Monte Carlo and covariance
-analyses don't have it yet.
+the same option. The app and `main.py` don't have it yet, and the Monte Carlo
+and covariance analyses refuse a truth flown this way.
 
 In wander axes:
 
@@ -68,7 +68,8 @@ In wander axes:
 - turns, patterns, climbs and landings keep their shape anywhere;
 - a pattern's own course, such as `inbound_course_deg`, is the true course
   at the fix, held from there without turning, so near a pole the heading
-  changes along the pattern's legs;
+  changes along the pattern's legs. A figure-eight or raster reached within
+  0.5° of its course starts at the fix, without flying round to join;
 - a `rhumb` leg still keeps its true heading. Close to a pole that is a tight
   spiral, and an error once it turns more tightly than `bank_angle_deg`
   allows.
