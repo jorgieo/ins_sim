@@ -150,13 +150,14 @@ starting point exactly as given.
 
 ## defaults
 
-Every key is optional. Each must be above 0, and an angle below 90.
+Every key is optional. Each number must be above 0, and an angle below 90.
 
 | Key | Default | Unit | Meaning |
 | --- | ------- | ---- | ------- |
 | `bank_angle_deg` | 25 | ° | Bank angle of the turn onto a waypoint leg, of a landing's turns onto the final, and of a pattern that gives none of its own |
 | `max_climb_angle_deg` | 15 | ° | Steepest climb on a waypoint leg, over a pattern's [`exit`](#pattern-exit) and on the way to a landing's final |
 | `max_descent_angle_deg` | 6 | ° | Steepest descent on the same, and the steepest `glide_path_deg` of a landing |
+| `path` | `rhumb` | – | The path of every waypoint leg that gives none: see [waypoint](#waypoint) |
 | `decision_height_ft` | 200 | ft | The gate of every landing whose [`assess`](#assess) gives none |
 | `azimuth_limit_deg` | the localizer's width | ° | The azimuth limit of every landing whose `assess` gives none |
 | `elevation_limit_deg` | 0.7 | ° | The elevation limit of every landing whose `assess` gives none |
@@ -259,9 +260,8 @@ A climb that comes straight after a waypoint first flies level for about
 ### waypoint
 
 Turns toward a fix, the shorter way round, at `defaults.bank_angle_deg`,
-then flies a constant heading (a rhumb line) to it, levelling off before
-the fix if the altitude changes. It can then fly a
-[pattern](#patterns).
+then flies to it, levelling off before the fix if the altitude changes. It
+can then fly a [pattern](#patterns).
 
 | Key | Required | Unit | Meaning |
 | --- | -------- | ---- | ------- |
@@ -269,6 +269,7 @@ the fix if the altitude changes. It can then fly a
 | `lon_deg` | yes | ° | Longitude of the fix, positive east |
 | `alt_ft` | yes | ft | Altitude at the fix, above mean sea level |
 | `speed_kt` | no, default the current speed | kt | Speed on the leg, from the end of the turn, above 0 |
+| `path` | no, default `defaults.path` | – | `rhumb`, a constant heading, or `great_circle`, the shortest way |
 | `pattern` | no | – | A pattern to fly from the fix: see [Patterns](#patterns) |
 
 ```yaml
@@ -279,6 +280,18 @@ the fix if the altitude changes. It can then fly a
   alt_ft: 6000.0
   speed_kt: 220.0
 ```
+
+**On a `great_circle` the heading changes along the leg.** The next phase
+goes on at the heading the leg ends with. Two such legs are an error, at the
+line of the `path`, or of the `lat_deg` without one:
+
+- a leg that passes close to a pole, where its heading would turn faster
+  than 0.1 °/s: within about 75 km at 250 kt, and more at higher speeds;
+- a leg to a point almost opposite on the Earth, over 179° away, where the
+  shortest way may not be unique.
+
+A landing's way to its final is flown at constant headings, whatever the
+`path`.
 
 **The leg must be long enough for its altitude change.** After the turn,
 the aircraft must be able to reach `alt_ft` and level off before the fix,

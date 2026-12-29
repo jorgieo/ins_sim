@@ -43,6 +43,10 @@ here is written fresh, and none is reproduced from the book.
 :   C. F. F. Karney, "Transverse Mercator with an accuracy of a few
     nanometers," *Journal of Geodesy*, vol. 85, no. 8, pp. 475–485, 2011.
 
+**Karney (2013)** { #karney2013 }
+:   C. F. F. Karney, "Algorithms for geodesics," *Journal of Geodesy*,
+    vol. 87, no. 1, pp. 43–55, 2013.
+
 ## Path planning
 
 **Dubins (1957)** { #dubins1957 }

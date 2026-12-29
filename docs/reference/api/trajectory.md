@@ -7,6 +7,8 @@ outputs a perfect IMU would produce along it.
 
 ::: ins_sim.trajectory.spline
 
+::: ins_sim.trajectory.great_circle
+
 ## Track preview
 
 The flown track of a mission model, for drawing it on a map: much faster

@@ -36,12 +36,16 @@ from ins_sim.core.wander import (
     _AT_POLE, _advance_wander_scalar, _ned_states, _transport_rate, _transport_rate_w_scalar,
     earth_rate_w, transport_rate_w, wander_matrix,
 )
+from ins_sim.trajectory.great_circle import follow_great_circle, great_circle
 from ins_sim.trajectory.spline import NEDSplinePath
 
 # Units of the mission file, and standard gravity for turn radii.
 _FT, _KT, _NM, _G0 = 0.3048, 0.514444, 1852.0, 9.80665
 _SIGMA_T = 2.0                         # velocity smoothing width [s]
 _TINY_TURN = np.radians(1e-6)           # a turn this small is never flown [rad]
+# On a straight leg past a pole, North turns under the aircraft. Up to this
+# rate the coordinated-turn bank it causes is about 1 deg at 250 kt.
+_MAX_NORTH_TURN = np.radians(0.1)      # [rad/s]
 
 
 # =========================================================================
@@ -2009,6 +2013,49 @@ def _rhumb_line(lat1_deg, lon1_deg, lat2_deg, lon2_deg, h_b=0.0):
     # --8<-- [end:rhumb_line]
 
 
+def _along_great_circle(pos, vel, geo, heading_deg, h_b, dt):
+    """Bends a straight leg, built due north, onto a great circle.
+
+    The horizontal velocity of each step is the one that takes the truth's
+    forward-Euler step from one point of the great circle to the next, so
+    the truth stays on it and ends on the leg's fix.
+
+    Args:
+        pos: The straight leg's NED positions, shape (N, 3) [m].
+        vel: Its NED velocities, shape (N, 3) [m/s].
+        geo: (L_b, lambda_b, h_b) of the truth at its start [rad, rad, m].
+        heading_deg: Heading of the great circle there [deg].
+        h_b: Height that the leg's length is measured at [m].
+        dt: Sample interval [s].
+
+    Returns:
+        tuple: (pos, vel, heading_deg), the leg on the great circle, and
+            its heading at the end [deg].
+
+    Raises:
+        ValueError: If the leg passes so close to a pole that its heading
+            turns faster than NED axes can be flown in.
+    """
+    if len(pos) < 2:                    # less than half a step to go
+        return pos, vel, heading_deg
+    # --8<-- [start:along_great_circle]
+    L_b, lambda_b, psi = follow_great_circle(
+        np.degrees(geo[0]), np.degrees(geo[1]), heading_deg, pos[:, 0] - pos[0, 0], h_b)
+    h = geo[2] - (pos[:-1, 2] - pos[0, 2])
+    R_N, R_E = wgs84_radii(L_b[:-1])
+    v_N = np.diff(L_b) * (R_N + h) / dt
+    v_E = np.diff(lambda_b) * (R_E + h) * np.cos(L_b[:-1]) / dt
+    # --8<-- [end:along_great_circle]
+    if np.max(np.abs(np.diff(np.unwrap(psi)))) > _MAX_NORTH_TURN * dt:
+        raise ValueError("the great circle passes too close to a pole to be flown in North, "
+                         "East and Down")
+    pos, vel = pos.copy(), vel.copy()
+    vel[:-1, 0], vel[:-1, 1] = v_N, v_E
+    vel[-1, :2] = vel[-2, :2]
+    pos[1:, :2] = pos[0, :2] + np.cumsum(vel[:-1, :2], axis=0) * dt
+    return pos, vel, float(np.degrees(psi[-1])) % 360.0
+
+
 def _advance_geodetic(geo, vel, dt):
     """Moves a geodetic position along a segment, as `TruthTrajectory` does.
 
@@ -2458,39 +2505,49 @@ def _fly_phases(cfg, tau_i):
                         if "speed_kt" in phase else state["speed"])
             wp_alt_ned = -(wp_alt_m - alt0_msl)
 
-            # Turn onto the leg, then fly the rhumb line from the turn exit
-            # to the fix. Where the turn ends depends on the heading it
-            # turns to, so the heading is refined until the rhumb line
-            # from the exit points the way the turn ended up. The turn's
-            # direction is set by the first estimate and its angle refined
-            # continuously, past 180° if need be: re-choosing the shorter
+            # Turn onto the leg, then fly the rhumb line, or the great
+            # circle, from the turn exit to the fix. Where the turn ends
+            # depends on the heading it turns to, so the heading is refined
+            # until the line from the exit points the way the turn ended up.
+            # The turn's direction is set by the first estimate and its angle
+            # refined continuously, past 180° if need be: re-choosing the shorter
             # way each pass would flip a near-reversal from side to side.
             R_nav = state["speed"] ** 2 / (g0 * np.tan(np.radians(nav_bank_deg)))
             if R_turn_global is None:
                 R_turn_global = R_nav
+            path_line = phase.key_lines["path" if "path" in phase else "lat_deg"]
+            on_great_circle = phase.get("path", cfg["defaults"]["path"]) == "great_circle"
+            leg_line = great_circle if on_great_circle else _rhumb_line
+
+            def aim(from_):
+                """Heading and length of the leg to the fix from a position of the truth."""
+                try:
+                    return leg_line(np.degrees(from_[0]), np.degrees(from_[1]), wp_lat, wp_lon,
+                                    0.5 * (from_[2] + wp_alt_m))
+                except ValueError as exc:
+                    raise ConfigError(cfg.source_name, path_line,
+                                      f"waypoint {waypoint}: {exc}") from exc
+
             # --8<-- [start:leg_aim]
-            bearing_deg, _ = _rhumb_line(
-                np.degrees(geo[0]), np.degrees(geo[1]), wp_lat, wp_lon,
-                0.5 * (geo[2] + wp_alt_m))
+            bearing_deg, _ = aim(geo)
             turn_deg = (bearing_deg - state["hdg_deg"] + 180.0) % 360.0 - 180.0
             for _ in range(20):
                 pos_t, vel_t, _ = _turn(
                     state["pos_last"], state["hdg_deg"], None,
                     state["speed"], state["alt_ned"], R_nav, tau_i,
                     delta_deg=turn_deg)
-                L_x, lambda_x, h_x = _advance_geodetic(geo, vel_t, tau_i)
-                bearing_deg, dist_h_m = _rhumb_line(
-                    np.degrees(L_x), np.degrees(lambda_x), wp_lat, wp_lon,
-                    0.5 * (h_x + wp_alt_m))
+                geo_x = _advance_geodetic(geo, vel_t, tau_i)
+                bearing_deg, dist_h_m = aim(geo_x)
                 change = (bearing_deg - state["hdg_deg"] - turn_deg + 180.0) % 360.0 - 180.0
                 turn_deg += change
                 if abs(change) < 1e-4:
                     break
             # --8<-- [end:leg_aim]
             # The turn ends on the leg's heading, on a whole sample, and the
-            # leg is flown on the rhumb line from there.
-            exit_hdg = bearing_deg
-            state["hdg_deg"] = exit_hdg
+            # leg is flown on its line from there. A great circle is laid
+            # out due north first, and then bent onto its line.
+            exit_hdg = 0.0 if on_great_circle else bearing_deg
+            state["hdg_deg"] = bearing_deg
 
             # Fly to waypoint (with altitude change if needed)
             alt_diff = wp_alt_ned - state["alt_ned"]
@@ -2508,6 +2565,14 @@ def _fly_phases(cfg, tau_i):
                     pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
             else:
                 pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
+
+            if on_great_circle:
+                try:
+                    pos_s, vel_s, state["hdg_deg"] = _along_great_circle(
+                        pos_s, vel_s, geo_x, bearing_deg, 0.5 * (geo_x[2] + wp_alt_m), tau_i)
+                except ValueError as exc:
+                    raise ConfigError(cfg.source_name, path_line,
+                                      f"waypoint {waypoint}: {exc}") from exc
 
             ALT_CRUISE     = wp_alt_m
             state["speed"]   = wp_speed

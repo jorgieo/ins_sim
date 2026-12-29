@@ -70,9 +70,11 @@ START_KEYS = {
 #: limit's, None, is a localizer's width at the gate, worked out per landing.
 LANDING_LIMITS = {"decision_height_ft": 200.0, "azimuth_limit_deg": None,
                   "elevation_limit_deg": 0.7}
+#: The paths a waypoint leg can follow: a constant heading, or the shortest way.
+LEG_PATHS = ("rhumb", "great_circle")
 #: The format 2 `defaults` and their values when a file leaves them out.
 DEFAULTS = {"bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0,
-            **LANDING_LIMITS}
+            "path": LEG_PATHS[0], **LANDING_LIMITS}
 #: Phases that take their heading from the format 2 start, not a key of their own.
 _HEADING_FROM_START = ("ground_roll", "takeoff")
 
@@ -359,8 +361,10 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         start_kind = _check_start(check, data)
         defaults = check.section(data, "defaults", required=False) or {}
         for key in DEFAULTS:
-            check.number(defaults, key, "`defaults`", required=False, known=DEFAULTS,
-                         above=0, below=90 if key.endswith("_deg") else None)
+            if key != "path":
+                check.number(defaults, key, "`defaults`", required=False, known=DEFAULTS,
+                             above=0, below=90 if key.endswith("_deg") else None)
+        _check_path(check, defaults, "`defaults`")
 
     sim = check.section(data, "simulation_time")
     if need_dt:                          # otherwise dt_s is never read
@@ -409,7 +413,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                                   "'ground_roll', or a 'landing' with "
                                   "`after_touchdown: touch_and_go`")
 
-        optional = {"waypoint": ("speed_kt", "loiter" if fmt == 1 else "pattern"),
+        optional = {"waypoint": ("speed_kt", *(("loiter",) if fmt == 1 else ("path", "pattern"))),
                     "speed_ramp": ("speed_end_kt", "speed_end_mach")}.get(ptype, ())
         required = PHASE_KEYS[ptype]
         if fmt == 2 and ptype in _HEADING_FROM_START:
@@ -427,6 +431,10 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
         if ptype == "waypoint":
             check.number(phase, "speed_kt", where, required=False, above=0)
             if fmt == 1:
+                if "path" in phase:
+                    check.fail(phase.key_lines["path"],
+                               f"{where}: `path` needs `format: 2`; the legs of a format 1 "
+                               "mission are rhumb lines")
                 if "pattern" in phase:
                     check.fail(phase.key_lines["pattern"],
                                f"{where}: `pattern` needs `format: 2`; a format 1 "
@@ -438,6 +446,7 @@ def _check_mission(check: _Checker, data: _Map, need_dt: bool) -> dict:
                     check.fail(phase.key_lines["loiter"],
                                f"{where}: format 2 circles with `pattern: {{type: orbit, "
                                "turns: ...}` in place of `loiter`")
+                _check_path(check, phase, where)
                 if phase.get("pattern") is not None:    # empty: no pattern
                     _check_pattern(check, phase, where)
         elif ptype == "landing":
@@ -843,6 +852,13 @@ def _line(phase: _Map, section: str, key: str) -> int:
     if isinstance(sub, _Map):
         return sub.key_lines.get(key, sub.line)
     return phase.key_lines.get(section, phase.line)
+
+
+def _check_path(check: _Checker, data: _Map, where: str) -> None:
+    """Checks the `path` of a waypoint's leg, or of `defaults`."""
+    if "path" in data and data["path"] not in LEG_PATHS:
+        check.fail(data.key_lines["path"],
+                   f"{where}: `path` must be {' or '.join(LEG_PATHS)}, not {data['path']!r}")
 
 
 def _check_pattern(check: _Checker, phase: _Map, where: str) -> None:
