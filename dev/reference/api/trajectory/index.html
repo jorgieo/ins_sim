@@ -1649,6 +1649,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.great_circle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;great_circle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" great_circle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.great_circle.great_circle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;great_circle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.great_circle.follow_great_circle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;follow_great_circle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#track-preview" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2309,6 +2348,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.great_circle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;great_circle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" great_circle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.great_circle.great_circle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;great_circle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ins_sim.trajectory.great_circle.follow_great_circle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;follow_great_circle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#track-preview" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2929,11 +3007,7 @@ reports them, and the states are kept every M-th sample.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">381</span>
-<span class="normal">382</span>
-<span class="normal">383</span>
-<span class="normal">384</span>
-<span class="normal">385</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">385</span>
 <span class="normal">386</span>
 <span class="normal">387</span>
 <span class="normal">388</span>
@@ -2993,7 +3067,11 @@ reports them, and the states are kept every M-th sample.</p>
 <span class="normal">442</span>
 <span class="normal">443</span>
 <span class="normal">444</span>
-<span class="normal">445</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos_profile</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">v_eb_n</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+<span class="normal">445</span>
+<span class="normal">446</span>
+<span class="normal">447</span>
+<span class="normal">448</span>
+<span class="normal">449</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos_profile</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">v_eb_n</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
              <span class="n">euler_nb</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
              <span class="n">L_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span>
              <span class="n">h_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
@@ -3222,11 +3300,7 @@ number of rows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">509</span>
-<span class="normal">510</span>
-<span class="normal">511</span>
-<span class="normal">512</span>
-<span class="normal">513</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">513</span>
 <span class="normal">514</span>
 <span class="normal">515</span>
 <span class="normal">516</span>
@@ -3277,7 +3351,11 @@ number of rows.</p>
 <span class="normal">561</span>
 <span class="normal">562</span>
 <span class="normal">563</span>
-<span class="normal">564</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="normal">564</span>
+<span class="normal">565</span>
+<span class="normal">566</span>
+<span class="normal">567</span>
+<span class="normal">568</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">from_wander_profile</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v_eb_w</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                         <span class="n">L_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span>
                         <span class="n">h_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">euler_wb</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3482,11 +3560,7 @@ to "ned".</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">617</span>
-<span class="normal">618</span>
-<span class="normal">619</span>
-<span class="normal">620</span>
-<span class="normal">621</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">621</span>
 <span class="normal">622</span>
 <span class="normal">623</span>
 <span class="normal">624</span>
@@ -3548,7 +3622,11 @@ to "ned".</p>
 <span class="normal">680</span>
 <span class="normal">681</span>
 <span class="normal">682</span>
-<span class="normal">683</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="normal">683</span>
+<span class="normal">684</span>
+<span class="normal">685</span>
+<span class="normal">686</span>
+<span class="normal">687</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">from_spline</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">NEDSplinePath</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                  <span class="n">L_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">38.97</span><span class="p">,</span> <span class="n">lambda_b0_deg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">76.49</span><span class="p">,</span>
                  <span class="n">h_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span>
@@ -3811,50 +3889,50 @@ whole steps, so coarse sampling shortens it slightly):</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2082</span>
-<span class="normal">2083</span>
-<span class="normal">2084</span>
-<span class="normal">2085</span>
-<span class="normal">2086</span>
-<span class="normal">2087</span>
-<span class="normal">2088</span>
-<span class="normal">2089</span>
-<span class="normal">2090</span>
-<span class="normal">2091</span>
-<span class="normal">2092</span>
-<span class="normal">2093</span>
-<span class="normal">2094</span>
-<span class="normal">2095</span>
-<span class="normal">2096</span>
-<span class="normal">2097</span>
-<span class="normal">2098</span>
-<span class="normal">2099</span>
-<span class="normal">2100</span>
-<span class="normal">2101</span>
-<span class="normal">2102</span>
-<span class="normal">2103</span>
-<span class="normal">2104</span>
-<span class="normal">2105</span>
-<span class="normal">2106</span>
-<span class="normal">2107</span>
-<span class="normal">2108</span>
-<span class="normal">2109</span>
-<span class="normal">2110</span>
-<span class="normal">2111</span>
-<span class="normal">2112</span>
-<span class="normal">2113</span>
-<span class="normal">2114</span>
-<span class="normal">2115</span>
-<span class="normal">2116</span>
-<span class="normal">2117</span>
-<span class="normal">2118</span>
-<span class="normal">2119</span>
-<span class="normal">2120</span>
-<span class="normal">2121</span>
-<span class="normal">2122</span>
-<span class="normal">2123</span>
-<span class="normal">2124</span>
-<span class="normal">2125</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2129</span>
+<span class="normal">2130</span>
+<span class="normal">2131</span>
+<span class="normal">2132</span>
+<span class="normal">2133</span>
+<span class="normal">2134</span>
+<span class="normal">2135</span>
+<span class="normal">2136</span>
+<span class="normal">2137</span>
+<span class="normal">2138</span>
+<span class="normal">2139</span>
+<span class="normal">2140</span>
+<span class="normal">2141</span>
+<span class="normal">2142</span>
+<span class="normal">2143</span>
+<span class="normal">2144</span>
+<span class="normal">2145</span>
+<span class="normal">2146</span>
+<span class="normal">2147</span>
+<span class="normal">2148</span>
+<span class="normal">2149</span>
+<span class="normal">2150</span>
+<span class="normal">2151</span>
+<span class="normal">2152</span>
+<span class="normal">2153</span>
+<span class="normal">2154</span>
+<span class="normal">2155</span>
+<span class="normal">2156</span>
+<span class="normal">2157</span>
+<span class="normal">2158</span>
+<span class="normal">2159</span>
+<span class="normal">2160</span>
+<span class="normal">2161</span>
+<span class="normal">2162</span>
+<span class="normal">2163</span>
+<span class="normal">2164</span>
+<span class="normal">2165</span>
+<span class="normal">2166</span>
+<span class="normal">2167</span>
+<span class="normal">2168</span>
+<span class="normal">2169</span>
+<span class="normal">2170</span>
+<span class="normal">2171</span>
+<span class="normal">2172</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds a phase-by-phase truth trajectory from a YAML mission definition.</span>
 
@@ -3987,55 +4065,55 @@ returns it.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>ins_sim/trajectory/kinematics.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2128</span>
-<span class="normal">2129</span>
-<span class="normal">2130</span>
-<span class="normal">2131</span>
-<span class="normal">2132</span>
-<span class="normal">2133</span>
-<span class="normal">2134</span>
-<span class="normal">2135</span>
-<span class="normal">2136</span>
-<span class="normal">2137</span>
-<span class="normal">2138</span>
-<span class="normal">2139</span>
-<span class="normal">2140</span>
-<span class="normal">2141</span>
-<span class="normal">2142</span>
-<span class="normal">2143</span>
-<span class="normal">2144</span>
-<span class="normal">2145</span>
-<span class="normal">2146</span>
-<span class="normal">2147</span>
-<span class="normal">2148</span>
-<span class="normal">2149</span>
-<span class="normal">2150</span>
-<span class="normal">2151</span>
-<span class="normal">2152</span>
-<span class="normal">2153</span>
-<span class="normal">2154</span>
-<span class="normal">2155</span>
-<span class="normal">2156</span>
-<span class="normal">2157</span>
-<span class="normal">2158</span>
-<span class="normal">2159</span>
-<span class="normal">2160</span>
-<span class="normal">2161</span>
-<span class="normal">2162</span>
-<span class="normal">2163</span>
-<span class="normal">2164</span>
-<span class="normal">2165</span>
-<span class="normal">2166</span>
-<span class="normal">2167</span>
-<span class="normal">2168</span>
-<span class="normal">2169</span>
-<span class="normal">2170</span>
-<span class="normal">2171</span>
-<span class="normal">2172</span>
-<span class="normal">2173</span>
-<span class="normal">2174</span>
-<span class="normal">2175</span>
-<span class="normal">2176</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2175</span>
+<span class="normal">2176</span>
+<span class="normal">2177</span>
+<span class="normal">2178</span>
+<span class="normal">2179</span>
+<span class="normal">2180</span>
+<span class="normal">2181</span>
+<span class="normal">2182</span>
+<span class="normal">2183</span>
+<span class="normal">2184</span>
+<span class="normal">2185</span>
+<span class="normal">2186</span>
+<span class="normal">2187</span>
+<span class="normal">2188</span>
+<span class="normal">2189</span>
+<span class="normal">2190</span>
+<span class="normal">2191</span>
+<span class="normal">2192</span>
+<span class="normal">2193</span>
+<span class="normal">2194</span>
+<span class="normal">2195</span>
+<span class="normal">2196</span>
+<span class="normal">2197</span>
+<span class="normal">2198</span>
+<span class="normal">2199</span>
+<span class="normal">2200</span>
+<span class="normal">2201</span>
+<span class="normal">2202</span>
+<span class="normal">2203</span>
+<span class="normal">2204</span>
+<span class="normal">2205</span>
+<span class="normal">2206</span>
+<span class="normal">2207</span>
+<span class="normal">2208</span>
+<span class="normal">2209</span>
+<span class="normal">2210</span>
+<span class="normal">2211</span>
+<span class="normal">2212</span>
+<span class="normal">2213</span>
+<span class="normal">2214</span>
+<span class="normal">2215</span>
+<span class="normal">2216</span>
+<span class="normal">2217</span>
+<span class="normal">2218</span>
+<span class="normal">2219</span>
+<span class="normal">2220</span>
+<span class="normal">2221</span>
+<span class="normal">2222</span>
+<span class="normal">2223</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_trajectory_from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                  <span class="n">oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissionTrajectory</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Builds the truth trajectory of a mission that has already been read and checked.</span>
 
@@ -4349,6 +4427,429 @@ arc-length(s).</p>
 
 </div>
 
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="ins_sim.trajectory.great_circle" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <span class="doc doc-object-name doc-module-name">ins_sim.trajectory.great_circle</span>
+
+
+<a href="#ins_sim.trajectory.great_circle" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Great-circle legs: the shortest way between two points on the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> ellipsoid.</p>
+<p>A path that keeps a constant direction in the wander-azimuth frame of
+<code>ins_sim.core.wander</code> never turns about the vertical, which makes it a
+geodesic: the ellipsoid's version of a great circle. So one is followed here
+by carrying that frame along it, and the leg between two points is found by
+aiming at the second until the path ends on it. Nothing divides by cos L_b,
+so a path can start at a pole or cross one.</p>
+<p>The paths are followed at a constant height. Their lengths are at that
+height too, as the truth flies them, not on the ellipsoid.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.trajectory.great_circle.great_circle" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">great_circle</span>
+
+
+<a href="#ins_sim.trajectory.great_circle.great_circle" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">great_circle</span><span class="p">(</span><span class="n">lat1_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lon1_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lat2_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lon2_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">h_b</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Finds the shortest path from one point to another.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>lat1_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Latitude of the start [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>lon1_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Longitude of the start [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>lat2_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Latitude of the end [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>lon2_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Longitude of the end [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>h_b</code></b>
+              (<code><span title="float">float</span></code>, default:
+                  <code>0.0</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Geodetic height the path is flown at [m]. Defaults to 0.0.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>]</code>
+          –
+          <div class="doc-md-description">
+            <p>tuple[float, float]: (heading_deg, distance_m), the true heading at
+the start, in [0, 360), and the length at height <code>h_b</code>. At a
+pole, North is along the start's meridian.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the points are more than <code>MAX_ANGLE_DEG</code> apart.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>New York (JFK) to London (LHR):</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ins_sim.trajectory.great_circle</span><span class="w"> </span><span class="kn">import</span> <span class="n">great_circle</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">heading_deg</span><span class="p">,</span> <span class="n">distance_m</span> <span class="o">=</span> <span class="n">great_circle</span><span class="p">(</span><span class="mf">40.6</span><span class="p">,</span> <span class="o">-</span><span class="mf">73.8</span><span class="p">,</span> <span class="mf">51.6</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">heading_deg</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">distance_m</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">(51.198883, 5551759.4)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/trajectory/great_circle.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 57</span>
+<span class="normal"> 58</span>
+<span class="normal"> 59</span>
+<span class="normal"> 60</span>
+<span class="normal"> 61</span>
+<span class="normal"> 62</span>
+<span class="normal"> 63</span>
+<span class="normal"> 64</span>
+<span class="normal"> 65</span>
+<span class="normal"> 66</span>
+<span class="normal"> 67</span>
+<span class="normal"> 68</span>
+<span class="normal"> 69</span>
+<span class="normal"> 70</span>
+<span class="normal"> 71</span>
+<span class="normal"> 72</span>
+<span class="normal"> 73</span>
+<span class="normal"> 74</span>
+<span class="normal"> 75</span>
+<span class="normal"> 76</span>
+<span class="normal"> 77</span>
+<span class="normal"> 78</span>
+<span class="normal"> 79</span>
+<span class="normal"> 80</span>
+<span class="normal"> 81</span>
+<span class="normal"> 82</span>
+<span class="normal"> 83</span>
+<span class="normal"> 84</span>
+<span class="normal"> 85</span>
+<span class="normal"> 86</span>
+<span class="normal"> 87</span>
+<span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
+<span class="normal"> 91</span>
+<span class="normal"> 92</span>
+<span class="normal"> 93</span>
+<span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">great_circle</span><span class="p">(</span><span class="n">lat1_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lon1_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lat2_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lon2_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                 <span class="n">h_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Finds the shortest path from one point to another.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        lat1_deg: Latitude of the start [deg].</span>
+<span class="sd">        lon1_deg: Longitude of the start [deg].</span>
+<span class="sd">        lat2_deg: Latitude of the end [deg].</span>
+<span class="sd">        lon2_deg: Longitude of the end [deg].</span>
+<span class="sd">        h_b: Geodetic height the path is flown at [m]. Defaults to 0.0.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple[float, float]: (heading_deg, distance_m), the true heading at</span>
+<span class="sd">            the start, in [0, 360), and the length at height `h_b`. At a</span>
+<span class="sd">            pole, North is along the start's meridian.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If the points are more than `MAX_ANGLE_DEG` apart.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        New York (JFK) to London (LHR):</span>
+
+<span class="sd">        &gt;&gt;&gt; from ins_sim.trajectory.great_circle import great_circle</span>
+<span class="sd">        &gt;&gt;&gt; heading_deg, distance_m = great_circle(40.6, -73.8, 51.6, -0.5)</span>
+<span class="sd">        &gt;&gt;&gt; round(heading_deg, 6), round(distance_m, 2)</span>
+<span class="sd">        (51.198883, 5551759.4)</span>
+<span class="sd">    """</span>
+    <span class="c1"># --8&lt;-- [start:great_circle]</span>
+    <span class="n">up</span> <span class="o">=</span> <span class="o">-</span><span class="n">wander_matrix</span><span class="p">(</span><span class="n">radians</span><span class="p">(</span><span class="n">lat2_deg</span><span class="p">),</span> <span class="n">radians</span><span class="p">(</span><span class="n">lon2_deg</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>     <span class="c1"># at the end</span>
+    <span class="c1"># On a sphere: where the end's vertical points, seen from the start</span>
+    <span class="n">ahead</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">below</span> <span class="o">=</span> <span class="n">wander_matrix</span><span class="p">(</span><span class="n">radians</span><span class="p">(</span><span class="n">lat1_deg</span><span class="p">),</span> <span class="n">radians</span><span class="p">(</span><span class="n">lon1_deg</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">@</span> <span class="n">up</span>
+    <span class="n">heading</span><span class="p">,</span> <span class="n">angle</span> <span class="o">=</span> <span class="n">atan2</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">ahead</span><span class="p">),</span> <span class="n">atan2</span><span class="p">(</span><span class="n">hypot</span><span class="p">(</span><span class="n">ahead</span><span class="p">,</span> <span class="n">right</span><span class="p">),</span> <span class="o">-</span><span class="n">below</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">angle</span> <span class="o">&gt;</span> <span class="n">radians</span><span class="p">(</span><span class="n">MAX_ANGLE_DEG</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the two points are almost opposite each other on the Earth, "</span>
+                         <span class="s2">"where the shortest path isn't unique"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>                                   <span class="c1"># the same point</span>
+        <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span>
+    <span class="n">distance</span> <span class="o">=</span> <span class="n">angle</span> <span class="o">*</span> <span class="p">(</span><span class="n">_R</span> <span class="o">+</span> <span class="n">h_b</span><span class="p">)</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">ceil</span><span class="p">(</span><span class="n">angle</span> <span class="o">/</span> <span class="n">_STEP</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">):</span>
+        <span class="c1"># Follow the path, then correct it by how far the end lies ahead and right</span>
+        <span class="n">C</span> <span class="o">=</span> <span class="n">_start</span><span class="p">(</span><span class="n">lat1_deg</span><span class="p">,</span> <span class="n">lon1_deg</span><span class="p">,</span> <span class="n">heading</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span><span class="p">):</span>
+            <span class="n">C</span> <span class="o">=</span> <span class="n">_carried</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">steps</span><span class="p">,</span> <span class="n">h_b</span><span class="p">,</span> <span class="n">sqrt</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="o">@</span> <span class="n">up</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+        <span class="n">distance</span> <span class="o">+=</span> <span class="n">atan2</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">-</span><span class="n">z</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">_R</span> <span class="o">+</span> <span class="n">h_b</span><span class="p">)</span>
+        <span class="n">heading</span> <span class="o">+=</span> <span class="n">y</span> <span class="o">/</span> <span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">hypot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>                         <span class="c1"># within 10 micrometres</span>
+            <span class="k">return</span> <span class="n">degrees</span><span class="p">(</span><span class="n">heading</span><span class="p">)</span> <span class="o">%</span> <span class="mf">360.0</span><span class="p">,</span> <span class="n">distance</span>
+    <span class="c1"># --8&lt;-- [end:great_circle]</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the shortest path between the two points wasn't found"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="ins_sim.trajectory.great_circle.follow_great_circle" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">follow_great_circle</span>
+
+
+<a href="#ins_sim.trajectory.great_circle.follow_great_circle" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">follow_great_circle</span><span class="p">(</span><span class="n">lat_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lon_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">heading_deg</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">distance_m</span><span class="p">:</span> <span class="n"><span title="numpy.typing.ArrayLike">ArrayLike</span></span><span class="p">,</span> <span class="n">h_b</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Finds the points of a great circle at given distances from its start.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>lat_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Latitude of the start [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>lon_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Longitude of the start [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>heading_deg</code></b>
+              (<code><span title="float">float</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>True heading at the start [deg].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>distance_m</code></b>
+              (<code><span title="numpy.typing.ArrayLike">ArrayLike</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Distances along the path, each 0 or more, shape (N,) [m].</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>h_b</code></b>
+              (<code><span title="float">float</span></code>, default:
+                  <code>0.0</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Geodetic height the path is flown at [m]. Defaults to 0.0.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>tuple</code></b> (              <code><span title="tuple">tuple</span>[<span title="numpy.ndarray">ndarray</span>, <span title="numpy.ndarray">ndarray</span>, <span title="numpy.ndarray">ndarray</span>]</code>
+)          –
+          <div class="doc-md-description">
+            <p>(L_b, lambda_b, psi), the latitude, the longitude and the
+true heading of the path there, each of shape (N,) [rad]. The
+longitude and the heading are continuous, except across a pole.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="ValueError">ValueError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If a distance is below 0.</p>
+          </div>
+        </li>
+    </ul>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>ins_sim/trajectory/great_circle.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">follow_great_circle</span><span class="p">(</span><span class="n">lat_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lon_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">heading_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                        <span class="n">distance_m</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">,</span>
+                        <span class="n">h_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Finds the points of a great circle at given distances from its start.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        lat_deg: Latitude of the start [deg].</span>
+<span class="sd">        lon_deg: Longitude of the start [deg].</span>
+<span class="sd">        heading_deg: True heading at the start [deg].</span>
+<span class="sd">        distance_m: Distances along the path, each 0 or more, shape (N,) [m].</span>
+<span class="sd">        h_b: Geodetic height the path is flown at [m]. Defaults to 0.0.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: (L_b, lambda_b, psi), the latitude, the longitude and the</span>
+<span class="sd">            true heading of the path there, each of shape (N,) [rad]. The</span>
+<span class="sd">            longitude and the heading are continuous, except across a pole.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If a distance is below 0.</span>
+<span class="sd">    """</span>
+    <span class="n">distance_m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">distance_m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">distance_m</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"`distance_m` must be 0 or more"</span><span class="p">)</span>
+    <span class="n">step_m</span> <span class="o">=</span> <span class="n">_STEP</span> <span class="o">*</span> <span class="n">_R</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="p">[</span><span class="n">_start</span><span class="p">(</span><span class="n">lat_deg</span><span class="p">,</span> <span class="n">lon_deg</span><span class="p">,</span> <span class="n">radians</span><span class="p">(</span><span class="n">heading_deg</span><span class="p">))]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">distance_m</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span> <span class="o">//</span> <span class="n">step_m</span><span class="p">)):</span>
+        <span class="n">nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_carried</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">step_m</span><span class="p">,</span> <span class="n">h_b</span><span class="p">,</span> <span class="n">sqrt</span><span class="p">))</span>
+    <span class="c1"># Each point is one step, of its own length, from the node before it</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="p">(</span><span class="n">distance_m</span> <span class="o">//</span> <span class="n">step_m</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">C</span> <span class="o">=</span> <span class="n">_carried</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">nodes</span><span class="p">)[</span><span class="n">before</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">),</span> <span class="n">distance_m</span> <span class="o">-</span> <span class="n">before</span> <span class="o">*</span> <span class="n">step_m</span><span class="p">,</span> <span class="n">h_b</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">)</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">radians</span><span class="p">(</span><span class="n">lon_deg</span><span class="p">)</span>
+    <span class="n">L_b</span><span class="p">,</span> <span class="n">lambda_b</span><span class="p">,</span> <span class="n">psi</span> <span class="o">=</span> <span class="n">wander_position</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">start</span><span class="p">)</span>
+    <span class="n">lambda_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unwrap</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="n">start</span><span class="p">],</span> <span class="n">lambda_b</span><span class="p">]))[</span><span class="mi">1</span><span class="p">:]</span>
+    <span class="n">psi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unwrap</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="n">radians</span><span class="p">(</span><span class="n">heading_deg</span><span class="p">)],</span> <span class="n">psi</span><span class="p">]))[</span><span class="mi">1</span><span class="p">:]</span>
+    <span class="k">return</span> <span class="n">L_b</span><span class="p">,</span> <span class="n">lambda_b</span><span class="p">,</span> <span class="n">psi</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
 
 
 

@@ -2864,7 +2864,7 @@ or a <code>takeoff</code>. All keys are required.</p>
 at time steps near 1 s, so that smoothing the first phase leaves the
 starting point exactly as given.</p>
 <h2 id="defaults">defaults<a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h2>
-<p>Every key is optional. Each must be above 0, and an angle below 90.</p>
+<p>Every key is optional. Each number must be above 0, and an angle below 90.</p>
 <table>
 <thead>
 <tr>
@@ -2892,6 +2892,12 @@ starting point exactly as given.</p>
 <td>6</td>
 <td>°</td>
 <td>Steepest descent on the same, and the steepest <code>glide_path_deg</code> of a landing</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td><code>rhumb</code></td>
+<td>–</td>
+<td>The path of every waypoint leg that gives none: see <a href="#waypoint">waypoint</a></td>
 </tr>
 <tr>
 <td><code>decision_height_ft</code></td>
@@ -3106,9 +3112,8 @@ angle, to an altitude.</p>
 4 s, so that it doesn't start before the fix.</p>
 <h3 id="waypoint">waypoint<a class="headerlink" href="#waypoint" title="Permanent link">&para;</a></h3>
 <p>Turns toward a fix, the shorter way round, at <code>defaults.bank_angle_deg</code>,
-then flies a constant heading (a rhumb line) to it, levelling off before
-the fix if the altitude changes. It can then fly a
-<a href="#patterns">pattern</a>.</p>
+then flies to it, levelling off before the fix if the altitude changes. It
+can then fly a <a href="#patterns">pattern</a>.</p>
 <table>
 <thead>
 <tr>
@@ -3144,6 +3149,12 @@ the fix if the altitude changes. It can then fly a
 <td>Speed on the leg, from the end of the turn, above 0</td>
 </tr>
 <tr>
+<td><code>path</code></td>
+<td>no, default <code>defaults.path</code></td>
+<td>–</td>
+<td><code>rhumb</code>, a constant heading, or <code>great_circle</code>, the shortest way</td>
+</tr>
+<tr>
 <td><code>pattern</code></td>
 <td>no</td>
 <td>–</td>
@@ -3158,6 +3169,17 @@ the fix if the altitude changes. It can then fly a
 <span class="w">  </span><span class="nt">alt_ft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6000.0</span>
 <span class="w">  </span><span class="nt">speed_kt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">220.0</span>
 </code></pre></div>
+<p><strong>On a <code>great_circle</code> the heading changes along the leg.</strong> The next phase
+goes on at the heading the leg ends with. Two such legs are an error, at the
+line of the <code>path</code>, or of the <code>lat_deg</code> without one:</p>
+<ul>
+<li>a leg that passes close to a pole, where its heading would turn faster
+  than 0.1 °/s: within about 75 km at 250 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr>, and more at higher speeds;</li>
+<li>a leg to a point almost opposite on the Earth, over 179° away, where the
+  shortest way may not be unique.</li>
+</ul>
+<p>A landing's way to its final is flown at constant headings, whatever the
+<code>path</code>.</p>
 <p><strong>The leg must be long enough for its altitude change.</strong> After the turn,
 the aircraft must be able to reach <code>alt_ft</code> and level off before the fix,
 climbing or descending no more steeply than the <code>defaults</code> limits and

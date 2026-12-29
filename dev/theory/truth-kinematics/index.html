@@ -1155,6 +1155,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#great-circle-legs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Great-circle legs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#patterns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2193,6 +2204,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#great-circle-legs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Great-circle legs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#patterns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2330,7 +2352,8 @@ pick in the GUI is the one this page builds.</p>
 <li>The mission is assembled phase by phase in metres along North, East
   and Down from the start point. Its velocity is then smoothed, so every
   manoeuvre starts and ends over a few seconds.</li>
-<li>Each waypoint leg is the rhumb line, a line of constant heading, from
+<li>Each waypoint leg is the rhumb line, a line of constant heading, or
+  on request the <a href="#great-circle-legs">great circle</a>, from
   the end of the turn onto it to the waypoint. It is aimed from where
   the truth's own integration puts the end of the turn, so it ends on
   the waypoint.</li>
@@ -2744,19 +2767,15 @@ heading changes by less than <span class="arithmatex">\(10^{-4}\)</span>°, or a
 \]</div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">wp_lat</span><span class="p">,</span> <span class="n">wp_lon</span><span class="p">,</span>
-    <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">wp_alt_m</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><span class="n">bearing_deg</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">aim</span><span class="p">(</span><span class="n">geo</span><span class="p">)</span>
 <span class="n">turn_deg</span> <span class="o">=</span> <span class="p">(</span><span class="n">bearing_deg</span> <span class="o">-</span> <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">)</span> <span class="o">%</span> <span class="mf">360.0</span> <span class="o">-</span> <span class="mf">180.0</span>
 <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
     <span class="n">pos_t</span><span class="p">,</span> <span class="n">vel_t</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_turn</span><span class="p">(</span>
         <span class="n">state</span><span class="p">[</span><span class="s2">"pos_last"</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">],</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">state</span><span class="p">[</span><span class="s2">"speed"</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="s2">"alt_ned"</span><span class="p">],</span> <span class="n">R_nav</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">,</span>
         <span class="n">delta_deg</span><span class="o">=</span><span class="n">turn_deg</span><span class="p">)</span>
-    <span class="n">L_x</span><span class="p">,</span> <span class="n">lambda_x</span><span class="p">,</span> <span class="n">h_x</span> <span class="o">=</span> <span class="n">_advance_geodetic</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">vel_t</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>
-    <span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span> <span class="o">=</span> <span class="n">_rhumb_line</span><span class="p">(</span>
-        <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">L_x</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">lambda_x</span><span class="p">),</span> <span class="n">wp_lat</span><span class="p">,</span> <span class="n">wp_lon</span><span class="p">,</span>
-        <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">h_x</span> <span class="o">+</span> <span class="n">wp_alt_m</span><span class="p">))</span>
+    <span class="n">geo_x</span> <span class="o">=</span> <span class="n">_advance_geodetic</span><span class="p">(</span><span class="n">geo</span><span class="p">,</span> <span class="n">vel_t</span><span class="p">,</span> <span class="n">tau_i</span><span class="p">)</span>
+    <span class="n">bearing_deg</span><span class="p">,</span> <span class="n">dist_h_m</span> <span class="o">=</span> <span class="n">aim</span><span class="p">(</span><span class="n">geo_x</span><span class="p">)</span>
     <span class="n">change</span> <span class="o">=</span> <span class="p">(</span><span class="n">bearing_deg</span> <span class="o">-</span> <span class="n">state</span><span class="p">[</span><span class="s2">"hdg_deg"</span><span class="p">]</span> <span class="o">-</span> <span class="n">turn_deg</span> <span class="o">+</span> <span class="mf">180.0</span><span class="p">)</span> <span class="o">%</span> <span class="mf">360.0</span> <span class="o">-</span> <span class="mf">180.0</span>
     <span class="n">turn_deg</span> <span class="o">+=</span> <span class="n">change</span>
     <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">change</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span><span class="p">:</span>
@@ -2847,6 +2866,79 @@ metres.</p>
 of every waypoint, at its altitude to within a millimetre. The
 rhumb-line formulas match GeographicLib's rhumb-line solution to under a
 millimetre.</p>
+<h3 id="great-circle-legs">Great-circle legs<a class="headerlink" href="#great-circle-legs" title="Permanent link">&para;</a></h3>
+<p>With <code>path: great_circle</code> a leg follows the shortest way instead, a
+<strong>geodesic</strong> of the ellipsoid. Along a geodesic the aircraft never turns
+about its vertical. That is also how the <a href="../notation/#frames">wander-azimuth
+frame</a> moves, so a geodesic keeps a constant direction in
+that frame, and only its heading from North changes.</p>
+<p><strong>Finding the leg.</strong> The builder needs the heading at the start and the
+length. It starts from the great circle on a sphere, and then corrects it:</p>
+<ol>
+<li>Carry <span class="arithmatex">\(\Cmat{e}{w}\)</span> along the path over the ellipsoid, at the leg's mean
+   height, with steps of at most 0.01 rad (64 km) of a fourth-order
+   Runge–Kutta integration.</li>
+<li>Resolve the waypoint's vertical in the axes at the path's end. Its
+   horizontal components say how far ahead, <span class="arithmatex">\(x\)</span>, and to the right, <span class="arithmatex">\(y\)</span>,
+   the waypoint is, as angles.</li>
+<li>Lengthen the path by <span class="arithmatex">\(x\)</span> and turn its start by <span class="arithmatex">\(y/\sin\sigma\)</span>, where
+   <span class="arithmatex">\(\sigma\)</span> is the angle between the two points. Repeat until both are
+   below <span class="arithmatex">\(10^{-12}\)</span> rad.</li>
+</ol>
+<p>Nothing divides by <span class="arithmatex">\(\cos L_b\)</span>, so this works across a pole too. Against
+GeographicLib, an implementation of Karney's geodesic
+algorithms<sup id="fnref:karney2013"><a class="footnote-ref" href="#fn:karney2013">6</a></sup>, the length of 611 legs of up to 179° agreed within
+2 mm. Beyond 179° the points are almost opposite each other, the shortest way
+may not be unique, and the leg is refused.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:1"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">up</span> <span class="o">=</span> <span class="o">-</span><span class="n">wander_matrix</span><span class="p">(</span><span class="n">radians</span><span class="p">(</span><span class="n">lat2_deg</span><span class="p">),</span> <span class="n">radians</span><span class="p">(</span><span class="n">lon2_deg</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>     <span class="c1"># at the end</span>
+<span class="c1"># On a sphere: where the end's vertical points, seen from the start</span>
+<span class="n">ahead</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">below</span> <span class="o">=</span> <span class="n">wander_matrix</span><span class="p">(</span><span class="n">radians</span><span class="p">(</span><span class="n">lat1_deg</span><span class="p">),</span> <span class="n">radians</span><span class="p">(</span><span class="n">lon1_deg</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">@</span> <span class="n">up</span>
+<span class="n">heading</span><span class="p">,</span> <span class="n">angle</span> <span class="o">=</span> <span class="n">atan2</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">ahead</span><span class="p">),</span> <span class="n">atan2</span><span class="p">(</span><span class="n">hypot</span><span class="p">(</span><span class="n">ahead</span><span class="p">,</span> <span class="n">right</span><span class="p">),</span> <span class="o">-</span><span class="n">below</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">angle</span> <span class="o">&gt;</span> <span class="n">radians</span><span class="p">(</span><span class="n">MAX_ANGLE_DEG</span><span class="p">):</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the two points are almost opposite each other on the Earth, "</span>
+                     <span class="s2">"where the shortest path isn't unique"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>                                   <span class="c1"># the same point</span>
+    <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span>
+<span class="n">distance</span> <span class="o">=</span> <span class="n">angle</span> <span class="o">*</span> <span class="p">(</span><span class="n">_R</span> <span class="o">+</span> <span class="n">h_b</span><span class="p">)</span>
+<span class="n">steps</span> <span class="o">=</span> <span class="n">ceil</span><span class="p">(</span><span class="n">angle</span> <span class="o">/</span> <span class="n">_STEP</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">):</span>
+    <span class="c1"># Follow the path, then correct it by how far the end lies ahead and right</span>
+    <span class="n">C</span> <span class="o">=</span> <span class="n">_start</span><span class="p">(</span><span class="n">lat1_deg</span><span class="p">,</span> <span class="n">lon1_deg</span><span class="p">,</span> <span class="n">heading</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span><span class="p">):</span>
+        <span class="n">C</span> <span class="o">=</span> <span class="n">_carried</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">steps</span><span class="p">,</span> <span class="n">h_b</span><span class="p">,</span> <span class="n">sqrt</span><span class="p">)</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="o">@</span> <span class="n">up</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="n">distance</span> <span class="o">+=</span> <span class="n">atan2</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">-</span><span class="n">z</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">_R</span> <span class="o">+</span> <span class="n">h_b</span><span class="p">)</span>
+    <span class="n">heading</span> <span class="o">+=</span> <span class="n">y</span> <span class="o">/</span> <span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">hypot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>                         <span class="c1"># within 10 micrometres</span>
+        <span class="k">return</span> <span class="n">degrees</span><span class="p">(</span><span class="n">heading</span><span class="p">)</span> <span class="o">%</span> <span class="mf">360.0</span><span class="p">,</span> <span class="n">distance</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Flying it.</strong> The builder finds the geodesic's points at every sample, and
+gives each step the North and East velocity that takes the truth from one
+point to the next. The leg ends on its waypoint, and the next phase goes on
+at the heading the leg ends with.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:1"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="n">L_b</span><span class="p">,</span> <span class="n">lambda_b</span><span class="p">,</span> <span class="n">psi</span> <span class="o">=</span> <span class="n">follow_great_circle</span><span class="p">(</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">heading_deg</span><span class="p">,</span> <span class="n">pos</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">pos</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">h_b</span><span class="p">)</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">geo</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="p">(</span><span class="n">pos</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">pos</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+<span class="n">R_N</span><span class="p">,</span> <span class="n">R_E</span> <span class="o">=</span> <span class="n">wgs84_radii</span><span class="p">(</span><span class="n">L_b</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+<span class="n">v_N</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">L_b</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">R_N</span> <span class="o">+</span> <span class="n">h</span><span class="p">)</span> <span class="o">/</span> <span class="n">dt</span>
+<span class="n">v_E</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">lambda_b</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">R_E</span> <span class="o">+</span> <span class="n">h</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">L_b</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">dt</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Close to a pole the heading of a straight leg turns fast, although the
+aircraft doesn't. The truth's bank follows the heading, so it would be
+wrong: about 1° at 250 <abbr title="Knot: one nautical mile per hour, 0.514444 m/s.">kt</abbr> when the heading turns at 0.1 °/s. A leg whose
+heading turns faster than that is refused.</p>
 <h3 id="patterns">Patterns<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h3>
 <p>A pattern starts at its waypoint, at the leg's altitude and speed, and
 is built from the same turns and straights as a leg, on whole steps.</p>
@@ -2874,7 +2966,7 @@ Dubins path<sup id="fnref:dubins"><a class="footnote-ref" href="#fn:dubins">3</a
 turn-turn-turn, any of which may have zero length. The builder tries all
 six kinds with the closed-form lengths of Shkel and Lumelsky<sup id="fnref:shkel"><a class="footnote-ref" href="#fn:shkel">4</a></sup> and
 flies the shortest. On the inbound course, the join is the half circle.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Equation</label><label for="__tabbed_10_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Equation</label><label for="__tabbed_12_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2921,7 +3013,7 @@ path to its own starting point changes shape abruptly as its end moves.
 The join instead flies the Dubins path to a point <span class="arithmatex">\(2R\)</span> short of the
 fix on the axis, then the rhumb line from where the truth is to the
 fix, as a waypoint leg does, so the loops start on the fix.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="11:1"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="13:1"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">f</span><span class="o">.</span><span class="n">run_in</span><span class="p">(</span><span class="n">fix</span><span class="p">,</span> <span class="n">axis_deg</span><span class="p">)</span>
@@ -2946,7 +3038,7 @@ to the track. A half turns away from the next line by <span class="arithmatex">\
 toward it by <span class="arithmatex">\(90^\circ + \alpha\)</span>, on circles that touch, and the
 second half mirrors the first. With a straight across of length
 <span class="arithmatex">\(\ell\)</span>, the lines are</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="12:1"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="14:1"><input checked="checked" id="__tabbed_14_1" name="__tabbed_14" type="radio" /><div class="tabbed-labels"><label for="__tabbed_14_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -2972,7 +3064,7 @@ stepped turn leaves the next line starting up to a step's travel beyond
 (about 110 m at <span class="arithmatex">\(\tau_i\)</span> = 1 s), so each line covers the whole length.
 On the rasters of the tests, with U-turns and bulb turns, the lines are
 parallel and land on their spacing within 1 m at 0.1 s and 1 s.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="13:1"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:1"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">f</span><span class="o">.</span><span class="n">run_in</span><span class="p">(</span><span class="n">fix</span><span class="p">,</span> <span class="n">track_deg</span><span class="p">)</span>
@@ -3004,7 +3096,7 @@ sample's velocity forward (step 3), so the length it flies is a sum, not
 an integral. A small bump in speed, zero at both ends, makes the sum the
 length exactly, so each segment ends on its length, its altitude and both
 its speeds.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="14:1"><input checked="checked" id="__tabbed_14_1" name="__tabbed_14" type="radio" /><div class="tabbed-labels"><label for="__tabbed_14_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="16:1"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3032,7 +3124,7 @@ is on it, a distance <span class="arithmatex">\(L\)</span> (<code>final_length_n
 crosses the threshold at the threshold crossing height <span class="arithmatex">\(h_{TCH}\)</span> and
 rises at the glide path angle <span class="arithmatex">\(\gamma_{GP}\)</span>, so at a distance <span class="arithmatex">\(x\)</span>
 out its height above mean sea level is</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="15:1"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="17:1"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3063,7 +3155,7 @@ aircraft metres off the centreline by the threshold. On the approaches
 of the tests, from five starts at 0.1 s and 1 s, the truth holds
 the centreline within 10 m from 10 s after it rolls out, follows the
 glide path within 0.05°, and crosses the threshold within 1 m.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="16:1"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="18:1"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">threshold</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"lat_deg"</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"lon_deg"</span><span class="p">]))</span>
@@ -3169,7 +3261,7 @@ runway, on a curve whose slope changes steadily with the distance
 <span class="arithmatex">\(s\)</span> flown, from <span class="arithmatex">\(-\tan\gamma_{GP}\)</span> to <span class="arithmatex">\(-\tan\gamma_{td}\)</span>, the slope of
 sinking at 2 ft/s at the touchdown speed. Over its length <span class="arithmatex">\(\ell_f\)</span> the
 height above the runway is</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="17:1"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="19:1"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3184,7 +3276,7 @@ h(s) = h_f - s\tan\gamma_{GP}
 and touches down at <span class="arithmatex">\(x_{td} = x_f + \ell_f\)</span>, <code>distance_m</code> past the
 threshold. Starting on the glide path, <span class="arithmatex">\(h_f = (x_{GP} - x_f)\tan\gamma_{GP}\)</span>,
 which gives</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="18:1"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="20:1"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3236,7 +3328,7 @@ down half a degree nose down. For the simulation this means:</p>
   only at the position, before the flare starts, so the flare's attitude
   doesn't enter it.</li>
 </ul>
-<div class="tabbed-set tabbed-alternate" data-tabs="19:1"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="21:1"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">h_td</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">site</span><span class="p">[</span><span class="s2">"elevation_ft"</span><span class="p">])</span> <span class="o">*</span> <span class="n">_FT</span>
@@ -3270,7 +3362,7 @@ changes steadily with distance, so that mean sink is the sink at
 touchdown, <span class="arithmatex">\(v_s\)</span>, plus half of what the flare's vertical acceleration
 <span class="arithmatex">\(a_f\)</span> adds over a step. The whole of it stops within one interval, so
 the vertical specific force at touchdown rises above gravity by</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="20:1"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="22:1"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3284,7 +3376,7 @@ a_f = \frac{v_h^2\left(\tan\gamma_{GP} - \tan\gamma_{td}\right)}{\ell_f}
 <p>where <span class="arithmatex">\(v_h\)</span> is the horizontal speed at touchdown. Pitch follows the
 velocity's direction, so it steps by the angle of that last sink,
 <span class="arithmatex">\(\arctan\!\big((v_s + a_f\tau_i/2)/v_h\big)\)</span>, within one interval:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="21:1"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Equation</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="23:1"><input checked="checked" id="__tabbed_23_1" name="__tabbed_23" type="radio" /><div class="tabbed-labels"><label for="__tabbed_23_1">Equation</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3350,7 +3442,7 @@ smoothing reaches, so smoothing the next ground roll or takeoff doesn't
 reach back into the landing. It still starts the next phase gently, as
 it rolls into every turn: within the 8 s the aircraft starts to creep
 from rest, or to lift off the runway.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="22:1"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="24:1"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">steps</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">speed</span> <span class="o">/</span> <span class="p">(</span><span class="n">decel</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
@@ -3375,7 +3467,7 @@ sample, and the outputs are the averages of <span class="arithmatex">\(\wvec{ib}
 <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> reports.</p>
 <p><strong>1. Position</strong>, by the trapezoidal rule, since the velocity changes
 linearly between fine samples:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="23:2"><input checked="checked" id="__tabbed_23_1" name="__tabbed_23" type="radio" /><input id="__tabbed_23_2" name="__tabbed_23" type="radio" /><div class="tabbed-labels"><label for="__tabbed_23_1">Equation</label><label for="__tabbed_23_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Equation</label><label for="__tabbed_25_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3410,7 +3502,7 @@ the way through it. Averaging that over the step gives the matrix
 <span class="arithmatex">\(\boldsymbol{\Gamma}(-\boldsymbol{\phi}_j)\Cmat{n}{b}(j)\)</span>, with
 <span class="arithmatex">\(\boldsymbol{\Gamma}(\mathbf{x}) = \Ithree + \frac{1 - \cos x}{x^2}\skew{\mathbf{x}} +
 \frac{x - \sin x}{x^3}\skew{\mathbf{x}}^2\)</span> and <span class="arithmatex">\(x = |\mathbf{x}|\)</span>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="24:2"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><input id="__tabbed_24_2" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Equation</label><label for="__tabbed_24_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="26:2"><input checked="checked" id="__tabbed_26_1" name="__tabbed_26" type="radio" /><input id="__tabbed_26_2" name="__tabbed_26" type="radio" /><div class="tabbed-labels"><label for="__tabbed_26_1">Equation</label><label for="__tabbed_26_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="arithmatex">\[
@@ -3491,9 +3583,10 @@ that residual.</p>
   <span class="arithmatex">\(-v_h\dot\psi_{nb}^2\tau_i/2\)</span>. At <span class="arithmatex">\(\tau_i\)</span> = 1 s that is about
   −0.1 m/s² in the orbits, as the example below prints; at 0.1 s it is
   ten times smaller. The navigator undoes it exactly.</li>
-<li><strong>Legs are rhumb lines.</strong> A waypoint leg keeps a constant heading
-  from the end of its turn to the fix, so it follows the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr> rhumb
-  line, not the shorter great circle. See
+<li><strong>Legs are rhumb lines by default.</strong> A waypoint leg keeps a constant
+  heading from the end of its turn to the fix, so it follows the <abbr title="World Geodetic System 1984: the reference ellipsoid, Earth rotation rate and gravity model used by ins_sim.">WGS-84</abbr>
+  rhumb line, not the shorter
+  <a href="#great-circle-legs">great circle</a>, unless asked to. See
   <a href="#waypoint-legs">Waypoint legs</a>.</li>
 <li><strong>Landings are idealized.</strong> The flare has no angle of attack (see
   <a href="#flare">Flare</a>), the touchdown stops the sink in one step, and the
@@ -3553,6 +3646,11 @@ that residual.</p>
   &lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile"><code>TruthTrajectory.from_wander_profile</code></a></td>
 </tr>
 <tr>
+<td>Great-circle legs</td>
+<td>Heading and length of a geodesic</td>
+<td><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;great_circle&lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.great_circle.great_circle"><code>great_circle</code></a> and <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;follow_great_circle&lt;/span&gt;" href="../../reference/api/trajectory/#ins_sim.trajectory.great_circle.follow_great_circle"><code>follow_great_circle</code></a></td>
+</tr>
+<tr>
 <td>Patterns</td>
 <td>Orbit, racetrack, figure-eight, raster, Dubins join</td>
 <td><code>_orbit</code>, <code>_racetrack</code>, <code>_figure_eight</code>, <code>_raster</code>, <code>_Flight</code> and <code>_dubins</code> in <code>ins_sim/trajectory/kinematics.py</code></td>
@@ -3577,7 +3675,7 @@ that residual.</p>
 <p>This example builds the packaged mission at <span class="arithmatex">\(\tau_i\)</span> = 1 s, prints the
 ideal accelerometer output in level flight and in the most steeply banked
 turn, and runs the zero-noise round trip:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Script</label><label for="__tabbed_25_2">Output</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="27:2"><input checked="checked" id="__tabbed_27_1" name="__tabbed_27" type="radio" /><input id="__tabbed_27_2" name="__tabbed_27" type="radio" /><div class="tabbed-labels"><label for="__tabbed_27_1">Script</label><label for="__tabbed_27_2">Output</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="sd">"""What a perfect IMU measures along the packaged mission, and the zero-noise round trip."""</span>
@@ -3654,6 +3752,10 @@ for the closed-form lengths of the six kinds of Dubins path.&#160;<a class="foot
 <li id="fn:karney">
 <p><a href="../../reference/bibliography/#karney2011">Karney (2011)</a> for the
 meridian arc as a series in the third flattening.&#160;<a class="footnote-backref" href="#fnref:karney" title="Jump back to footnote 5 in the text">&#8617;</a></p>
+</li>
+<li id="fn:karney2013">
+<p><a href="../../reference/bibliography/#karney2013">Karney (2013)</a> for
+geodesics on the ellipsoid.&#160;<a class="footnote-backref" href="#fnref:karney2013" title="Jump back to footnote 6 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>

@@ -2644,6 +2644,11 @@ version may change the API.</p>
   <code>TruthTrajectory.from_spline(..., nav_frame="wander")</code> flies a spline in
   them. A perfect <abbr title="Inertial measurement unit: three gyros and three accelerometers on orthogonal axes.">IMU</abbr> then gives no error with the basic wander navigator.
   Truths in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>, missions included, don't change. (<a href="https://github.com/jorgieo/ins_sim/issues/278">#278</a>)</li>
+<li><strong>Great-circle legs.</strong> A waypoint with <code>path: great_circle</code> is flown to by
+  the shortest way, not at a constant heading. The path can also be set for
+  every leg, under <code>defaults</code>; <code>rhumb</code> stays the default. A leg that passes
+  too close to a pole is an error for now, as missions are flown in <abbr title="North-East-Down: the local navigation frame (n) used throughout ins_sim.">NED</abbr>.
+  (<a href="https://github.com/jorgieo/ins_sim/issues/279">#279</a>)</li>
 <li><strong>Landing cards in the app.</strong> After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's
