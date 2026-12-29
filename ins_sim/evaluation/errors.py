@@ -14,6 +14,21 @@ from scipy.spatial.transform import Rotation
 from ins_sim.core.earth_model import wgs84_radii
 
 
+def _refuse_wander(truth, analysis: str) -> None:
+    """Raises ValueError for a truth in wander axes, which the analyses can't use yet.
+
+    They work in North, East and Down. Over a pole that gives wrong results,
+    often without an error.
+
+    Args:
+        truth: The truth trajectory given to the analysis.
+        analysis: Its name, to start the message with.
+    """
+    if getattr(truth, "nav_frame", "ned") == "wander":
+        raise ValueError(f"{analysis} doesn't support a truth in wander axes yet; "
+                         "away from the poles, build it with nav_frame=\"ned\"")
+
+
 def attitude_error(est_C_b_n: Rotation, C_b_n: Rotation) -> np.ndarray:
     """Computes the attitude error delta_psi_nb^n.
 

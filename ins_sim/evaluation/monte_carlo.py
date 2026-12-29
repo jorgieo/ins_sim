@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.evaluation.errors import attitude_error
+from ins_sim.evaluation.errors import _refuse_wander, attitude_error
 from ins_sim.sensors.baro import generate_baro_samples
 from ins_sim.sensors.imu import (IMUSpec, draw_initial_misalignment,
                                  generate_imu_samples)
@@ -110,6 +110,9 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
             trial: `n_trials` of them, or fewer when `should_stop` ended the
             run early.
 
+    Raises:
+        ValueError: If the truth is in wander axes, which it can't use yet.
+
     Examples:
         >>> from ins_sim.evaluation.monte_carlo import run_monte_carlo
         >>> from ins_sim.sensors.imu import IMUSpec
@@ -121,6 +124,7 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
         >>> mc.est_L_b.shape == (3, len(truth.t))
         True
     """
+    _refuse_wander(truth, "The Monte Carlo analysis")
     # One seed sequence per trial, the same streams as
     # default_rng(seed).spawn(n_trials). Seed sequences, unlike generators,
     # keep their spawning lineage when pickled for a worker process.
