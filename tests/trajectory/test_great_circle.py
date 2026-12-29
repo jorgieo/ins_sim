@@ -42,6 +42,11 @@ def test_following_it_agrees_with_karney():
         [41.79331020506, 137.84490004377, 149.09016931807], abs=1e-8)
 
 
+def test_a_negative_distance_is_refused():
+    with pytest.raises(ValueError, match="0 or more"):
+        follow_great_circle(40.0, 0.0, 30.0, [0.0, -1.0])
+
+
 @pytest.mark.parametrize("points", [(0.0, 0.0, 0.0, 180.0), (90.0, 0.0, -90.0, 0.0),
                                     (45.0, 10.0, -44.8, -170.2)])
 def test_opposite_points_are_refused(points):
