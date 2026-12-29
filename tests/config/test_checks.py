@@ -178,12 +178,12 @@ def test_a_format_1_file_reads_the_same_as_its_format_2_twin(tmp_path, marked):
 def test_defaults_are_read_and_filled_in(tmp_path):
     text = MISSION_2.replace("  bank_angle_deg: 25.0", "  bank_angle_deg: 30\n  max_climb_angle_deg: 12", 1)
     assert read_mission(_write(tmp_path, text))["defaults"] == {
-        "bank_angle_deg": 30, "max_climb_angle_deg": 12, "max_descent_angle_deg": 6.0,
+        "bank_angle_deg": 30, "max_climb_angle_deg": 12, "max_descent_angle_deg": 6.0, "path": "rhumb",
         "decision_height_ft": 200.0, "azimuth_limit_deg": None, "elevation_limit_deg": 0.7}
     text = re.sub(r"^defaults:\n(?:[ \t]+.*\n)+", "", MISSION_2, flags=re.M)
     assert "defaults" not in text
     assert read_mission(_write(tmp_path, text))["defaults"] == {
-        "bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0,
+        "bank_angle_deg": 25.0, "max_climb_angle_deg": 15.0, "max_descent_angle_deg": 6.0, "path": "rhumb",
         "decision_height_ft": 200.0, "azimuth_limit_deg": None, "elevation_limit_deg": 0.7}
 
 

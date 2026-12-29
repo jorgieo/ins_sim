@@ -52,6 +52,8 @@ class Defaults:
         bank_angle_deg: Bank angle of the turn onto each waypoint leg [deg].
         max_climb_angle_deg: Steepest climb a phase may fly [deg].
         max_descent_angle_deg: Steepest descent a phase may fly [deg].
+        path: The path of a waypoint leg that gives none: "rhumb", a constant
+            heading, or "great_circle", the shortest way.
         decision_height_ft: The gate of a landing whose `assess` gives none:
             where the glide path is this high above the threshold [ft].
         azimuth_limit_deg: The azimuth limit of such a landing [deg], or
@@ -62,6 +64,7 @@ class Defaults:
     bank_angle_deg: float = 25.0
     max_climb_angle_deg: float = 15.0
     max_descent_angle_deg: float = 6.0
+    path: str = "rhumb"
     decision_height_ft: float = 200.0
     azimuth_limit_deg: float | None = None
     elevation_limit_deg: float = 0.7
@@ -329,6 +332,8 @@ class Waypoint:
         lon_deg: Longitude of the fix, positive east [deg].
         alt_ft: Altitude at the end of the leg, above mean sea level [ft].
         speed_kt: Speed on the leg [kt], or None to keep the current speed.
+        path: The leg's path, "rhumb" or "great_circle", or None for
+            `defaults.path`.
         pattern: A pattern entered at the fix, or None.
         label: A short name for the phase, or None.
     """
@@ -338,6 +343,7 @@ class Waypoint:
     lon_deg: float
     alt_ft: float
     speed_kt: float | None = None
+    path: str | None = None
     pattern: Pattern | None = None
     label: str | None = None
 
@@ -563,6 +569,7 @@ def _phase(p) -> Phase:
         return Waypoint(
             lat_deg=_number(p["lat_deg"]), lon_deg=_number(p["lon_deg"]),
             alt_ft=_number(p["alt_ft"]), speed_kt=_optional_number(p, "speed_kt"),
+            path=p.get("path"),
             pattern=None if pattern is None else _pattern(pattern), label=label)
     if cls is Landing:
         return _landing(p, label)
@@ -619,7 +626,8 @@ def mission_from_dict(cfg: dict) -> Mission:
     return Mission(
         start=_start(cfg),
         phases=[_phase(p) for p in cfg["phases"]],
-        defaults=Defaults(**{f.name: _number(defaults[f.name]) for f in fields(Defaults)
+        defaults=Defaults(**{f.name: defaults[f.name] if f.name == "path"
+                             else _number(defaults[f.name]) for f in fields(Defaults)
                              if defaults.get(f.name) is not None}),
         dt_s=_optional_number(sim, "dt_s", above=0),
         name=None if name is None else str(name),
@@ -720,6 +728,7 @@ def dump_mission(mission: Mission) -> str:
           bank_angle_deg: 25.0
           max_climb_angle_deg: 15.0
           max_descent_angle_deg: 6.0
+          path: rhumb
           decision_height_ft: 200.0
           elevation_limit_deg: 0.7
         simulation_time:
@@ -781,7 +790,7 @@ def validate(mission: Mission, name: str = "mission.yaml") -> None:
         >>> validate(mission, name="draft")
         Traceback (most recent call last):
         ...
-        ins_sim.config.checks.ConfigError: draft, line 19: phase 1 (climb "Up"): `pitch_deg` must not be 0
+        ins_sim.config.checks.ConfigError: draft, line 20: phase 1 (climb "Up"): `pitch_deg` must not be 0
     """
     _checked(mission, name, need_dt=False)
 

@@ -12,7 +12,8 @@ pick in the GUI is the one this page builds.
     - The mission is assembled phase by phase in metres along North, East
       and Down from the start point. Its velocity is then smoothed, so every
       manoeuvre starts and ends over a few seconds.
-    - Each waypoint leg is the rhumb line, a line of constant heading, from
+    - Each waypoint leg is the rhumb line, a line of constant heading, or
+      on request the [great circle](#great-circle-legs), from
       the end of the turn onto it to the waypoint. It is aimed from where
       the truth's own integration puts the end of the turn, so it ends on
       the waypoint.
@@ -463,6 +464,55 @@ On the packaged mission, at 0.1 s or 1 s, the truth passes within 6 m
 of every waypoint, at its altitude to within a millimetre. The
 rhumb-line formulas match GeographicLib's rhumb-line solution to under a
 millimetre.
+
+### Great-circle legs { #great-circle-legs }
+
+With `path: great_circle` a leg follows the shortest way instead, a
+**geodesic** of the ellipsoid. Along a geodesic the aircraft never turns
+about its vertical. That is also how the [wander-azimuth
+frame](notation.md#frames) moves, so a geodesic keeps a constant direction in
+that frame, and only its heading from North changes.
+
+**Finding the leg.** The builder needs the heading at the start and the
+length. It starts from the great circle on a sphere, and then corrects it:
+
+1. Carry \(\Cmat{e}{w}\) along the path over the ellipsoid, at the leg's mean
+   height, with steps of at most 0.01 rad (64 km) of a fourth-order
+   Runge–Kutta integration.
+2. Resolve the waypoint's vertical in the axes at the path's end. Its
+   horizontal components say how far ahead, \(x\), and to the right, \(y\),
+   the waypoint is, as angles.
+3. Lengthen the path by \(x\) and turn its start by \(y/\sin\sigma\), where
+   \(\sigma\) is the angle between the two points. Repeat until both are
+   below \(10^{-12}\) rad.
+
+Nothing divides by \(\cos L_b\), so this works across a pole too. Against
+GeographicLib, an implementation of Karney's geodesic
+algorithms[^karney2013], the length of 611 legs of up to 179° agreed within
+2 mm. Beyond 179° the points are almost opposite each other, the shortest way
+may not be unique, and the leg is refused.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/great_circle.py:great_circle"
+    ```
+
+**Flying it.** The builder finds the geodesic's points at every sample, and
+gives each step the North and East velocity that takes the truth from one
+point to the next. The leg ends on its waypoint, and the next phase goes on
+at the heading the leg ends with.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:along_great_circle"
+    ```
+
+Close to a pole the heading of a straight leg turns fast, although the
+aircraft doesn't. The truth's bank follows the heading, so it would be
+wrong: about 1° at 250 kt when the heading turns at 0.1 °/s. A leg whose
+heading turns faster than that is refused.
 
 ### Patterns { #patterns }
 
@@ -947,9 +997,10 @@ that residual.
       \(-v_h\dot\psi_{nb}^2\tau_i/2\). At \(\tau_i\) = 1 s that is about
       −0.1 m/s² in the orbits, as the example below prints; at 0.1 s it is
       ten times smaller. The navigator undoes it exactly.
-    - **Legs are rhumb lines.** A waypoint leg keeps a constant heading
-      from the end of its turn to the fix, so it follows the WGS-84 rhumb
-      line, not the shorter great circle. See
+    - **Legs are rhumb lines by default.** A waypoint leg keeps a constant
+      heading from the end of its turn to the fix, so it follows the WGS-84
+      rhumb line, not the shorter
+      [great circle](#great-circle-legs), unless asked to. See
       [Waypoint legs](#waypoint-legs).
     - **Landings are idealized.** The flare has no angle of attack (see
       [Flare](#flare)), the touchdown stops the sink in one step, and the
@@ -972,6 +1023,7 @@ that residual.
 | Ideal IMU outputs | \(\fvec{ib}{b}\), \(\wvec{ib}{b}\) | [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] |
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
 | Truth in wander axes | \(\Cmat{e}{w}\), \(\vvec{eb}{w}\), \(\Cmat{b}{w}\) | [`TruthTrajectory.from_wander_profile`][ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile] |
+| Great-circle legs | Heading and length of a geodesic | [`great_circle`][ins_sim.trajectory.great_circle.great_circle] and [`follow_great_circle`][ins_sim.trajectory.great_circle.follow_great_circle] |
 | Patterns | Orbit, racetrack, figure-eight, raster, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_raster`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
 | Landings | \(h_{GP}(x)\), \(h(s)\), rollout | `_approach`, `_flare_plan`, `_flare` and the rollout in `ins_sim/trajectory/kinematics.py`; the gates are [`LandingGate`][ins_sim.trajectory.kinematics.LandingGate] |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |
@@ -1010,3 +1062,5 @@ and those are the Coriolis and transport terms of the specific force.
     for the closed-form lengths of the six kinds of Dubins path.
 [^karney]: [Karney (2011)](../reference/bibliography.md#karney2011) for the
     meridian arc as a series in the third flattening.
+[^karney2013]: [Karney (2013)](../reference/bibliography.md#karney2013) for
+    geodesics on the ellipsoid.

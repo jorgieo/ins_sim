@@ -190,7 +190,9 @@ motion, rather than one that passes exactly through every point:
   aircraft flies a constant heading from where the turn ended to the
   waypoint: a rhumb line on the WGS-84 ellipsoid. A rhumb line is not the
   shortest route; on long legs it bows away from the great circle, by
-  about 11 km over 1,000 km.
+  about 11 km over 1,000 km. For the shortest route, give the waypoint
+  `path: great_circle`, or set it for every leg under `defaults`. The
+  heading then changes along the leg.
 - **Phases end exactly where they should.** A phase lasts a whole number
   of time steps, so a leg, climb or turn would rarely end exactly on its
   waypoint, altitude or heading. Instead, its speed or turn rate is

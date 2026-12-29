@@ -194,6 +194,11 @@ version may change the API.
   `TruthTrajectory.from_spline(..., nav_frame="wander")` flies a spline in
   them. A perfect IMU then gives no error with the basic wander navigator.
   Truths in NED, missions included, don't change. ([#278])
+- **Great-circle legs.** A waypoint with `path: great_circle` is flown to by
+  the shortest way, not at a constant heading. The path can also be set for
+  every leg, under `defaults`; `rhumb` stays the default. A leg that passes
+  too close to a pole is an error for now, as missions are flown in NED.
+  ([#279])
 - **Landing cards in the app.** After a run, each of the mission's landings
   has a summary card with its probability of success: the share of the
   trials that succeed, its 95% interval, and the covariance analysis's
@@ -519,6 +524,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#276]: https://github.com/jorgieo/ins_sim/issues/276
 [#277]: https://github.com/jorgieo/ins_sim/issues/277
 [#278]: https://github.com/jorgieo/ins_sim/issues/278
+[#279]: https://github.com/jorgieo/ins_sim/issues/279
 [#293]: https://github.com/jorgieo/ins_sim/issues/293
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
 [#295]: https://github.com/jorgieo/ins_sim/issues/295
