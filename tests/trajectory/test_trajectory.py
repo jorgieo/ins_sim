@@ -10,7 +10,7 @@ from ins_sim.config.checks import ConfigError, read_mission
 from ins_sim.trajectory.spline import NEDSplinePath
 from ins_sim.trajectory.kinematics import (
     TruthTrajectory, build_trajectory, _euler_from_velocity,
-    _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic,
+    _ground_roll, _meridian_arc, _rhumb_line, _advance_geodetic, _NedPosition,
     _straight, _climb, _turn, _orbit, _join, _dubins, _racetrack, build_trajectory_from_config,
     _changing, _fly_pattern, _figure_eight, _raster,
 )
@@ -783,7 +783,7 @@ def test_racetrack_legs_and_turns_have_their_size(turns):
     # abeam the fix, 2R to the side of the turns, and the far turn reaches
     # R beyond it. A turn ending on a whole step changes R by up to 0.08%.
     speed, R, leg_m, dt = 100.0, 2000.0, 5000.0, 0.1
-    pos, vel, hdg, *_ = _racetrack(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0),
+    pos, vel, hdg, *_ = _racetrack(np.zeros(3), _NedPosition(0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0),
                                0.0, leg_m, 2, turns, dt)
     side = 1.0 if turns == "right" else -1.0
     assert pos[:, 0].min() == pytest.approx(-(leg_m + R), abs=5.0)
@@ -896,7 +896,7 @@ phases:
 def _pattern_of(cfg, dt):
     """The waypoint's pattern flown alone, from the fix, at 220 kt and 10,000 ft."""
     return _fly_pattern(cfg["phases"][0]["pattern"], np.zeros(3),
-                        (np.radians(18.55), np.radians(-66.7), 3048.0), 76.0, 220 * 0.514444,
+                        _NedPosition(np.radians(18.55), np.radians(-66.7), 3048.0), 76.0, 220 * 0.514444,
                         0.0, 3048.0, (18.55, -66.7), 25.0, 3048.0, dt)
 
 
@@ -990,7 +990,7 @@ def test_a_pattern_without_an_exit_altitude_holds_the_one_it_starts_at():
     cfg = _exit_mission("{type: orbit, turns: 2}", 0.1)
     pattern = cfg["phases"][0]["pattern"]
     R = (220 * 0.514444) ** 2 / (9.80665 * np.tan(np.radians(25.0)))
-    pos, vel, *_ = _fly_pattern(pattern, np.array([0.0, 0.0, 0.4]), (0.3, -1.2, 3047.6), 76.0,
+    pos, vel, *_ = _fly_pattern(pattern, np.array([0.0, 0.0, 0.4]), _NedPosition(0.3, -1.2, 3047.6), 76.0,
                                 220 * 0.514444, 0.4, 3048.0, (18.55, -66.7), 25.0, 3048.0, 0.1)
     pos_o, vel_o = _orbit(np.array([0.0, 0.0, 0.4]), 76.0, 220 * 0.514444, 0.4, 2, R, dt=0.1)
     np.testing.assert_array_equal(pos, pos_o)
@@ -998,7 +998,7 @@ def test_a_pattern_without_an_exit_altitude_holds_the_one_it_starts_at():
     # A speed-only exit stays level, too.
     pattern["exit"] = {"speed_kt": 180}
     pos, vel, _, speed_exit, alt_exit_m = _fly_pattern(
-        pattern, np.array([0.0, 0.0, 0.4]), (0.3, -1.2, 3047.6), 76.0, 220 * 0.514444, 0.4,
+        pattern, np.array([0.0, 0.0, 0.4]), _NedPosition(0.3, -1.2, 3047.6), 76.0, 220 * 0.514444, 0.4,
         3048.0, (18.55, -66.7), 25.0, 3048.0, 0.1)
     np.testing.assert_array_equal(pos[:, 2], 0.4)
     np.testing.assert_array_equal(vel[:, 2], 0.0)
@@ -1060,7 +1060,7 @@ def test_figure_eight_circles_have_the_banks_radius(first_turn):
     # each of radius R = v^2 / (g tan(bank)), touching at the fix.
     speed, dt = 100.0, 0.1
     R = speed ** 2 / (9.80665 * np.tan(np.radians(25.0)))
-    pos, vel, hdg, length = _figure_eight(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R,
+    pos, vel, hdg, length = _figure_eight(np.zeros(3), _NedPosition(0.0, 0.0, 0.0), 0.0, speed, R,
                                           (0.0, 0.0), 0.0, 2, first_turn, dt)
     side = 1.0 if first_turn == "right" else -1.0
     assert (side * pos[:, 1]).max() == pytest.approx(2.0 * R, rel=2e-3)    # first circle
@@ -1127,7 +1127,7 @@ def test_a_raster_turns_with_u_turns_or_bulbs(spacing_R, bulb):
     # next line, and reaches further along the track.
     speed, dt, line_m = 100.0, 0.1, 5000.0
     R = speed ** 2 / (9.80665 * np.tan(np.radians(25.0)))
-    pos, vel, hdg, _ = _raster(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0), 0.0,
+    pos, vel, hdg, _ = _raster(np.zeros(3), _NedPosition(0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0), 0.0,
                                line_m, spacing_R * R, 2, "right", dt)
     rate = np.diff(np.unwrap(np.arctan2(vel[:, 1], vel[:, 0])))
     assert (rate < -1e-9).any() == bulb
@@ -1170,7 +1170,7 @@ def test_a_raster_bulb_too_small_or_too_big_still_flies_its_lines(spacing):
         speed, dt = 30.0, 6.0
         R = speed ** 2 / (9.80665 * np.tan(np.radians(60.0)))
         spacing_m = 10.0
-    pos, vel, hdg, _ = _raster(np.zeros(3), (0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0), 0.0,
+    pos, vel, hdg, _ = _raster(np.zeros(3), _NedPosition(0.0, 0.0, 0.0), 0.0, speed, R, (0.0, 0.0), 0.0,
                                line_m, spacing_m, 3, "right", dt)
     assert np.isfinite(pos).all()
     assert np.cos(np.radians(hdg)) == pytest.approx(1.0)        # the third line, due north

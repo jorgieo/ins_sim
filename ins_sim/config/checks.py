@@ -100,6 +100,19 @@ SITE_KEYS = START_KEYS["on_ground"]
 MISSION_FORMATS = (1, 2)
 
 
+#: The frames a mission can be flown in; see `build_trajectory`.
+NAV_FRAMES = ("ned", "wander")
+#: Why a position at a pole is refused in NED, and what to do about it.
+NEEDS_WANDER = ("is at a pole, where there is no North; fly the mission with "
+                'nav_frame="wander"')
+
+
+def check_nav_frame(nav_frame: str) -> None:
+    """Refuses a frame that isn't one of `NAV_FRAMES`, with a ValueError."""
+    if nav_frame not in NAV_FRAMES:
+        raise ValueError(f"Unknown nav_frame: {nav_frame!r}")
+
+
 class ConfigError(ValueError):
     """A mission or IMU-spec file that can't be used, and why.
 
@@ -166,8 +179,9 @@ _Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_SEQUENCE_TAG, _constr
 class _Checker:
     """Raises ConfigError for one file or text, named in each message as given."""
 
-    def __init__(self, name: str):
-        self.name = name
+    def __init__(self, name: str, nav_frame: str = "ned"):
+        check_nav_frame(nav_frame)
+        self.name, self.nav_frame = name, nav_frame
 
     def fail(self, line, reason):
         raise ConfigError(self.name, line, reason)
@@ -244,9 +258,11 @@ class _Checker:
         if minimum is not None and value < minimum:
             self.fail(line, f"{where}: `{key}` must be {minimum} or more, not {value!r}")
         # Positions, wherever one is given. North has no direction at a
-        # pole, so the NED frame the truth is flown in can't be there.
-        if key == "lat_deg" and abs(value) >= 90:
-            self.fail(line, f"{where}: `lat_deg` must be above -90 and below 90, not {value!r}")
+        # pole, so a truth flown in NED can't be there.
+        if key == "lat_deg" and abs(value) > 90:
+            self.fail(line, f"{where}: `lat_deg` must be between -90 and 90, not {value!r}")
+        if key == "lat_deg" and abs(value) == 90 and self.nav_frame == "ned":
+            self.fail(line, f"{where}: `lat_deg` {value!r} {NEEDS_WANDER}")
         if key == "lon_deg" and abs(value) > 180:
             self.fail(line, f"{where}: `lon_deg` must be between -180 and 180, not {value!r}")
         if nonzero and value == 0:
@@ -265,7 +281,7 @@ class _Checker:
         return f" (is `{close[0]}` a misspelling of it?)" if close else ""
 
 
-def read_mission(path: str | Path, need_dt: bool = False) -> dict:
+def read_mission(path: str | Path, need_dt: bool = False, nav_frame: str = "ned") -> dict:
     """Reads and checks a mission YAML file.
 
     `read_mission_text` does the same for YAML text, such as a mission the
@@ -275,6 +291,8 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         path: The mission file.
         need_dt: True when the caller gives no time step, so the file's
             ``simulation_time.dt_s`` is required.
+        nav_frame: The frame the mission will be flown in, "ned" or "wander";
+            only "wander" can have a position at a pole. Defaults to "ned".
 
     Returns:
         dict: The parsed mission, in format 2. A format 1 file is converted:
@@ -287,11 +305,12 @@ def read_mission(path: str | Path, need_dt: bool = False) -> dict:
         ConfigError: If the file can't be read or breaks a rule of the
             mission reference.
     """
-    check = _Checker(Path(path).name)
+    check = _Checker(Path(path).name, nav_frame)
     return _check_mission(check, check.load(path), need_dt)
 
 
-def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = False) -> dict:
+def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = False,
+                      nav_frame: str = "ned") -> dict:
     """Reads and checks a mission given as YAML text, as `read_mission` reads a file.
 
     Args:
@@ -301,6 +320,8 @@ def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = Fal
             "mission.yaml".
         need_dt: True when the caller gives no time step, so the text's
             ``simulation_time.dt_s`` is required.
+        nav_frame: The frame the mission will be flown in, "ned" or "wander";
+            only "wander" can have a position at a pole. Defaults to "ned".
 
     Returns:
         dict: The parsed mission, in format 2, exactly as `read_mission`
@@ -329,7 +350,7 @@ def read_mission_text(text: str, name: str = "mission.yaml", need_dt: bool = Fal
         >>> read_mission_text(fixed)["phases"][0]["to_altitude_ft"]
         8000
     """
-    check = _Checker(name)
+    check = _Checker(name, nav_frame)
     return _check_mission(check, check.parse(text), need_dt)
 
 

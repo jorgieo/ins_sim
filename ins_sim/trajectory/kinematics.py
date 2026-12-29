@@ -13,7 +13,7 @@ checks the consistency of the two halves; it does not measure how
 accurately the mechanization integrates continuous motion. See the
 [Truth trajectory & ideal IMU][truth-trajectory-ideal-imu] theory page.
 
-A truth can also be flown in the wander-azimuth frame of
+A truth, or a whole mission, can also be flown in the wander-azimuth frame of
 `ins_sim.core.wander`, which works at the poles:
 `TruthTrajectory.from_wander_profile`.
 """
@@ -26,17 +26,17 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.config.checks import (ConfigError, LANDING_SECTIONS, ROLLOUT_DECEL_MPS2,
-                                    flare_shape, landing_limits, read_mission)
+from ins_sim.config.checks import (NEEDS_WANDER, ConfigError, LANDING_SECTIONS, ROLLOUT_DECEL_MPS2,
+                                    check_nav_frame, flare_shape, landing_limits, read_mission)
 from ins_sim.core.atmosphere import mach_to_speed
 from ins_sim.core.earth_model import (
     WGS84_A, WGS84_E2, WGS84_F, wgs84_radii, earth_rate_n, transport_rate_n, normal_gravity,
 )
 from ins_sim.core.wander import (
     _AT_POLE, _advance_wander_scalar, _ned_states, _transport_rate, _transport_rate_w_scalar,
-    earth_rate_w, transport_rate_w, wander_matrix,
+    earth_rate_w, transport_rate_w, wander_matrix, wander_position,
 )
-from ins_sim.trajectory.great_circle import follow_great_circle, great_circle
+from ins_sim.trajectory.great_circle import _shortest_path, follow_great_circle, great_circle
 from ins_sim.trajectory.spline import NEDSplinePath
 
 # Units of the mission file, and standard gravity for turn radii.
@@ -46,6 +46,8 @@ _TINY_TURN = np.radians(1e-6)           # a turn this small is never flown [rad]
 # On a straight leg past a pole, North turns under the aircraft. Up to this
 # rate the coordinated-turn bank it causes is about 1 deg at 250 kt.
 _MAX_NORTH_TURN = np.radians(0.1)      # [rad/s]
+# Within a metre of a pole, as cos L_b, a rhumb line is the meridian it is on.
+_RHUMB_AT_POLE = 1.6e-7
 
 
 # =========================================================================
@@ -1170,7 +1172,7 @@ class _Flight:
 
     Args:
         entry: NED position at the start, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         hdg_deg: Heading at the start [deg].
         speed: Speed [m/s], held when there is no law.
         R_turn: Turn radius [m].
@@ -1193,7 +1195,7 @@ class _Flight:
         self.pos = pos[-1]
         if len(pos) > 1:                # a segment of under half a step isn't flown
             self.hdg = hdg
-        self.geo = _advance_geodetic(self.geo, vel, self.dt)
+        self.geo = self.geo.advance(vel, self.dt)
 
     def turn(self, delta_deg, last=False):
         """Turns by delta_deg [deg], positive to the right."""
@@ -1252,8 +1254,7 @@ class _Flight:
         course = np.radians(course_deg)
         self.dubins(self.pos[:2] - 2.0 * self.R_turn * np.array([np.cos(course), np.sin(course)]),
                     course_deg)
-        bearing_deg, dist_h_m = _rhumb_line(np.degrees(self.geo[0]), np.degrees(self.geo[1]),
-                                            fix[0], fix[1], self.geo[2])
+        bearing_deg, dist_h_m = self.geo.line_to(fix)
         self.straight(bearing_deg, dist_h_m)
 
     def joined(self):
@@ -1275,7 +1276,7 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
 
     Args:
         entry: NED position at the fix, where the pattern starts, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         hdg_deg: Heading on reaching the fix [deg].
         speed: Speed [m/s], held through the pattern when there is no law.
         R_turn: Turn radius [m].
@@ -1317,8 +1318,7 @@ def _racetrack(entry, geo, hdg_deg, speed, R_turn, fix, inbound_deg, leg_m, laps
         # The outbound leg ends leg_m past abeam the fix.
         f.straight(f.hdg, max(0.0, float(np.dot(f.pos[:2] - lap_fix, along)) + leg_m))
         half_circle_to(inbound_deg)
-        bearing_deg, dist_h_m = _rhumb_line(np.degrees(f.geo[0]), np.degrees(f.geo[1]),
-                                            fix[0], fix[1], f.geo[2])
+        bearing_deg, dist_h_m = f.geo.line_to(fix)
         f.straight(bearing_deg, dist_h_m, last=lap == laps - 1)
     # --8<-- [end:racetrack_lap]
     return (*f.joined(), f.hdg, f.flown)
@@ -1341,7 +1341,7 @@ def _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix, axis_deg, loops,
 
     Args:
         entry: NED position at the fix, where the pattern starts, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         hdg_deg: Heading on reaching the fix [deg].
         speed: Speed [m/s], held through the pattern when there is no law.
         R_turn: Turn radius [m].
@@ -1400,7 +1400,7 @@ def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_
 
     Args:
         entry: NED position at the fix, where the pattern starts, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         hdg_deg: Heading on reaching the fix [deg].
         speed: Speed [m/s], held through the pattern when there is no law.
         R_turn: Turn radius [m].
@@ -1439,8 +1439,7 @@ def _raster(entry, geo, hdg_deg, speed, R_turn, fix, track_deg, line_m, spacing_
     def from_fix(flight):
         # How far the truth is from the fix along the track, and across it
         # to the first_turn side [m].
-        bearing_deg, dist_h_m = _rhumb_line(fix[0], fix[1], np.degrees(flight.geo[0]),
-                                            np.degrees(flight.geo[1]), flight.geo[2])
+        bearing_deg, dist_h_m = flight.geo.line_from(fix)
         off = np.radians(bearing_deg - track_deg)
         return dist_h_m * np.cos(off), sign * dist_h_m * np.sin(off)
 
@@ -1509,7 +1508,7 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
     Args:
         pattern: The waypoint's checked `pattern` mapping.
         entry: NED position at the fix, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         hdg_deg: Heading on reaching the fix [deg].
         speed: Speed on reaching the fix [m/s].
         alt_ned: NED Down coordinate at the fix [m].
@@ -1533,6 +1532,10 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
     changes = speed_exit != speed or alt_ned_exit != alt_ned
     last_leg = exit_.get("change", "spread") == "last_leg"
     R_turn = _pattern_radius(pattern, speed, speed_exit, bank_deg_default)
+
+    def course(key):
+        """The pattern's own course, true at the fix, or the heading flown in."""
+        return geo.course_at(fix, float(pattern[key])) if key in pattern else float(hdg_deg)
 
     if pattern["type"] == "orbit":
         turns = int(pattern["turns"])
@@ -1564,19 +1567,19 @@ def _fly_pattern(pattern, entry, geo, hdg_deg, speed, alt_ned, alt_m, fix, bank_
             leg_m = float(pattern.get("leg_time_min", 1.0)) * 60.0 * speed
         def fly(law):
             return _racetrack(entry, geo, hdg_deg, speed, R_turn, fix,
-                              float(pattern.get("inbound_course_deg", hdg_deg)), leg_m,
+                              course("inbound_course_deg"), leg_m,
                               int(pattern["laps"]), pattern.get("turns", "right"), dt, law)
     elif pattern["type"] == "raster":
         def fly(law):
             return _raster(entry, geo, hdg_deg, speed, R_turn, fix,
-                           float(pattern.get("track_deg", hdg_deg)),
+                           course("track_deg"),
                            float(pattern["line_length_nm"]) * _NM, float(pattern["line_spacing_m"]),
                            int(pattern["lines"]), pattern.get("first_turn", "right"), dt, law,
                            speed_max=max(speed, speed_exit))
     else:                               # figure_eight
         def fly(law):
             return _figure_eight(entry, geo, hdg_deg, speed, R_turn, fix,
-                                 float(pattern.get("axis_deg", hdg_deg)), int(pattern["loops"]),
+                                 course("axis_deg"), int(pattern["loops"]),
                                  pattern.get("first_turn", "right"), dt, law)
     if changes and last_leg:
         pos, vel, exit_hdg, _ = fly(_exit_law(speed, speed_exit, alt_ned, alt_ned_exit))
@@ -1620,7 +1623,7 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
 
     Args:
         entry: NED position at the start, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         hdg_deg: Heading at the start [deg].
         speed: Speed at the start [m/s].
         alt_ned: NED Down coordinate at the start [m].
@@ -1641,7 +1644,7 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     """
     # --8<-- [start:approach]
     threshold = (float(site["lat_deg"]), float(site["lon_deg"]))
-    runway_deg = float(site["heading_deg"])
+    runway_deg = geo.course_at(threshold, float(site["heading_deg"]))
     final_m = float(approach["final_length_nm"]) * _NM
     tan_gamma = np.tan(np.radians(float(approach["glide_path_deg"])))
     speed_app = float(approach["speed_kt"]) * _KT
@@ -1659,8 +1662,7 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
 
     def along_and_across(geo_):
         """Distance out along the centreline from the threshold, and to its right [m]."""
-        bearing, dist = _rhumb_line(threshold[0], threshold[1], np.degrees(geo_[0]),
-                                    np.degrees(geo_[1]), geo_[2])
+        bearing, dist = geo_.line_from(threshold)
         off = np.radians(bearing) - out
         return dist * np.cos(off), dist * np.sin(off)
 
@@ -1718,15 +1720,13 @@ def _approach(entry, geo, hdg_deg, speed, alt_ned, site, approach, bank_deg,
     # Along the centreline to the FAF, on the approach speed and the glide
     # path's altitude there, then down the glide path, over the threshold,
     # to its end.
-    bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
-                                threshold[0], threshold[1], 0.5 * (flight.geo[2] + h_faf))
+    bearing, dist = flight.geo.line_to(threshold, 0.5 * (flight.geo.h_b + h_faf))
     flight.straight(bearing, max(dist - final_m, 0.0), last=True)
     faf = sum(len(p) - 1 for p, _ in flight.segments)
     h_end = h_threshold - glide_end_m * tan_gamma
     flight.law = lambda flown_m, segment_m, last: (speed_app, speed_app, -(h_end - alt0_msl))
-    end = _along_runway(site, glide_end_m, h_end)
-    bearing, dist = _rhumb_line(np.degrees(flight.geo[0]), np.degrees(flight.geo[1]),
-                                end[0], end[1], 0.5 * (h_faf + h_end))
+    end = geo.along_runway(site, glide_end_m, h_end)
+    bearing, dist = flight.geo.line_to(end, 0.5 * (h_faf + h_end))
     flight.straight(bearing, dist)
     # --8<-- [end:approach]
     pos, vel = flight.joined()
@@ -1807,7 +1807,7 @@ def _flare(entry, geo, site, touchdown, plan, alt0_msl, dt):
 
     Args:
         entry: NED position where the flare starts, shape (3,) [m].
-        geo: (L_b, lambda_b, h_b) of the truth there [rad, rad, m].
+        geo: Where the truth is there, a `_NedPosition` or `_WanderPosition`.
         site: The landing's `site`, as for `_approach`.
         touchdown: Its `touchdown`, every key filled in.
         plan: `_flare_plan` for the landing.
@@ -1820,9 +1820,8 @@ def _flare(entry, geo, site, touchdown, plan, alt0_msl, dt):
     """
     # --8<-- [start:flare]
     h_td = float(site["elevation_ft"]) * _FT
-    aim = _along_runway(site, float(touchdown["distance_m"]), h_td)
-    bearing, _ = _rhumb_line(np.degrees(geo[0]), np.degrees(geo[1]), aim[0], aim[1],
-                             0.5 * (geo[2] + h_td))
+    aim = geo.along_runway(site, float(touchdown["distance_m"]), h_td)
+    bearing, _ = geo.line_to(aim, 0.5 * (geo.h_b + h_td))
     psi = np.radians(bearing)
     v_h, slope, slope_end = plan["v_h"], plan["slope"], plan["slope_end"]
     s = np.concatenate([[0.0], np.cumsum(v_h[:-1] * dt)])     # distance flown [m]
@@ -2048,7 +2047,7 @@ def _along_great_circle(pos, vel, geo, heading_deg, h_b, dt):
     # --8<-- [end:along_great_circle]
     if np.max(np.abs(np.diff(np.unwrap(psi)))) > _MAX_NORTH_TURN * dt:
         raise ValueError("the great circle passes too close to a pole to be flown in North, "
-                         "East and Down")
+                         "East and Down; nav_frame=\"wander\" can fly it")
     pos, vel = pos.copy(), vel.copy()
     vel[:-1, 0], vel[:-1, 1] = v_N, v_E
     vel[-1, :2] = vel[-2, :2]
@@ -2078,6 +2077,172 @@ def _advance_geodetic(geo, vel, dt):
                      lam + v_E / ((R_E + h) * cos(L)) * dt,
                      h - v_D * dt)
     return L, lam, h
+
+
+class _NedPosition(NamedTuple):
+    """Where the truth is, for phases built in North, East and Down.
+
+    `_WanderPosition` does the same in wander axes. The phases ask it for
+    everything that depends on the frame: a heading is always measured from
+    the frame's x axis, here North, and a straight segment follows the
+    line that keeps one, here a rhumb line.
+    """
+
+    L_b: float
+    lambda_b: float
+    h_b: float
+
+    def advance(self, vel, dt):
+        """The position at the end of a segment (`_advance_geodetic`)."""
+        return _NedPosition(*_advance_geodetic(self, vel, dt))
+
+    def line_to(self, point, h_b=None):
+        """(heading_deg, distance_m) of a straight segment to (lat_deg, lon_deg), at a height."""
+        return _rhumb_line(np.degrees(self.L_b), np.degrees(self.lambda_b), point[0], point[1],
+                           self.h_b if h_b is None else h_b)
+
+    def line_from(self, point):
+        """(heading_deg, distance_m) of the straight segment from a point to here."""
+        return _rhumb_line(point[0], point[1], np.degrees(self.L_b), np.degrees(self.lambda_b),
+                           self.h_b)
+
+    def course_at(self, point, true_deg):
+        """The heading, in this frame, of a true course at a point."""
+        return true_deg
+
+    def along_runway(self, site, distance_m, h_b):
+        """(lat_deg, lon_deg) of a point on a runway (`_along_runway`)."""
+        return _along_runway(site, distance_m, h_b)
+
+    def leg_to(self, path, point, h_b):
+        """(heading_deg, distance_m, bent) of a waypoint leg: bent when it isn't a straight segment."""
+        if path == "rhumb":
+            return *self.line_to(point, h_b), False
+        return *great_circle(np.degrees(self.L_b), np.degrees(self.lambda_b), *point, h_b), True
+
+    def bend(self, pos, vel, heading_deg, h_b, dt, max_turn):
+        """Bends a leg laid out along the x axis onto its great circle (`_along_great_circle`)."""
+        return _along_great_circle(pos, vel, self, heading_deg, h_b, dt)
+
+
+class _WanderPosition:
+    """Where the truth is, for phases built in wander axes, anywhere on the Earth.
+
+    The same as `_NedPosition`, but headings are measured from the frame's
+    x axis, and a straight segment is a great circle. The frame is carried
+    along without turning, so over a long way round a course changes by a
+    hair against it; each is worked out along the great circle from here.
+
+    Args:
+        C: C_e^w as the nine floats of its rows, one after another.
+        h_b: Geodetic height [m].
+    """
+
+    def __init__(self, C, h_b):
+        self.C, self.h_b = C, h_b
+
+    def advance(self, vel, dt):
+        """The position at the end of a segment, stepped as `_fly_wander` steps the truth."""
+        C, h = self.C, self.h_b
+        for v_x, v_y, v_D in vel[:-1].tolist():
+            omega_x, omega_y, _ = _transport_rate_w_scalar(v_x, v_y, C, h)
+            C, h = _advance_wander_scalar(C, omega_x * dt, omega_y * dt), h - v_D * dt
+        return _WanderPosition(C, h)
+
+    def _path_to(self, point, h_b):
+        up = -wander_matrix(np.radians(point[0]), np.radians(point[1]), 0.0)[2]
+        return _shortest_path(np.reshape(self.C, (3, 3)), up, h_b)
+
+    def line_to(self, point, h_b=None):
+        heading, distance_m, _ = self._path_to(point, self.h_b if h_b is None else h_b)
+        return float(np.degrees(heading)) % 360.0, distance_m
+
+    def line_from(self, point):
+        # Straight on, so the heading is the same at both ends
+        heading_deg, distance_m = self.line_to(point)
+        return (heading_deg + 180.0) % 360.0, distance_m
+
+    def course_at(self, point, true_deg):
+        # The course as a direction in ECEF, seen from the axes carried there.
+        # No wander angle is needed, so the point can be a pole.
+        _, _, C_end = self._path_to(point, self.h_b)
+        ahead, right, _ = C_end @ wander_matrix(np.radians(point[0]), np.radians(point[1]),
+                                                np.radians(true_deg))[0]
+        return float(np.degrees(np.arctan2(right, ahead))) % 360.0
+
+    def along_runway(self, site, distance_m, h_b):
+        heading_deg = float(site["heading_deg"]) + (180.0 if distance_m < 0.0 else 0.0)
+        L_b, lambda_b, _ = follow_great_circle(float(site["lat_deg"]), float(site["lon_deg"]),
+                                               heading_deg, [abs(distance_m)], h_b)
+        return float(np.degrees(L_b[0])), float(np.degrees(lambda_b[0]))
+
+    def leg_to(self, path, point, h_b):
+        L_b, lambda_b, psi_nw = wander_position(np.reshape(self.C, (3, 3)))
+        if (path == "great_circle"
+                or min(np.cos(L_b), np.cos(np.radians(point[0]))) < _RHUMB_AT_POLE):
+            return *self.line_to(point, h_b), False
+        true_deg, distance_m = _rhumb_line(np.degrees(L_b), np.degrees(lambda_b), *point, h_b)
+        return float(true_deg - np.degrees(psi_nw)) % 360.0, distance_m, True
+
+    def bend(self, pos, vel, heading_deg, h_b, dt, max_turn):
+        """Bends a leg laid out along the x axis onto its rhumb line.
+
+        Args:
+            pos: The straight leg's positions, shape (N, 3) [m].
+            vel: Its velocities, shape (N, 3) [m/s].
+            heading_deg: Its heading here [deg].
+            h_b: Not used; `_NedPosition.bend` needs it.
+            dt: Sample interval [s].
+            max_turn: The fastest it may turn [rad/s].
+
+        Returns:
+            tuple: (pos, vel, heading_deg), the leg on the rhumb line, and
+                its heading at the end [deg].
+
+        Raises:
+            ValueError: If the rhumb line turns faster than `max_turn`, as
+                it does close to a pole.
+        """
+        if len(pos) < 2:                    # less than half a step to go
+            return pos, vel, heading_deg
+        # --8<-- [start:along_rhumb_line]
+        true = np.radians(heading_deg) + float(wander_position(np.reshape(self.C, (3, 3))).psi_nw)
+        C, h, v = self.C, self.h_b, vel.copy()
+        for k, (v_h, _, v_D) in enumerate(vel.tolist()):
+            v_N, v_E = v_h * cos(true), v_h * sin(true)
+            v_x, v_y = _wander_axes(v_N, v_E, C[2], C[5])
+            # The meridians converge, so to keep its heading from North the
+            # leg turns in these axes, at -lambda_dot sin L_b
+            cos_L = max(sqrt(C[2] * C[2] + C[5] * C[5]), _AT_POLE)
+            turn = v_E * C[8] / ((_radii(np.arctan2(-C[8], cos_L))[1] + h) * cos_L)
+            if abs(turn) > max_turn:
+                raise ValueError("the rhumb line passes so close to a pole that it turns more "
+                                 "tightly than `defaults.bank_angle_deg` allows; use "
+                                 "`path: great_circle`")
+            if k == len(vel) - 1:
+                v[k, :2] = v_x, v_y
+                break
+            half = 0.5 * turn * dt          # the direction halfway through the step
+            v_x, v_y = v_x * cos(half) - v_y * sin(half), v_y * cos(half) + v_x * sin(half)
+            v[k, :2] = v_x, v_y
+            omega_x, omega_y, _ = _transport_rate_w_scalar(v_x, v_y, C, h)
+            C, h = _advance_wander_scalar(C, omega_x * dt, omega_y * dt), h - v_D * dt
+        # --8<-- [end:along_rhumb_line]
+        pos = pos.copy()
+        pos[1:, :2] = pos[0, :2] + np.cumsum(v[:-1, :2], axis=0) * dt
+        return pos, v, float(np.degrees(np.arctan2(v[-1, 1], v[-1, 0]))) % 360.0
+
+
+def _start_position(nav_frame, lat_deg, lon_deg, h_b):
+    """Where a mission starts, in the frame its phases are built in.
+
+    The wander axes start as North, East and Down, so the start's heading
+    is the same in both; at a pole, North is along the meridian `lon_deg`.
+    """
+    L_b, lambda_b = np.radians(lat_deg), np.radians(lon_deg)
+    if nav_frame == "ned":
+        return _NedPosition(L_b, lambda_b, h_b)
+    return _WanderPosition(tuple(wander_matrix(L_b, lambda_b, 0.0).ravel().tolist()), h_b)
 
 
 def _join(segments):
@@ -2127,7 +2292,8 @@ class MissionTrajectory(NamedTuple):
 
 
 def build_trajectory(yaml_path: str, tau_i: float | None = None,
-                     oversample: int | None = None) -> MissionTrajectory:
+                     oversample: int | None = None,
+                     nav_frame: Literal["ned", "wander"] = "ned") -> MissionTrajectory:
     """Builds a phase-by-phase truth trajectory from a YAML mission definition.
 
     Each phase in the YAML maps to a helper function; fields omitted
@@ -2143,6 +2309,12 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
             the mission is built at tau_i/M and the IMU outputs are the
             averages over each interval tau_i, as an integrating IMU
             reports them; see `TruthTrajectory`.
+        nav_frame: The axes to fly the mission in: "ned", or "wander" for a
+            mission that starts at, crosses or comes near a pole. In wander
+            axes turns, patterns and landings keep their shape anywhere, and
+            the truth is one that `TruthTrajectory.from_wander_profile`
+            gives. Give the navigator the same `nav_frame`. Defaults to
+            "ned".
 
     Returns:
         MissionTrajectory: (truth, v_sprint, R_turn); unpacks
@@ -2168,12 +2340,15 @@ def build_trajectory(yaml_path: str, tau_i: float | None = None,
         >>> round(float(truth.t[-1]) / 60)          # minutes of flight
         77
     """
-    cfg = read_mission(yaml_path, need_dt=tau_i is None)
-    return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample)
+    cfg = read_mission(yaml_path, need_dt=tau_i is None, nav_frame=nav_frame)
+    return build_trajectory_from_config(cfg, tau_i=tau_i, oversample=oversample,
+                                        nav_frame=nav_frame)
 
 
 def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
-                                 oversample: int | None = None) -> MissionTrajectory:
+                                 oversample: int | None = None,
+                                 nav_frame: Literal["ned", "wander"] = "ned"
+                                 ) -> MissionTrajectory:
     """Builds the truth trajectory of a mission that has already been read and checked.
 
     `build_trajectory` reads a file and calls this; the mission model's
@@ -2187,6 +2362,8 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
             `simulation_time.dt_s`, which must then be a finite number
             above 0.
         oversample: As for `build_trajectory`.
+        nav_frame: As for `build_trajectory`. A mission with a position at a
+            pole needs "wander", here and when it is read.
 
     Returns:
         MissionTrajectory: (truth, v_sprint, R_turn), as `build_trajectory`
@@ -2194,8 +2371,11 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
 
     Raises:
         ValueError: If `tau_i` is None and the mission has no usable
-            `simulation_time.dt_s`.
+            `simulation_time.dt_s`, or `nav_frame` is not one of the two.
+            A mission that can't be flown is a `ConfigError`, as for
+            `build_trajectory`.
     """
+    check_nav_frame(nav_frame)
     if tau_i is None:
         dt_s = (cfg.get("simulation_time") or {}).get("dt_s")
         if (isinstance(dt_s, bool) or not isinstance(dt_s, (int, float))
@@ -2205,8 +2385,13 @@ def build_trajectory_from_config(cfg: dict, tau_i: float | None = None,
         tau_i = float(dt_s)
 
     tau_p = tau_i / (oversample or 1)       # the phases are built at this step
-    flown = _fly_phases(cfg, tau_p)
+    flown = _fly_phases(cfg, tau_p, nav_frame)
     lat0_deg, lon0_deg, alt0_msl = flown.origin
+    if nav_frame == "wander":
+        truth = TruthTrajectory.from_wander_profile(flown.vel, tau_i, lat0_deg, lon0_deg,
+                                                    alt0_msl, oversample=oversample)
+        truth.landings = _landing_gates(cfg, truth, flown.phase_first)
+        return MissionTrajectory(truth, flown.v_sprint, flown.R_turn)
 
     g_ref = normal_gravity(np.deg2rad(lat0_deg), alt0_msl)
     # An oversampled truth is integrated sample by sample, so first-order
@@ -2271,6 +2456,12 @@ def _localizer_limit(before_threshold, distance, length_ft):
     return float(np.arctan2(slope * (antenna + before_threshold), distance))
 
 
+def _ecef(up, h_b):
+    """The ECEF position [m] at a height, from the unit vector along the vertical, shape (..., 3)."""
+    R_E = WGS84_A / np.sqrt(1.0 - WGS84_E2 * up[..., 2:] ** 2)
+    return (R_E * [1.0, 1.0, 1.0 - WGS84_E2] + np.asarray(h_b)[..., None]) * up
+
+
 def _landing_gates(cfg, truth, phase_first):
     """Finds where the truth passes each landing's decision-height gate.
 
@@ -2308,6 +2499,10 @@ def _landing_gates(cfg, truth, phase_first):
         h = float(site["elevation_ft"]) * _FT + height
         before = -((truth.L_b[first:end] - lat) * (R_N + h) * np.cos(heading)
                    + d_lambda * (R_E + h) * np.cos(lat) * np.sin(heading))
+        if truth.nav_frame == "wander":
+            # The longitude can't be used near a pole: along the runway in ECEF
+            C_e_r = wander_matrix(lat, np.radians(float(site["lon_deg"])), heading)
+            before = (_ecef(-C_e_r[2], h) - _ecef(-truth.C_e_w[first:end, 2], h)) @ C_e_r[0]
         t = truth.t[first] + _last_crossing(before, before_threshold) * truth.tau_i
 
         distance = float(height / tan_gamma)
@@ -2331,7 +2526,8 @@ class _Flown(NamedTuple):
         pos: NED position from the start, as the phases lay it out,
             shape (N, 3) [m].
         vel: NED velocity, smoothed, shape (N, 3) [m/s]. The truth's
-            position is integrated from it.
+            position is integrated from it. Both are in wander axes when
+            the phases are.
         origin: (lat_deg, lon_deg, altitude above mean sea level [m]) of
             the start.
         phase_first: The sample each phase starts on, one per phase. The
@@ -2357,12 +2553,23 @@ class _Flown(NamedTuple):
     R_turn: float | None
 
 
-def _fly_phases(cfg, tau_i):
+def _check_poles(cfg):
+    """Refuses a mission with a position at a pole, where NED axes can't be."""
+    start, = cfg["start"].values()
+    for place in (start, *cfg["phases"], *(p["site"] for p in cfg["phases"] if "site" in p)):
+        if abs(place.get("lat_deg", 0.0)) >= 90:
+            raise ConfigError(cfg.source_name, getattr(place, "key_lines", {}).get("lat_deg"),
+                              f"`lat_deg` {place['lat_deg']!r} {NEEDS_WANDER}")
+
+
+def _fly_phases(cfg, tau_i, nav_frame="ned"):
     """Flies a mission's phases: the part the truth and the track preview share.
 
     Args:
         cfg: The checked mission, as for `build_trajectory_from_config`.
         tau_i: Sample interval of the phases [s].
+        nav_frame: The axes to build them in, "ned" or "wander". Defaults to
+            "ned".
 
     Returns:
         _Flown: The motion, and where its phases and patterns start.
@@ -2373,6 +2580,8 @@ def _fly_phases(cfg, tau_i):
     g0 = 9.80665
 
     phases = cfg["phases"]
+    if nav_frame == "ned":
+        _check_poles(cfg)
 
     # read_mission has checked the file: an on-ground start is followed by
     # its ground roll and an airborne one has none, each phase has its keys,
@@ -2403,9 +2612,10 @@ def _fly_phases(cfg, tau_i):
         "alt_ned":  0.0,
         "pos_last": np.zeros(3) if airborne else None,
     }
-    # Where the truth is, (L_b, lambda_b, h_b), at the end of the phases
-    # built so far: legs are aimed from here, not from the flat NED offset.
-    geo = (np.radians(lat0_deg), np.radians(lon0_deg), alt0_msl)
+    # Where the truth is at the end of the phases built so far: legs are
+    # aimed from here, not from the flat offset. Every heading in the state is
+    # measured from the frame's x axis, which starts out as North.
+    geo = _start_position(nav_frame, lat0_deg, lon0_deg, alt0_msl)
 
     segments = []
     at = 0                                  # the last sample built so far
@@ -2424,7 +2634,7 @@ def _fly_phases(cfg, tau_i):
                              state["speed"] * lead_steps * tau_i, state["speed"], tau_i)
         segments.append((pos, vel))
         state["pos_last"] = pos[-1]
-        geo = _advance_geodetic(geo, vel, tau_i)
+        geo = geo.advance(vel, tau_i)
         at = len(pos) - 1
 
     fixes = []
@@ -2516,37 +2726,36 @@ def _fly_phases(cfg, tau_i):
             if R_turn_global is None:
                 R_turn_global = R_nav
             path_line = phase.key_lines["path" if "path" in phase else "lat_deg"]
-            on_great_circle = phase.get("path", cfg["defaults"]["path"]) == "great_circle"
-            leg_line = great_circle if on_great_circle else _rhumb_line
+            leg_path = phase.get("path", cfg["defaults"]["path"])
 
             def aim(from_):
                 """Heading and length of the leg to the fix from a position of the truth."""
                 try:
-                    return leg_line(np.degrees(from_[0]), np.degrees(from_[1]), wp_lat, wp_lon,
-                                    0.5 * (from_[2] + wp_alt_m))
+                    return from_.leg_to(leg_path, (wp_lat, wp_lon), 0.5 * (from_.h_b + wp_alt_m))
                 except ValueError as exc:
                     raise ConfigError(cfg.source_name, path_line,
                                       f"waypoint {waypoint}: {exc}") from exc
 
             # --8<-- [start:leg_aim]
-            bearing_deg, _ = aim(geo)
+            bearing_deg, *_ = aim(geo)
             turn_deg = (bearing_deg - state["hdg_deg"] + 180.0) % 360.0 - 180.0
             for _ in range(20):
                 pos_t, vel_t, _ = _turn(
                     state["pos_last"], state["hdg_deg"], None,
                     state["speed"], state["alt_ned"], R_nav, tau_i,
                     delta_deg=turn_deg)
-                geo_x = _advance_geodetic(geo, vel_t, tau_i)
-                bearing_deg, dist_h_m = aim(geo_x)
+                geo_x = geo.advance(vel_t, tau_i)
+                bearing_deg, dist_h_m, bent = aim(geo_x)
                 change = (bearing_deg - state["hdg_deg"] - turn_deg + 180.0) % 360.0 - 180.0
                 turn_deg += change
                 if abs(change) < 1e-4:
                     break
             # --8<-- [end:leg_aim]
             # The turn ends on the leg's heading, on a whole sample, and the
-            # leg is flown on its line from there. A great circle is laid
-            # out due north first, and then bent onto its line.
-            exit_hdg = 0.0 if on_great_circle else bearing_deg
+            # leg is flown on its line from there. One that isn't straight in
+            # this frame, a great circle in NED or a rhumb line in wander
+            # axes, is laid out along x first, and then bent onto its line.
+            exit_hdg = 0.0 if bent else bearing_deg
             state["hdg_deg"] = bearing_deg
 
             # Fly to waypoint (with altitude change if needed)
@@ -2566,10 +2775,11 @@ def _fly_phases(cfg, tau_i):
             else:
                 pos_s, vel_s = _straight(pos_t[-1], exit_hdg, dist_h_m, wp_speed, tau_i)
 
-            if on_great_circle:
+            if bent:
                 try:
-                    pos_s, vel_s, state["hdg_deg"] = _along_great_circle(
-                        pos_s, vel_s, geo_x, bearing_deg, 0.5 * (geo_x[2] + wp_alt_m), tau_i)
+                    pos_s, vel_s, state["hdg_deg"] = geo_x.bend(
+                        pos_s, vel_s, bearing_deg, 0.5 * (geo_x.h_b + wp_alt_m), tau_i,
+                        g0 * np.tan(np.radians(nav_bank_deg)) / wp_speed)
                 except ValueError as exc:
                     raise ConfigError(cfg.source_name, path_line,
                                       f"waypoint {waypoint}: {exc}") from exc
@@ -2589,7 +2799,7 @@ def _fly_phases(cfg, tau_i):
             pattern = phase.get("pattern")
             if pattern is not None:
                 pos_p, vel_p, state["hdg_deg"], v_exit, alt_exit_m = _fly_pattern(
-                    pattern, sub_pos[-1], _advance_geodetic(geo, sub_vel, tau_i),
+                    pattern, sub_pos[-1], geo.advance(sub_vel, tau_i),
                     state["hdg_deg"], state["speed"], state["alt_ned"], wp_alt_m,
                     (wp_lat, wp_lon), nav_bank_deg, alt0_msl, tau_i)
                 if vel_p[0, 2] and misses_fix([sub_pos[:-1, 2], pos_p[:, 2]]):
@@ -2628,16 +2838,21 @@ def _fly_phases(cfg, tau_i):
             approach = {**LANDING_SECTIONS["approach"], **(phase.get("approach") or {})}
             touchdown = {**LANDING_SECTIONS["touchdown"], **(phase.get("touchdown") or {})}
             plan = _flare_plan(approach, touchdown, tau_i)
-            pos_a, vel_a, R_app, faf = _approach(
-                state["pos_last"], geo, state["hdg_deg"], state["speed"], state["alt_ned"],
-                phase["site"], approach, nav_bank_deg,
-                float(cfg["defaults"]["max_climb_angle_deg"]),
-                float(cfg["defaults"]["max_descent_angle_deg"]), alt0_msl, tau_i,
-                glide_end_m=plan["start_m"])
+            try:
+                pos_a, vel_a, R_app, faf = _approach(
+                    state["pos_last"], geo, state["hdg_deg"], state["speed"], state["alt_ned"],
+                    phase["site"], approach, nav_bank_deg,
+                    float(cfg["defaults"]["max_climb_angle_deg"]),
+                    float(cfg["defaults"]["max_descent_angle_deg"]), alt0_msl, tau_i,
+                    glide_end_m=plan["start_m"])
+            except ValueError as exc:       # in wander axes, a runway almost opposite
+                raise ConfigError(cfg.source_name,
+                                  phase.key_lines["runway" if "runway" in phase else "site"],
+                                  f"phase {i + 1} (landing): {exc}") from exc
             if level_needed_s > 0 and not after_climb and misses_fix([pos_a[:, 2]]):
                 # Keep the centreline join and the glide path from the FAF.
                 _level_entry(pos_a[:faf + 1], vel_a[:faf + 1], tau_i, cfg["defaults"], level_needed_s)
-            pos_t, vel_t = _flare(pos_a[-1], _advance_geodetic(geo, vel_a, tau_i),
+            pos_t, vel_t = _flare(pos_a[-1], geo.advance(vel_a, tau_i),
                                   phase["site"], touchdown, plan, alt0_msl, tau_i)
             flare_at = at + len(pos_a) - 1
             touchdown_at = flare_at + len(pos_t) - 1
@@ -2680,7 +2895,7 @@ def _fly_phases(cfg, tau_i):
         # The altitude reached, not the one aimed for: a climb of under half
         # a step, or a level leg within 1 m, leaves the two apart.
         state["alt_ned"] = float(pos[-1, 2])
-        geo = _advance_geodetic(geo, vel, tau_i)
+        geo = geo.advance(vel, tau_i)
 
     all_pos, all_vel = _join(segments)
 

@@ -261,6 +261,10 @@ then the exact inverse of the basic update with `nav_frame="wander"`.
   relative to w, so it leaves out the slow spin of the NED axes. A rhumb
   line does turn, very slightly.
 
+A mission is flown in these axes with
+[`build_trajectory(..., nav_frame="wander")`][ins_sim.trajectory.kinematics.build_trajectory];
+see [Missions in wander axes](#missions-in-wander-axes).
+
 ### Waypoint legs { #waypoint-legs }
 
 A waypoint phase turns onto a leg and then flies it at a constant heading
@@ -512,7 +516,45 @@ at the heading the leg ends with.
 Close to a pole the heading of a straight leg turns fast, although the
 aircraft doesn't. The truth's bank follows the heading, so it would be
 wrong: about 1° at 250 kt when the heading turns at 0.1 °/s. A leg whose
-heading turns faster than that is refused.
+heading turns faster than that is refused in NED.
+
+### Missions in wander axes { #missions-in-wander-axes }
+
+With `nav_frame="wander"` every phase is laid out in the
+[wander-azimuth frame](notation.md#frames) instead of NED, so that it keeps
+its shape near and over a pole. The axes start as North, East and Down at the
+start point. The phases are the same, with three differences:
+
+- **A straight segment is a geodesic,** not a rhumb line. A great-circle leg,
+  a pattern's sides and a landing's centreline are then flown at a constant
+  direction, with no limit near a pole.
+- **A true course is turned into the axes** where it applies: a pattern's at
+  its fix, a runway's at its threshold. The axes are carried to that point
+  along the geodesic from the aircraft, and the course is compared with them
+  there as a direction in ECEF, so no wander angle is needed at a pole.
+- **A rhumb-line leg is the one that bends.** The meridians converge, so to
+  keep its heading from North the leg turns in these axes, at
+
+    $$
+    \dot\psi = -\dot\lambda_b \sin L_b
+              = -\frac{v_E \tan L_b}{R_E + h_b}
+    $$
+
+    Each step takes the direction halfway through it. Where that turn is
+    tighter than the leg's bank angle allows, close to a pole, the leg is
+    refused.
+
+=== "Code"
+
+    ```python
+    --8<-- "ins_sim/trajectory/kinematics.py:along_rhumb_line"
+    ```
+
+An orbit, racetrack, figure-eight and raster at 89.9° N, and at either pole,
+are within 0.1 m of the same patterns at 18° N. In NED they aren't quite the
+same shape anywhere but at the equator, because the axes turn under the
+aircraft. A racetrack at 220 kt differs from its wander twin by about 4 m at
+20° latitude and 19 m at 65°.
 
 ### Patterns { #patterns }
 
@@ -1006,8 +1048,10 @@ that residual.
       [Flare](#flare)), the touchdown stops the sink in one step, and the
       aircraft holds the centreline without wind or steering errors. Only
       straight-in approaches are flown, not published procedures.
-    - **Missions can't fly over the poles.** They are built in NED. A
-      velocity profile [in wander axes](#in-wander-axes) can.
+    - **Not over the poles in NED.** A mission that starts at, crosses or
+      comes near one needs
+      [`nav_frame="wander"`](#missions-in-wander-axes). The Monte Carlo and
+      covariance analyses can't use its truth yet.
     - **Standard atmosphere.** Mach numbers are converted to speed with the
       ISA temperature at the current altitude, up to 20 km. The departure
       altitude, given above mean sea level, is used as the ellipsoidal
@@ -1024,6 +1068,7 @@ that residual.
 | Integrating IMU | \(\avec{ib}{b}\), \(\uvec{ib}{b}\) over each interval | `oversample` in [`TruthTrajectory`][ins_sim.trajectory.kinematics.TruthTrajectory] and [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory] |
 | Truth in wander axes | \(\Cmat{e}{w}\), \(\vvec{eb}{w}\), \(\Cmat{b}{w}\) | [`TruthTrajectory.from_wander_profile`][ins_sim.trajectory.kinematics.TruthTrajectory.from_wander_profile] |
 | Great-circle legs | Heading and length of a geodesic | [`great_circle`][ins_sim.trajectory.great_circle.great_circle] and [`follow_great_circle`][ins_sim.trajectory.great_circle.follow_great_circle] |
+| Missions in wander axes | \(\dot\psi = -\dot\lambda_b \sin L_b\) on a rhumb line | `nav_frame` of [`build_trajectory`][ins_sim.trajectory.kinematics.build_trajectory]; `_WanderPosition` in `ins_sim/trajectory/kinematics.py` |
 | Patterns | Orbit, racetrack, figure-eight, raster, Dubins join | `_orbit`, `_racetrack`, `_figure_eight`, `_raster`, `_Flight` and `_dubins` in `ins_sim/trajectory/kinematics.py` |
 | Landings | \(h_{GP}(x)\), \(h(s)\), rollout | `_approach`, `_flare_plan`, `_flare` and the rollout in `ins_sim/trajectory/kinematics.py`; the gates are [`LandingGate`][ins_sim.trajectory.kinematics.LandingGate] |
 | Smooth test paths | Cubic spline through NED waypoints, flown at constant speed | [`NEDSplinePath`][ins_sim.trajectory.spline.NEDSplinePath], [`TruthTrajectory.from_spline`][ins_sim.trajectory.kinematics.TruthTrajectory.from_spline] |

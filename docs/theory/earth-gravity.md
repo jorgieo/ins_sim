@@ -279,7 +279,8 @@ set by the gravity gradient.
     - **Not over the poles.** The transport rate contains \(\tan L_b\), and
       the NED frame is undefined at the poles. Navigators that cross them use
       other frames, such as [wander-azimuth axes](notation.md#frames). The
-      navigator has them as an option, but missions can't fly there yet.
+      navigator and the [missions](../reference/mission-yaml.md#near-the-poles)
+      have them as an option; the error analyses don't yet.
     - The Earth rotation rate is the value of the GPS interface
       specification, 7.2921151467 × 10⁻⁵ rad/s. The WGS-84 standard rounds it
       to 7.292115 × 10⁻⁵ rad/s; the difference is negligible.

@@ -38,12 +38,40 @@ gives the factors.
 
 **Headings and courses** are measured clockwise from *true* north. A
 runway's painted number and most charts are magnetic: at BQN, runway 08
-points 82° magnetic but 72° true.
+points 82° magnetic but 72° true. At a pole, where every direction is
+south or north, north is taken along the meridian of the `lon_deg` given
+there: at the South Pole, `heading_deg: 0` flies away along that meridian,
+and at the North Pole it flies straight across from it.
 
-**Positions.** Every `lat_deg` must be above -90 and below 90, because
-ins_sim [can't fly over the poles](../theory/earth-gravity.md#assumptions-limitations).
+**Positions.** Every `lat_deg` must be between -90 and 90. Exactly ±90, a
+pole, needs a mission [flown in wander axes](#near-the-poles).
 Every `lon_deg` must be between -180 and 180. A leg can cross the date
 line: it goes the shorter way round, so from 179.8 to -179.8 it flies east.
+
+### Near the poles { #near-the-poles }
+
+A mission is flown in North, East and Down axes unless the run asks for
+[wander axes](../theory/notation.md#frames), which work everywhere. It is an
+option of the run, not a key of the file. From Python:
+
+```python
+truth = build_trajectory("polar.yaml", nav_frame="wander").truth
+```
+
+`build`, `validate`, `preview_track`, `leg_summary` and `read_mission` take
+the same option. The app, `main.py` and the Monte Carlo and covariance
+analyses don't have it yet.
+
+In wander axes:
+
+- a leg on a `great_circle` can start at, end at or cross a pole;
+- turns, patterns, climbs and landings keep their shape anywhere;
+- a pattern's own course, such as `inbound_course_deg`, is the true course
+  at the fix, held from there without turning, so near a pole the heading
+  changes along the pattern's legs;
+- a `rhumb` leg still keeps its true heading. Close to a pole that is a tight
+  spiral, and an error once it turns more tightly than `bank_angle_deg`
+  allows.
 
 ## Top level
 
@@ -286,12 +314,13 @@ goes on at the heading the leg ends with. Two such legs are an error, at the
 line of the `path`, or of the `lat_deg` without one:
 
 - a leg that passes close to a pole, where its heading would turn faster
-  than 0.1 °/s: within about 75 km at 250 kt, and more at higher speeds;
+  than 0.1 °/s: within about 75 km at 250 kt, and more at higher speeds. In
+  [wander axes](#near-the-poles) it is no error;
 - a leg to a point almost opposite on the Earth, over 179° away, where the
   shortest way may not be unique.
 
 A landing's way to its final is flown at constant headings, whatever the
-`path`.
+`path`, or straight on in wander axes.
 
 **The leg must be long enough for its altitude change.** After the turn,
 the aircraft must be able to reach `alt_ft` and level off before the fix,

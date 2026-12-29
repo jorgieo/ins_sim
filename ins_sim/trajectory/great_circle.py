@@ -11,7 +11,7 @@ The paths are followed at a constant height. Their lengths are at that
 height too, as the truth flies them, not on the ellipsoid.
 """
 
-from math import atan2, ceil, degrees, hypot, radians, sin, sqrt
+from math import atan2, ceil, cos, degrees, hypot, radians, sin, sqrt
 
 import numpy as np
 import numpy.typing as npt
@@ -54,6 +54,57 @@ def _start(lat_deg, lon_deg, heading):
     return wander_matrix(radians(lat_deg), radians(lon_deg), heading).ravel().tolist()
 
 
+def _turned(C, angle):
+    """C_e^w, shape (3, 3), with its x axis turned clockwise by an angle [rad], as nine floats."""
+    x, y, z = np.asarray(C)
+    return [*(cos(angle) * x + sin(angle) * y).tolist(),
+            *(cos(angle) * y - sin(angle) * x).tolist(), *z.tolist()]
+
+
+def _shortest_path(C_start, up, h_b):
+    """The shortest path from the origin of a wander frame to another point.
+
+    Args:
+        C_start: C_e^w at the start, shape (3, 3).
+        up: Unit vector along the end's vertical, in ECEF, shape (3,).
+        h_b: Geodetic height the path is flown at [m].
+
+    Returns:
+        tuple: (heading, distance_m, C_end): the path's direction, from the
+            frame's x axis [rad], its length [m], and C_e^w at the end, of
+            the same frame carried along the path, shape (3, 3).
+
+    Raises:
+        ValueError: If the points are more than `MAX_ANGLE_DEG` apart.
+    """
+    # --8<-- [start:great_circle]
+    # On a sphere: where the end's vertical points, seen from the start
+    ahead, right, below = C_start @ up
+    heading, angle = atan2(right, ahead), atan2(hypot(ahead, right), -below)
+    if angle > radians(MAX_ANGLE_DEG):
+        raise ValueError("the two points are almost opposite each other on the Earth, "
+                         "where the shortest path isn't unique")
+    if angle < 1e-12:                                   # the same point
+        return 0.0, 0.0, C_start
+    distance = angle * (_R + h_b)
+    steps = ceil(angle / _STEP)
+    for _ in range(100):
+        # Follow the path, then correct it by how far the end lies ahead and right
+        C = _turned(C_start, heading)
+        for _ in range(steps):
+            C = _carried(C, distance / steps, h_b, sqrt)
+        x, y, z = (np.reshape(C, (3, 3)) @ up).tolist()
+        # Turned back by the heading just flown: over a short way, the
+        # correction below can still be a large angle
+        C_end = np.reshape(_turned(np.reshape(C, (3, 3)), -heading), (3, 3))
+        distance += atan2(x, -z) * (_R + h_b)
+        heading += y / sin(angle)
+        if hypot(x, y) < 1e-12:                         # within 10 micrometres
+            return heading, distance, C_end
+    # --8<-- [end:great_circle]
+    raise ValueError("the shortest path between the two points wasn't found")
+
+
 def great_circle(lat1_deg: float, lon1_deg: float, lat2_deg: float, lon2_deg: float,
                  h_b: float = 0.0) -> tuple[float, float]:
     """Finds the shortest path from one point to another.
@@ -81,30 +132,10 @@ def great_circle(lat1_deg: float, lon1_deg: float, lat2_deg: float, lon2_deg: fl
         >>> round(heading_deg, 6), round(distance_m, 2)
         (51.198883, 5551759.4)
     """
-    # --8<-- [start:great_circle]
     up = -wander_matrix(radians(lat2_deg), radians(lon2_deg), 0.0)[2]     # at the end
-    # On a sphere: where the end's vertical points, seen from the start
-    ahead, right, below = wander_matrix(radians(lat1_deg), radians(lon1_deg), 0.0) @ up
-    heading, angle = atan2(right, ahead), atan2(hypot(ahead, right), -below)
-    if angle > radians(MAX_ANGLE_DEG):
-        raise ValueError("the two points are almost opposite each other on the Earth, "
-                         "where the shortest path isn't unique")
-    if angle < 1e-12:                                   # the same point
-        return 0.0, 0.0
-    distance = angle * (_R + h_b)
-    steps = ceil(angle / _STEP)
-    for _ in range(100):
-        # Follow the path, then correct it by how far the end lies ahead and right
-        C = _start(lat1_deg, lon1_deg, heading)
-        for _ in range(steps):
-            C = _carried(C, distance / steps, h_b, sqrt)
-        x, y, z = (np.reshape(C, (3, 3)) @ up).tolist()
-        distance += atan2(x, -z) * (_R + h_b)
-        heading += y / sin(angle)
-        if hypot(x, y) < 1e-12:                         # within 10 micrometres
-            return degrees(heading) % 360.0, distance
-    # --8<-- [end:great_circle]
-    raise ValueError("the shortest path between the two points wasn't found")
+    heading, distance, _ = _shortest_path(
+        wander_matrix(radians(lat1_deg), radians(lon1_deg), 0.0), up, h_b)
+    return degrees(heading) % 360.0, distance
 
 
 def follow_great_circle(lat_deg: float, lon_deg: float, heading_deg: float,
