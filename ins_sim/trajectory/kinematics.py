@@ -1240,6 +1240,9 @@ class _Flight:
     def run_in(self, fix, course_deg):
         """Joins a course through a fix, unless already on it there.
 
+        Being on it means within the frame's `on_course_deg`. What is left
+        is then turned at the fix, and the smoothing rounds it off.
+
         The shortest path of turns and a straight (`_dubins`) to two turn
         radii short of the fix on the course, then a straight to the fix,
         flown on the rhumb line from where the truth is, as a waypoint leg
@@ -1249,7 +1252,10 @@ class _Flight:
             fix: (lat_deg, lon_deg) of the fix [deg].
             course_deg: The course through the fix [deg].
         """
-        if abs((course_deg - self.hdg + 180.0) % 360.0 - 180.0) <= 1e-6:
+        off_deg = abs((course_deg - self.hdg + 180.0) % 360.0 - 180.0)
+        if off_deg <= self.geo.on_course_deg:
+            if off_deg > _NedPosition.on_course_deg:
+                self.hdg = course_deg
             return
         course = np.radians(course_deg)
         self.dubins(self.pos[:2] - 2.0 * self.R_turn * np.array([np.cos(course), np.sin(course)]),
@@ -2092,6 +2098,9 @@ class _NedPosition(NamedTuple):
     lambda_b: float
     h_b: float
 
+    # How far off a pattern's course an arrival still counts as on it [deg]
+    on_course_deg = 1e-6
+
     def advance(self, vel, dt):
         """The position at the end of a segment (`_advance_geodetic`)."""
         return _NedPosition(*_advance_geodetic(self, vel, dt))
@@ -2137,6 +2146,11 @@ class _WanderPosition:
         C: C_e^w as the nine floats of its rows, one after another.
         h_b: Geodetic height [m].
     """
+
+    # Straight flight before a rhumb leg leaves the rhumb line here, so a leg
+    # laid out on a pattern's course arrives a little off it: by 0.24° at
+    # 89° N, for a leg of 2 km. Going round to join would take minutes.
+    on_course_deg = 0.5
 
     def __init__(self, C, h_b):
         self.C, self.h_b = C, h_b
@@ -2555,9 +2569,17 @@ class _Flown(NamedTuple):
 
 def _check_poles(cfg):
     """Refuses a mission with a position at a pole, where NED axes can't be."""
-    start, = cfg["start"].values()
-    for place in (start, *cfg["phases"], *(p["site"] for p in cfg["phases"] if "site" in p)):
-        if abs(place.get("lat_deg", 0.0)) >= 90:
+    # Only the positions flown: the checker ignores keys it doesn't know,
+    # so one with the same name elsewhere can hold anything.
+    start = cfg["start"]
+    places = [start["airborne" if "airborne" in start else "on_ground"]]
+    for phase in cfg["phases"]:
+        if phase["type"] == "waypoint":
+            places.append(phase)
+        elif phase["type"] == "landing":
+            places.append(phase["site"])
+    for place in places:
+        if abs(place["lat_deg"]) >= 90:
             raise ConfigError(cfg.source_name, getattr(place, "key_lines", {}).get("lat_deg"),
                               f"`lat_deg` {place['lat_deg']!r} {NEEDS_WANDER}")
 
