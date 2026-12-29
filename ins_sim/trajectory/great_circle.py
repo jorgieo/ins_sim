@@ -123,8 +123,13 @@ def follow_great_circle(lat_deg: float, lon_deg: float, heading_deg: float,
         tuple: (L_b, lambda_b, psi), the latitude, the longitude and the
             true heading of the path there, each of shape (N,) [rad]. The
             longitude and the heading are continuous, except across a pole.
+
+    Raises:
+        ValueError: If a distance is below 0.
     """
     distance_m = np.asarray(distance_m, dtype=float)
+    if distance_m.min(initial=0.0) < 0.0:
+        raise ValueError("`distance_m` must be 0 or more")
     step_m = _STEP * _R
     nodes = [_start(lat_deg, lon_deg, radians(heading_deg))]
     for _ in range(int(distance_m.max(initial=0.0) // step_m)):
