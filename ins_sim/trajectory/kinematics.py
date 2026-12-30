@@ -35,6 +35,7 @@ from ins_sim.core.earth_model import (
 from ins_sim.core.wander import (
     _AT_POLE, _advance_wander_scalar, _ned_states, _transport_rate, _transport_rate_w_scalar,
     earth_rate_w, transport_rate_w, wander_matrix, wander_position,
+    _surface_position, meridian_convergence,
 )
 from ins_sim.trajectory.great_circle import _shortest_path, follow_great_circle, great_circle
 from ins_sim.trajectory.spline import NEDSplinePath
@@ -68,7 +69,9 @@ class LandingGate(NamedTuple):
         label: The landing's label on one line, or None without one or
             when it is blank.
         t: Time the truth passes the gate [s], between two samples.
-        heading: True heading of the final and the runway [rad].
+        heading: True heading of the final and the runway [rad]. For a truth
+            in wander axes, the final's at the gate, which close to a pole is
+            not the runway's.
         distance: Ground distance from the gate to the aim point [m].
         height: Height of the gate above the aim point [m].
         azimuth_limit: Largest azimuth error, either side [rad].
@@ -327,8 +330,8 @@ class TruthTrajectory:
     A truth flown in the wander-azimuth frame w, from `from_wander_profile`
     or `from_spline`, has the same attributes, and also the states in w.
     Those stay smooth across a pole, where the longitude, the heading and
-    the North and East components jump, and where `r_lb_l`, which is worked
-    out from the longitude, means nothing. Its IMU outputs are the exact
+    the North and East components jump. `r_lb_l` has no jump either: here it
+    is the distance over the surface from the start. Its IMU outputs are the exact
     inverse of the basic update in wander axes, so give the navigator the
     truth's `nav_frame`. With `oversample`, either frame will do.
 
@@ -617,7 +620,7 @@ class TruthTrajectory:
         truth.C_b_n = C_w_n * truth.C_b_w
         truth.euler_nb = truth.euler_wb.copy()
         truth.euler_nb[:, 2] = np.unwrap(truth.euler_wb[:, 2] + truth.psi_nw)
-        truth.r_lb_l = truth._relative_position(L_b0, lambda_b0, h_b0)
+        truth.r_lb_l = _surface_position(truth.L_b, truth.lambda_b, truth.h_b)
         return truth
 
     @classmethod
@@ -2476,6 +2479,13 @@ def _ecef(up, h_b):
     return (R_E * [1.0, 1.0, 1.0 - WGS84_E2] + np.asarray(h_b)[..., None]) * up
 
 
+def _between(samples, t, tau_i):
+    """A truth's samples at time t [s], interpolated between the two around it."""
+    k = min(max(int(t / tau_i), 0), len(samples) - 2)
+    part = t / tau_i - k
+    return (1.0 - part) * samples[k] + part * samples[k + 1]
+
+
 def _landing_gates(cfg, truth, phase_first):
     """Finds where the truth passes each landing's decision-height gate.
 
@@ -2518,6 +2528,11 @@ def _landing_gates(cfg, truth, phase_first):
             C_e_r = wander_matrix(lat, np.radians(float(site["lon_deg"])), heading)
             before = (_ecef(-C_e_r[2], h) - _ecef(-truth.C_e_w[first:end, 2], h)) @ C_e_r[0]
         t = truth.t[first] + _last_crossing(before, before_threshold) * truth.tau_i
+        if truth.nav_frame == "wander":
+            # North at the gate, a kilometre away, isn't the runway's close to a pole
+            at = wander_position(_between(truth.C_e_w, float(t), truth.tau_i))
+            heading = (heading + meridian_convergence(lat, np.radians(float(site["lon_deg"])),
+                                                      at.L_b, at.lambda_b)) % (2.0 * np.pi)
 
         distance = float(height / tan_gamma)
         azimuth_limit = limits["azimuth_limit_deg"]

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
-from ins_sim.evaluation.errors import _refuse_wander, attitude_error
+from ins_sim.evaluation.errors import attitude_errors
 from ins_sim.sensors.baro import generate_baro_samples
 from ins_sim.sensors.imu import (IMUSpec, draw_initial_misalignment,
                                  generate_imu_samples)
@@ -33,7 +33,7 @@ class MonteCarloResult(NamedTuple):
     """Navigation estimates and attitude errors from every Monte Carlo trial.
 
     Velocity and position errors are formed from these estimates with
-    `ins_sim.evaluation.errors.velocity_error` and `position_error`.
+    `ins_sim.evaluation.errors.velocity_errors` and `position_errors`.
 
     Attributes:
         est_r_lb_l: Estimated position relative to the start point, per
@@ -49,7 +49,9 @@ class MonteCarloResult(NamedTuple):
         est_h_b: Estimated geodetic height, per trial, shape
             (n_trials, M) [m].
         delta_psi_nb_n: Attitude error (North tilt, East tilt, Down/heading),
-            resolved in NED, per trial, shape (n_trials, M, 3) [rad].
+            resolved in NED, per trial, shape (n_trials, M, 3) [rad]. For a
+            truth in wander axes, resolved in those: the first two are the
+            tilts about its x and y axes.
     """
 
     est_r_lb_l: np.ndarray
@@ -76,6 +78,9 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
     from its own child stream. A trial's draws therefore do not depend on `n_trials`, and
     changing one error source's parameters leaves the other sources'
     realizations unchanged (common random numbers).
+
+    The navigator runs in the frame the truth was flown in, so a truth in
+    wander axes can start at a pole or cross one.
 
     Args:
         truth: Truth trajectory exposing t, tau_i, L_b, lambda_b, h_b,
@@ -110,9 +115,6 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
             trial: `n_trials` of them, or fewer when `should_stop` ended the
             run early.
 
-    Raises:
-        ValueError: If the truth is in wander axes, which it can't use yet.
-
     Examples:
         >>> from ins_sim.evaluation.monte_carlo import run_monte_carlo
         >>> from ins_sim.sensors.imu import IMUSpec
@@ -124,7 +126,6 @@ def run_monte_carlo(truth: "TruthTrajectory", spec: IMUSpec,
         >>> mc.est_L_b.shape == (3, len(truth.t))
         True
     """
-    _refuse_wander(truth, "The Monte Carlo analysis")
     # One seed sequence per trial, the same streams as
     # default_rng(seed).spawn(n_trials). Seed sequences, unlike generators,
     # keep their spawning lineage when pickled for a worker process.
@@ -325,10 +326,11 @@ def _run_trial(truth: "TruthTrajectory", spec: IMUSpec, trial_seed: np.random.Se
         meas_h_b = generate_baro_samples(truth, spec.baro, rng_baro)
     nav = strapdown_navgrade(
         meas_omega_ib_b, meas_f_ib_b, init_state, truth.tau_i,
-        meas_h_b=meas_h_b, mechanization=mechanization)
+        meas_h_b=meas_h_b, mechanization=mechanization,
+        nav_frame=getattr(truth, "nav_frame", "ned"))
     # --8<-- [end:trial]
     est_C_b_n = Rot.from_quat(nav.q_b_n)
-    delta_psi_nb_n = attitude_error(est_C_b_n, truth.C_b_n)
+    delta_psi_nb_n = attitude_errors(truth, est_C_b_n, nav.L_b, nav.lambda_b)
     # as_euler('ZYX') → [psi, theta, phi]; reverse to [phi, theta, psi]
     est_euler_nb = est_C_b_n.as_euler('ZYX')[:, ::-1]
     return (nav.r_lb_l, est_euler_nb, nav.L_b, nav.lambda_b, nav.v_eb_n, nav.h_b,

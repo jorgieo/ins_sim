@@ -10,7 +10,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-from ins_sim.evaluation.errors import position_error
+from ins_sim.evaluation.errors import error_axes, position_errors
 from ins_sim.evaluation.monte_carlo import tube_envelopes, tube_rings
 
 if TYPE_CHECKING:
@@ -99,8 +99,7 @@ def build_summary_figure(truth: "TruthTrajectory", mc: "MonteCarloResult",
     n_trials = len(mc.est_r_lb_l)
     P   = truth.r_lb_l
     t_m = truth.t / 60.0   # minutes for x-axis
-    delta_r_eb_n = position_error(mc.est_L_b, mc.est_lambda_b, mc.est_h_b,
-                                  truth.L_b, truth.lambda_b, truth.h_b)
+    delta_r_eb_n = position_errors(truth, mc)
 
     step = max(1, len(P) // 4000)
     fig  = plt.figure(figsize=(22, 12), layout='constrained')
@@ -169,9 +168,10 @@ def build_summary_figure(truth: "TruthTrajectory", mc: "MonteCarloResult",
     delta_psi_deg = np.rad2deg(mc.delta_psi_nb_n)
     p95_abs = np.percentile(np.abs(delta_psi_deg), 95, axis=0)
 
+    first, second, _ = error_axes(truth)
     for ax_att, col, title in [
-        (ax4, 0, 'North tilt error'),
-        (ax5, 1, 'East tilt error'),
+        (ax4, 0, f'{first} tilt error'),
+        (ax5, 1, f'{second} tilt error'),
         (ax6, 2, 'Heading error'),
     ]:
         ax_att.plot(t_m, delta_psi_deg[:, :, col].T, color='steelblue',

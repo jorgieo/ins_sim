@@ -8,7 +8,7 @@ import pytest
 from scipy.spatial.transform import Rotation as Rot
 
 from ins_sim.config import default_trajectory_path
-from ins_sim.core.earth_model import normal_gravity
+from ins_sim.core.earth_model import horizontal_offset_n, normal_gravity
 from ins_sim.core.wander import (advance_wander_matrix, earth_rate_w, transport_rate_w,
                                  wander_matrix)
 from ins_sim.navigation.strapdown import (NavSolution, NavState, WanderNavSolution,
@@ -46,7 +46,10 @@ def test_both_frames_agree_on_the_packaged_mission(truth, mechanization, positio
     assert np.abs(wander.v_eb_n - ned.v_eb_n).max() < velocity
     turn = Rot.from_quat(wander.q_b_n) * Rot.from_quat(ned.q_b_n).inv()
     assert np.degrees(turn.magnitude()).max() < attitude_deg
-    np.testing.assert_allclose(wander.r_lb_l, ned.r_lb_l, atol=position_m)
+    # NED's r_lb_l scales longitude by the start's cos L_b; in w it is a distance
+    north_east = horizontal_offset_n(ned.L_b, ned.lambda_b, ned.L_b[0], ned.lambda_b[0], ned.h_b[0])
+    np.testing.assert_allclose(wander.r_lb_l[:, :2], np.transpose(north_east), atol=position_m)
+    np.testing.assert_allclose(wander.r_lb_l[:, 2], ned.r_lb_l[:, 2], atol=position_m)
 
 
 def test_the_vertical_channel_runs_free_as_in_ned(truth):

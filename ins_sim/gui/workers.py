@@ -21,7 +21,7 @@ from PySide6.QtCore import QObject, Signal
 from ins_sim.config import default_imu_spec_path
 from ins_sim.config.checks import ConfigError
 from ins_sim.evaluation.covariance import error_budget
-from ins_sim.evaluation.errors import position_error
+from ins_sim.evaluation.errors import position_errors
 from ins_sim.gui.figures import horizontal_error_nm
 from ins_sim.gui.pages import Page, selected_pages, write_pages
 from ins_sim.gui.summary import Card, summary_cards
@@ -266,8 +266,7 @@ class SimulationWorker(QObject):
         if run.n_done < run.n_requested:
             self._log(f"Showing results from {run.n_done} of "
                       f"{run.n_requested} trials.")
-        delta_r_eb_n = position_error(mc.est_L_b, mc.est_lambda_b, mc.est_h_b,
-                                      truth.L_b, truth.lambda_b, truth.h_b)
+        delta_r_eb_n = position_errors(truth, mc)
         r95 = percentile_envelope(delta_r_eb_n, q=95)
 
         if self._cancel_requested:

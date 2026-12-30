@@ -26,7 +26,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ins_sim.core.earth_model import (WGS84_A, WGS84_E2, WGS84_OMEGA, _G_E,
-                                      _K_SOMIGLIANA)
+                                      _K_SOMIGLIANA, horizontal_offset_n)
 
 # Below this cos L_b, a few nanometres from a pole, the longitude is only
 # rounding errors, so it is set to a given value.
@@ -120,6 +120,42 @@ def wander_position(C_e_w: npt.ArrayLike, lambda_pole: float = 0.0) -> WanderPos
     return WanderPosition(L_b, lambda_b[()], psi_nw)
 
 
+def meridian_convergence(L_b1: npt.ArrayLike, lambda_b1: npt.ArrayLike, L_b2: npt.ArrayLike,
+                         lambda_b2: npt.ArrayLike) -> np.ndarray:
+    """How much a direction's heading grows when it is carried from one position to another.
+
+    The meridians aren't parallel, so a level direction carried straight
+    there, without turning about Down, has another heading at the end. Close
+    to a pole the difference is nearly that of the longitudes.
+
+    Args:
+        L_b1: Latitude carried from, broadcast against the others [rad].
+        lambda_b1: Longitude carried from [rad].
+        L_b2: Latitude carried to [rad].
+        lambda_b2: Longitude carried to [rad].
+
+    Returns:
+        numpy.ndarray: The heading at the second position less that at the
+            first [rad].
+
+    Examples:
+        At 60° N, a kilometre East turns North by almost a minute of arc:
+
+        >>> import numpy as np
+        >>> from ins_sim.core.wander import meridian_convergence
+        >>> L_b, d_lambda = np.deg2rad(60.0), 1000.0 / (6.39e6 * 0.5)
+        >>> turn = meridian_convergence(L_b, 0.0, L_b, d_lambda)
+        >>> round(float(np.rad2deg(turn)) * 60.0, 2)
+        0.93
+    """
+    # --8<-- [start:meridian_convergence]
+    half = 0.5 * (np.asarray(lambda_b2) - lambda_b1)
+    mean = 0.5 * (np.asarray(L_b2) + L_b1)
+    return 2.0 * np.arctan2(np.sin(half) * np.sin(mean),
+                            np.cos(half) * np.cos(0.5 * (np.asarray(L_b2) - L_b1)))
+    # --8<-- [end:meridian_convergence]
+
+
 def _ned_states(C_e_w: np.ndarray, v_eb_w: np.ndarray, lambda_b0: float) -> tuple:
     """A flight's wander states as (L_b, lambda_b, psi_nw, v_eb_n), one row per sample.
 
@@ -134,6 +170,16 @@ def _ned_states(C_e_w: np.ndarray, v_eb_w: np.ndarray, lambda_b0: float) -> tupl
     v_eb_n = np.stack([cos_psi * v_eb_w[:, 0] - sin_psi * v_eb_w[:, 1],
                        sin_psi * v_eb_w[:, 0] + cos_psi * v_eb_w[:, 1], v_eb_w[:, 2]], axis=-1)
     return L_b, lambda_b, psi_nw, v_eb_n
+
+
+def _surface_position(L_b: np.ndarray, lambda_b: np.ndarray, h_b: np.ndarray) -> np.ndarray:
+    """A flight's `r_lb_l` in wander axes, where it may cross a pole.
+
+    Distances over the surface from the start, along North and East there, so
+    it has no jump at a pole or at the date line.
+    """
+    north, east = horizontal_offset_n(L_b, lambda_b, L_b[0], lambda_b[0], h_b[0])
+    return np.stack([north, east, h_b[0] - h_b], axis=-1)
 
 
 def earth_rate_w(C_e_w: npt.ArrayLike) -> np.ndarray:

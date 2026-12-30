@@ -17,6 +17,8 @@ from typing import NamedTuple
 import numpy as np
 import numpy.typing as npt
 
+from ins_sim.core.geodesic import geodesic_offset
+
 # Defining constants of the WGS-84 ellipsoid.
 WGS84_A = 6378137.0
 """Semi-major axis of the WGS-84 ellipsoid: the equatorial radius R_0 [m]."""
@@ -154,6 +156,48 @@ def transport_rate_n(v_eb_n: npt.ArrayLike, L_b: npt.ArrayLike,
 # same formulas and agree to rounding: numpy's own sin, cos and tan can differ
 # from the math module's in the last bit on some platforms
 # (tests/core/test_earth_model.py checks this).
+
+def horizontal_offset_n(L_b: npt.ArrayLike, lambda_b: npt.ArrayLike, L_b0: npt.ArrayLike,
+                        lambda_b0: npt.ArrayLike, h_b: npt.ArrayLike
+                        ) -> tuple[np.ndarray, np.ndarray]:
+    """Computes how far North and East one position is of another.
+
+    The offset is as long as the geodesic between the two, the shortest way
+    over the surface at the height h_b, and points along it at the reference
+    position. No longitude is scaled by cos L_b, so it holds at any distance,
+    next to a pole, across one, and across the date line. At a pole, North
+    is that of the reference's longitude. Within about 70 km of the point
+    opposite the reference, the shortest way can jump to another side, and
+    the offset's direction with it.
+
+    Args:
+        L_b: Geodetic latitude, broadcast against the others [rad].
+        lambda_b: Longitude [rad].
+        L_b0: Latitude of the reference position [rad].
+        lambda_b0: Longitude of the reference position [rad].
+        h_b: Geodetic height [m].
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: The North and East offsets [m].
+
+    Examples:
+        100 m short of the North Pole and 100 m beyond it are 200 m apart:
+
+        >>> import numpy as np
+        >>> from ins_sim.core.earth_model import horizontal_offset_n, wgs84_radii
+        >>> L_b = np.pi / 2 - 100.0 / wgs84_radii(np.pi / 2).R_N
+        >>> north, east = horizontal_offset_n(L_b, np.pi, L_b, 0.0, 0.0)
+        >>> round(float(north), 3), round(float(east), 3)
+        (200.0, 0.0)
+    """
+    # --8<-- [start:horizontal_offset]
+    # The surface at height h_b is an ellipsoid too, to within 0.1 m at 10 km
+    h_b = np.asarray(h_b)
+    a, b = WGS84_A + h_b, WGS84_A * (1.0 - WGS84_F) + h_b
+    # The geodesic's length, times the cosine and sine of its heading at the start
+    return geodesic_offset(L_b0, L_b, np.asarray(lambda_b) - lambda_b0, a, b)
+    # --8<-- [end:horizontal_offset]
+
 
 def _radii_scalar(L_b: float) -> tuple[float, float]:
     """`wgs84_radii` for one latitude: (R_N, R_E) [m]."""

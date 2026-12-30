@@ -204,7 +204,19 @@ version may change the API.
   `validate`, `read_mission`, `preview_track` and `leg_summary` take the same
   option. NED stays the default, with unchanged results, and its error for a
   position at a pole now names the option. The app can't use it yet, and the
-  Monte Carlo and covariance analyses refuse its truth. ([#280], [#314])
+  covariance analysis refuses its truth. ([#280], [#314])
+- **Monte Carlo runs over the poles.** `run_monte_carlo` navigates a truth in
+  wander axes in the same axes, and `landing_assessment` judges a landing
+  there. The new `position_errors` and `velocity_errors` give a run's errors
+  in the axes its truth was flown in, with no jump at a pole or the date
+  line. In wander axes, `r_lb_l` is now the distance over the surface from
+  the start, however far away that is. ([#281], [#316])
+- **Position errors are distances over the surface.** `position_error` no
+  longer multiplies a longitude difference by cos L_b, which was wrong close
+  to a pole. Elsewhere it hardly matters: over 20 trials of the packaged
+  mission, the CEP changes by 2 cm at most and the 95th percentile by 10 cm,
+  in 2.4 and 4.5 km. The attitude and velocity errors in NED are unchanged.
+  ([#281])
 - **The South Pole station's runways point the right way.** The runway table
   gave NZSP 02T and 20T true headings of 129° and 309°, 43° and 30° off the
   runway; they are now 171.6° and 278.6°, from the two ends' positions.
@@ -536,6 +548,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#278]: https://github.com/jorgieo/ins_sim/issues/278
 [#279]: https://github.com/jorgieo/ins_sim/issues/279
 [#280]: https://github.com/jorgieo/ins_sim/issues/280
+[#281]: https://github.com/jorgieo/ins_sim/issues/281
 [#293]: https://github.com/jorgieo/ins_sim/issues/293
 [#294]: https://github.com/jorgieo/ins_sim/issues/294
 [#295]: https://github.com/jorgieo/ins_sim/issues/295
@@ -543,6 +556,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#297]: https://github.com/jorgieo/ins_sim/issues/297
 [#301]: https://github.com/jorgieo/ins_sim/issues/301
 [#314]: https://github.com/jorgieo/ins_sim/issues/314
+[#316]: https://github.com/jorgieo/ins_sim/issues/316
 
 ## [0.4.0] - 2026-11-23
 
