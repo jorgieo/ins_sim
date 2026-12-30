@@ -210,7 +210,7 @@ version may change the API.
   there. The new `position_errors` and `velocity_errors` give a run's errors
   in the axes its truth was flown in, with no jump at a pole or the date
   line. In wander axes, `r_lb_l` is now the distance over the surface from
-  the start. ([#281])
+  the start, however far away that is. ([#281], [#316])
 - **Position errors are distances over the surface.** `position_error` no
   longer multiplies a longitude difference by cos L_b, which was wrong close
   to a pole. Elsewhere it hardly matters: over 20 trials of the packaged
@@ -556,6 +556,7 @@ runs unchanged, and results differ from 0.4.0 only by rounding.
 [#297]: https://github.com/jorgieo/ins_sim/issues/297
 [#301]: https://github.com/jorgieo/ins_sim/issues/301
 [#314]: https://github.com/jorgieo/ins_sim/issues/314
+[#316]: https://github.com/jorgieo/ins_sim/issues/316
 
 ## [0.4.0] - 2026-11-23
 

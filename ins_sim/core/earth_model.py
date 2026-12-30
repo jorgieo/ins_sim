@@ -17,6 +17,8 @@ from typing import NamedTuple
 import numpy as np
 import numpy.typing as npt
 
+from ins_sim.core.geodesic import geodesic_offset
+
 # Defining constants of the WGS-84 ellipsoid.
 WGS84_A = 6378137.0
 """Semi-major axis of the WGS-84 ellipsoid: the equatorial radius R_0 [m]."""
@@ -160,11 +162,13 @@ def horizontal_offset_n(L_b: npt.ArrayLike, lambda_b: npt.ArrayLike, L_b0: npt.A
                         ) -> tuple[np.ndarray, np.ndarray]:
     """Computes how far North and East one position is of another.
 
-    The straight line between the two, both at the height h_b, is resolved
-    along North and East at the reference position, and lengthened to the
-    distance along the surface. No longitude is scaled by cos L_b, so it
-    holds next to a pole, across one, and across the date line. At a pole,
-    North is that of the reference's longitude.
+    The offset is as long as the geodesic between the two, the shortest way
+    over the surface at the height h_b, and points along it at the reference
+    position. No longitude is scaled by cos L_b, so it holds at any distance,
+    next to a pole, across one, and across the date line. At a pole, North
+    is that of the reference's longitude. Within about 70 km of the point
+    opposite the reference, the shortest way can jump to another side, and
+    the offset's direction with it.
 
     Args:
         L_b: Geodetic latitude, broadcast against the others [rad].
@@ -186,21 +190,12 @@ def horizontal_offset_n(L_b: npt.ArrayLike, lambda_b: npt.ArrayLike, L_b0: npt.A
         >>> round(float(north), 3), round(float(east), 3)
         (200.0, 0.0)
     """
-    L, L0, h = np.asarray(L_b), np.asarray(L_b0), np.asarray(h_b)
-    R_E, R_E0 = wgs84_radii(L).R_E, wgs84_radii(L0).R_E
     # --8<-- [start:horizontal_offset]
-    # From the Earth's axis, and along it, less the reference's
-    d_lambda = np.asarray(lambda_b) - lambda_b0
-    p = (R_E + h) * np.cos(L)
-    d_p = p * np.cos(d_lambda) - (R_E0 + h) * np.cos(L0)
-    d_z = ((1.0 - WGS84_E2) * R_E + h) * np.sin(L) - ((1.0 - WGS84_E2) * R_E0 + h) * np.sin(L0)
-    north = np.cos(L0) * d_z - np.sin(L0) * d_p
-    east = p * np.sin(d_lambda)
-    # A distance over the surface looks shorter from above, by sin(theta)/theta
-    chord = np.sqrt(d_p * d_p + east * east + d_z * d_z)
-    theta = 2.0 * np.arcsin(np.minimum(0.5 * chord / (R_E0 + h), 1.0))
-    stretch = 1.0 / np.maximum(np.sinc(theta / np.pi), 1e-6)
-    return north * stretch, east * stretch
+    # The surface at height h_b is an ellipsoid too, to within 0.1 m at 10 km
+    h_b = np.asarray(h_b)
+    a, b = WGS84_A + h_b, WGS84_A * (1.0 - WGS84_F) + h_b
+    # The geodesic's length, times the cosine and sine of its heading at the start
+    return geodesic_offset(L_b0, L_b, np.asarray(lambda_b) - lambda_b0, a, b)
     # --8<-- [end:horizontal_offset]
 
 

@@ -296,8 +296,11 @@ navigate:
     \end{bmatrix}
     $$
 
-    to first order. The code takes the distance over the surface, which
-    also holds close to a pole.
+    to first order. The code takes the length and the direction of the
+    geodesic between the two positions, the shortest way over the surface,
+    which also holds close to a pole and at any distance. It is found with
+    Vincenty's iteration[^vincenty], or by bisection between points almost
+    opposite each other on the Earth, where that doesn't converge.
 
 === "Code"
 
@@ -455,6 +458,7 @@ above:
 
 [^wilson]: [Wilson (1927)](../reference/bibliography.md#wilson1927) for the
     score interval of a proportion.
+[^vincenty]: [Vincenty (1975)](../reference/bibliography.md#vincenty1975).
 [^aim]: [FAA, *Aeronautical Information Manual*](../reference/bibliography.md#faa-aim),
     section 1-1-9, for the widths of the localizer and glide slope.
 [^annex10]: [ICAO, *Annex 10*, Volume I](../reference/bibliography.md#icao-annex10),

@@ -52,14 +52,75 @@ def test_a_100_m_offset_is_reported_as_100_m_in_its_direction(from_pole_m, pole,
     np.testing.assert_allclose(error, expected, atol=1e-4)
 
 
-@pytest.mark.parametrize("to", [(40.0, 10.0), (-20.0, 100.0), (89.0, -170.0), (55.0, 179.0)])
-def test_a_long_offset_is_the_distance_over_the_surface(to):
-    # Up to half way round the Earth
-    course, distance = great_circle(50.0, 0.0, *to)
-    north, east = horizontal_offset_n(*np.radians(to), np.radians(50.0), 0.0, 0.0)
-    assert np.hypot(north, east) == pytest.approx(distance, rel=1e-2)
-    assert (np.degrees(np.arctan2(east, north)) - course + 180.0) % 360.0 - 180.0 == (
-        pytest.approx(0.0, abs=0.3))
+# (lat1, lon1, lat2, lon2), then the heading at the start [deg] and the length
+# [m] from GeographicLib 2.1. Many are almost opposite each other.
+@pytest.mark.parametrize("points, heading_deg, distance_m", [
+    ((90, 0, -80, 40), 140.000000000, 18887105.6012),
+    ((90, 20, 89.5, -160), -0.000000000, 55846.9754),
+    ((45, 0, -40, 150), 87.532955889, 17508414.8511),
+    ((45, 0, -44.7, 179.6), 26.488976358, 19963356.2395),
+    ((45, 0, -45, 179.9), 13.540434665, 20003008.4215),
+    ((-30, 10, 29.9, -170.2), 161.890524736, 19989832.8276),
+    ((0, 0, 0, 120), 90.000000000, 13358338.8952),
+    ((0, 0, 0.2, 179.7), 21.552171431, 19975624.2770),
+    ((-60, 170, 70, -20), 18.307429153, 18797817.5218),
+    ((10, 0, -10.5, -179.5), -154.338276130, 19936456.7538),
+])
+def test_a_long_offset_agrees_with_geographiclib(points, heading_deg, distance_m):
+    lat, lon, to_lat, to_lon = np.radians(points)
+    north, east = horizontal_offset_n(to_lat, to_lon, lat, lon, 0.0)
+    assert np.hypot(north, east) == pytest.approx(distance_m, abs=1e-3)
+    off = np.degrees(np.arctan2(east, north)) - heading_deg
+    assert (off + 180.0) % 360.0 - 180.0 == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("lat, lon", [(90.0, 0.0), (45.0, 30.0), (0.0, 0.0), (-37.0, 100.0)])
+def test_opposite_points_are_half_a_meridian_apart(lat, lon):
+    # However it is reached, over either pole: twice the quarter meridian
+    north, east = horizontal_offset_n(*np.radians([-lat, lon + 180.0, lat, lon]), 0.0)
+    assert np.hypot(north, east) == pytest.approx(2.0 * 10001965.7293, abs=1e-3)
+
+
+@pytest.mark.parametrize("lat, course", [(90.0, 0.0), (45.0, 0.0), (45.0, 60.0), (0.0, 30.0)])
+@pytest.mark.parametrize("h_b", [0.0, 10e3])
+def test_an_offset_grows_with_the_distance_flown(lat, course, h_b):
+    # In steps of 50 km, to 19,000 km away
+    flown = np.arange(0.0, 19.0e6, 50e3)
+    L_b, lambda_b, _ = follow_great_circle(lat, 30.0, course, flown, h_b)
+    north, east = horizontal_offset_n(L_b, lambda_b, np.radians(lat), np.radians(30.0), h_b)
+    # At a height, the surface is taken as an ellipsoid, which is off by up to 0.1 m
+    atol = 0.01 if h_b == 0.0 else 0.3
+    np.testing.assert_allclose(north, flown * np.cos(np.radians(course)), atol=atol)
+    np.testing.assert_allclose(east, flown * np.sin(np.radians(course)), atol=atol)
+
+
+def test_a_whole_array_gives_the_same_as_one_point_at_a_time():
+    # Some solved by iteration and some, almost opposite, by bisection
+    rng = np.random.default_rng(3)
+    lat, lon = rng.uniform(-1.5, 1.5, 20), rng.uniform(-3.0, 3.0, 20)
+    to_lat = np.stack([-lat + 0.01, rng.uniform(-1.5, 1.5, 20)])
+    to_lon = np.stack([lon + 3.13, rng.uniform(-3.0, 3.0, 20)])
+    north, east = horizontal_offset_n(to_lat, to_lon, lat, lon, 500.0)
+    assert north.shape == east.shape == (2, 20)
+    for i, j in np.ndindex(2, 20):
+        one = horizontal_offset_n(to_lat[i, j], to_lon[i, j], lat[j], lon[j], 500.0)
+        np.testing.assert_allclose(one, (north[i, j], east[i, j]), atol=1e-5)
+
+
+def test_no_offset_is_zero():
+    for lat in (0.0, 0.7, np.pi / 2, -np.pi / 2):
+        np.testing.assert_allclose(horizontal_offset_n(lat, 0.4, lat, 0.4, 100.0), 0.0, atol=1e-8)
+
+
+def test_a_flight_past_the_equator_from_a_pole_ends_as_far_away_as_it_flew():
+    # Heading 180 at the pole, so that it needs no turn to follow the start's meridian
+    truth = _mission(90, 0.0, 180.0, "".join(_leg(lat, 0.0) for lat in (0, -80)), dt=10.0)
+    away = np.hypot(truth.r_lb_l[:, 0], truth.r_lb_l[:, 1])
+    speed = np.hypot(truth.v_eb_n[:, 0], truth.v_eb_n[:, 1])
+    flown = np.sum(0.5 * (speed[1:] + speed[:-1])) * truth.tau_i
+    assert flown > 18.8e6
+    assert np.diff(away).min() > 0.0
+    assert away[-1] == pytest.approx(flown, abs=1.0)
 
 
 def test_an_offset_ignores_whole_turns_of_longitude():

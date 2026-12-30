@@ -43,6 +43,11 @@ here is written fresh, and none is reproduced from the book.
 :   C. F. F. Karney, "Transverse Mercator with an accuracy of a few
     nanometers," *Journal of Geodesy*, vol. 85, no. 8, pp. 475–485, 2011.
 
+**Vincenty (1975)** { #vincenty1975 }
+:   T. Vincenty, "Direct and inverse solutions of geodesics on the ellipsoid
+    with application of nested equations," *Survey Review*, vol. 23, no. 176,
+    pp. 88–93, 1975.
+
 **Karney (2013)** { #karney2013 }
 :   C. F. F. Karney, "Algorithms for geodesics," *Journal of Geodesy*,
     vol. 87, no. 1, pp. 43–55, 2013.
