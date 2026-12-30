@@ -59,8 +59,9 @@ truth = build_trajectory("polar.yaml", nav_frame="wander").truth
 ```
 
 `build`, `validate`, `preview_track`, `leg_summary` and `read_mission` take
-the same option. The app and `main.py` don't have it yet, and the Monte Carlo
-and covariance analyses refuse a truth flown this way.
+the same option. `run_monte_carlo` navigates a truth flown this way in the same
+axes. The app and `main.py` don't have the option yet, and the covariance
+analysis refuses such a truth.
 
 In wander axes:
 

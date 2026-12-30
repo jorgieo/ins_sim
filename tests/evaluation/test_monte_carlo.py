@@ -203,8 +203,7 @@ def test_worker_count_respects_the_windows_limit(monkeypatch):
     assert monte_carlo.choose_n_workers(1000, 10_000) == expected
 
 
-@pytest.mark.parametrize("analysis", [lambda truth: run_monte_carlo(truth, IMUSpec(), n_trials=1),
-                                      lambda truth: covariance_analysis(truth, IMUSpec()),
+@pytest.mark.parametrize("analysis", [lambda truth: covariance_analysis(truth, IMUSpec()),
                                       lambda truth: error_budget(truth, IMUSpec())])
 def test_a_truth_in_wander_axes_is_refused(analysis):
     path = NEDSplinePath([[0.0, 0.0, 0.0], [3000.0, 1000.0, -50.0]])

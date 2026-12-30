@@ -25,7 +25,8 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from ins_sim.evaluation.covariance import ERROR_SOURCES
-from ins_sim.evaluation.errors import position_error, velocity_error
+from ins_sim.evaluation import errors
+from ins_sim.evaluation.errors import error_axes, velocity_errors
 from ins_sim.evaluation.landing import landing_assessment, landing_prediction
 from ins_sim.evaluation.monte_carlo import tube_envelopes, tube_rings
 
@@ -93,10 +94,8 @@ def _bundle(x, ys):
 
 
 def position_errors(result) -> np.ndarray:
-    """Per-run position error delta_r_eb^n in local NED [m], shape (n_trials, M, 3)."""
-    truth = result.truth
-    return position_error(result.est_L_b, result.est_lambda_b, result.est_h_b,
-                          truth.L_b, truth.lambda_b, truth.h_b)
+    """Per-run position error in the truth's axes [m], shape (n_trials, M, 3)."""
+    return errors.position_errors(result.truth, result)
 
 
 def horizontal_error_nm(result, delta_r_eb_n=None) -> np.ndarray:
@@ -270,25 +269,25 @@ def _predicted(result, name: str, to_unit: float = 1.0):
 
 def figure_attitude(result) -> go.Figure:
     """Attitude error delta_psi_nb^n (tilts and heading) with ±3σ bands [deg]."""
+    first, second, _ = error_axes(result.truth)
     return _bands_figure(
         result.truth.t / 60.0, np.rad2deg(result.delta_psi_nb_n),
-        [(0, "North tilt error"), (1, "East tilt error"),
+        [(0, f"{first} tilt error"), (1, f"{second} tilt error"),
          (2, "Heading error")],
         "deg", _predicted(result, "sigma_delta_psi_nb_n", 180.0 / np.pi))
 
 
 def figure_velocity(result) -> go.Figure:
-    """NED velocity errors with ±3σ bands [m/s]."""
+    """Velocity errors along the truth's axes with ±3σ bands [m/s]."""
     truth = result.truth
     return _bands_figure(
-        truth.t / 60.0, velocity_error(result.est_v_eb_n, truth.v_eb_n),
-        [(0, "North velocity error"), (1, "East velocity error"),
-         (2, "Down velocity error")],
+        truth.t / 60.0, velocity_errors(truth, result),
+        [(i, f"{axis} velocity error") for i, axis in enumerate(error_axes(truth))],
         "m/s", _predicted(result, "sigma_delta_v_eb_n"))
 
 
 def figure_position(result, delta_r_eb_n=None) -> go.Figure:
-    """NED position errors with ±3σ bands [m].
+    """Position errors along the truth's axes with ±3σ bands [m].
 
     Pass ``delta_r_eb_n`` (from `position_errors`) to reuse it.
     """
@@ -297,8 +296,7 @@ def figure_position(result, delta_r_eb_n=None) -> go.Figure:
         delta_r_eb_n = position_errors(result)
     return _bands_figure(
         truth.t / 60.0, delta_r_eb_n,
-        [(0, "North position error"), (1, "East position error"),
-         (2, "Down position error")],
+        [(i, f"{axis} position error") for i, axis in enumerate(error_axes(truth))],
         "m", _predicted(result, "sigma_delta_r_eb_n"))
 
 

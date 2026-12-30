@@ -19,7 +19,8 @@ import numpy as np
 import numpy.typing as npt
 from scipy.special import ndtri
 
-from ins_sim.evaluation.errors import position_error
+from ins_sim.core.wander import wander_position
+from ins_sim.evaluation.errors import _in_wander, _turned_back, position_error
 
 if TYPE_CHECKING:
     from ins_sim.evaluation.covariance import CovarianceResult
@@ -274,6 +275,13 @@ def _error_at(t, truth, mc):
     delta_r = position_error(mc.est_L_b[:, at], mc.est_lambda_b[:, at], mc.est_h_b[:, at],
                              truth.L_b[at], truth.lambda_b[at], truth.h_b[at])
     part = t / truth.tau_i - k
+    if _in_wander(truth):
+        # North may turn between the samples: interpolate in wander axes, and
+        # then back to North at the gate, which its heading is measured from
+        delta_r = _turned_back(delta_r, truth.psi_nw[at])
+        C_e_w = (1.0 - part) * truth.C_e_w[k] + part * truth.C_e_w[k + 1]
+        return _turned_back((1.0 - part) * delta_r[:, 0] + part * delta_r[:, 1],
+                            -wander_position(C_e_w).psi_nw)
     return (1.0 - part) * delta_r[:, 0] + part * delta_r[:, 1]
 
 

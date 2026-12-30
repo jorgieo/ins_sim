@@ -12,7 +12,7 @@ from ins_sim.sensors.imu import IMUSpec, load_imu_spec
 from ins_sim.navigation.strapdown import (PRECISION_WITHOUT_OVERSAMPLING, NavState,
                                           strapdown_navgrade)
 from ins_sim.evaluation.covariance import error_budget
-from ins_sim.evaluation.errors import position_error
+from ins_sim.evaluation.errors import position_errors
 from ins_sim.evaluation.monte_carlo import run_monte_carlo, percentile_envelope
 from ins_sim.evaluation.visualization import build_summary_figure
 from ins_sim.gui.figures import figure_map, landing_results
@@ -76,8 +76,7 @@ def simulate(truth, spec: IMUSpec, n_trials: int, seed: int = 0,
     """
     mc = run_monte_carlo(truth, spec, n_trials=n_trials, seed=seed,
                          mechanization=mechanization, n_workers=n_workers)
-    delta_r_eb_n = position_error(mc.est_L_b, mc.est_lambda_b, mc.est_h_b,
-                                  truth.L_b, truth.lambda_b, truth.h_b)
+    delta_r_eb_n = position_errors(truth, mc)
     r95 = percentile_envelope(delta_r_eb_n, q=95)
     return mc, r95
 
@@ -249,8 +248,7 @@ def main(argv=None):
                        mechanization=args.mechanization)
     print(f"95th-pct error  start: {r95[0]:6.3f} m   end: {r95[-1]:6.1f} m")
     budget = error_budget(truth, spec, step_s=max(args.dt, 1.0))
-    delta_r_eb_n = position_error(mc.est_L_b[:, -1], mc.est_lambda_b[:, -1], mc.est_h_b[:, -1],
-                                  truth.L_b[-1], truth.lambda_b[-1], truth.h_b[-1])
+    delta_r_eb_n = position_errors(truth, mc)[:, -1]
     print_error_budget(budget, float(np.median(np.hypot(delta_r_eb_n[:, 0], delta_r_eb_n[:, 1]))))
     result = SimpleNamespace(truth=truth, **mc._asdict(), n_trials=n_trials, budget=budget)
     print_landings(result)

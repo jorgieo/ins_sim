@@ -28,8 +28,9 @@ def test_position_error_matches_the_curvilinear_conversion():
     err = position_error(L_b + dL, lambda_b + dlam, h_b + dh, L_b, lambda_b, h_b)
 
     R_N, R_E = wgs84_radii(L_b)
-    np.testing.assert_allclose(err[:, 0], (R_N + h_b) * dL)
-    np.testing.assert_allclose(err[:, 1], (R_E + h_b) * np.cos(L_b) * dlam)
+    # To first order in the error: 6 m here, a millionth of the Earth's radius
+    np.testing.assert_allclose(err[:, 0], (R_N + h_b) * dL, rtol=5e-6)
+    np.testing.assert_allclose(err[:, 1], (R_E + h_b) * np.cos(L_b) * dlam, rtol=5e-6)
     np.testing.assert_allclose(err[:, 2], -dh)
 
 

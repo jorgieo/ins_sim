@@ -161,7 +161,9 @@ def test_a_mission_takes_off_from_the_south_pole_station_and_lands_back_on_it():
     gate, = truth.landings
     k = round(gate.t / truth.tau_i)
     assert -down[k] == pytest.approx(200 * FT, abs=0.5) and abs(across[k]) < 0.5
-    assert gate.heading == pytest.approx(np.radians(end.heading_deg))
+    # The final's heading at the gate, where North isn't the runway's
+    at = int(round(gate.t / truth.tau_i))
+    assert gate.heading == pytest.approx(truth.euler_nb[at, 2] % (2.0 * np.pi), abs=2e-3)
 
 
 def _apart(phases, lat, path, heading=60):

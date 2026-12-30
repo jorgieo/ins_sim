@@ -296,11 +296,24 @@ navigate:
     \end{bmatrix}
     $$
 
+    to first order. The code takes the distance over the surface, which
+    also holds close to a pole.
+
 === "Code"
 
     ```python
     --8<-- "ins_sim/evaluation/errors.py:position_error"
     ```
+
+=== "Distance over the surface"
+
+    ```python
+    --8<-- "ins_sim/core/earth_model.py:horizontal_offset"
+    ```
+
+A truth flown in [wander axes](truth-kinematics.md#missions-in-wander-axes) is
+navigated in them too, and its errors are resolved in them: see
+[Errors](notation.md#errors).
 
 **3. Mean and spread** for the bands:
 
@@ -416,7 +429,7 @@ up to about 0.02 °/h per axis, and each 0.01 °/h gives 0.6 nmi/h (see
 | Quantity | Equation | Implemented in |
 | -------- | -------- | -------------- |
 | The trials | One trial per stream | [`run_monte_carlo`][ins_sim.evaluation.monte_carlo.run_monte_carlo], [`MonteCarloResult`][ins_sim.evaluation.monte_carlo.MonteCarloResult] |
-| Errors | \(\delta\psivec{nb}{n}\), \(\delta\vvec{eb}{n}\), \(\delta\rvec{eb}{n}\) | [`attitude_error`][ins_sim.evaluation.errors.attitude_error], [`velocity_error`][ins_sim.evaluation.errors.velocity_error], [`position_error`][ins_sim.evaluation.errors.position_error] |
+| Errors | \(\delta\psivec{nb}{n}\), \(\delta\vvec{eb}{n}\), \(\delta\rvec{eb}{n}\) | [`attitude_error`][ins_sim.evaluation.errors.attitude_error], [`velocity_error`][ins_sim.evaluation.errors.velocity_error], [`position_error`][ins_sim.evaluation.errors.position_error]; for a whole run in either frame, [`position_errors`][ins_sim.evaluation.errors.position_errors] and [`velocity_errors`][ins_sim.evaluation.errors.velocity_errors] |
 | Percentile envelope | \(r_{95}(t)\) | [`percentile_envelope`][ins_sim.evaluation.monte_carlo.percentile_envelope] |
 | Error tube | Horizontal and vertical 95th percentiles | [`tube_envelopes`][ins_sim.evaluation.monte_carlo.tube_envelopes], [`tube_rings`][ins_sim.evaluation.monte_carlo.tube_rings] |
 | Landing success | \(\alpha\), \(\varepsilon\), P(success) | [`landing_assessment`][ins_sim.evaluation.landing.landing_assessment], [`landing_prediction`][ins_sim.evaluation.landing.landing_prediction], [`approach_angles`][ins_sim.evaluation.landing.approach_angles], [`wilson_interval`][ins_sim.evaluation.landing.wilson_interval] |

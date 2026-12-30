@@ -5,7 +5,7 @@ import pytest
 from scipy.spatial.transform import Rotation as Rot
 
 from ins_sim.config import default_trajectory_path
-from ins_sim.core.earth_model import WGS84_OMEGA, normal_gravity
+from ins_sim.core.earth_model import WGS84_OMEGA, horizontal_offset_n, normal_gravity
 from ins_sim.core.wander import wander_matrix
 from ins_sim.navigation.strapdown import NavState, strapdown_navgrade
 from ins_sim.trajectory.kinematics import TruthTrajectory, build_trajectory
@@ -138,7 +138,10 @@ def test_a_spline_is_the_same_flight_in_both_frames(oversample, position_m):
                                                nav_frame=frame) for frame in ("ned", "wander"))
     assert ned.nav_frame == "ned" and ned.C_e_w is None
     np.testing.assert_allclose(wander.v_eb_n, ned.v_eb_n, atol=1e-11)
-    np.testing.assert_allclose(wander.r_lb_l, ned.r_lb_l, atol=position_m)
+    # NED's r_lb_l scales longitude by the start's cos L_b; in w it is a distance
+    north_east = horizontal_offset_n(ned.L_b, ned.lambda_b, ned.L_b[0], ned.lambda_b[0], ned.h_b[0])
+    np.testing.assert_allclose(wander.r_lb_l[:, :2], np.transpose(north_east), atol=position_m)
+    np.testing.assert_allclose(wander.r_lb_l[:, 2], ned.r_lb_l[:, 2], atol=position_m)
     np.testing.assert_allclose(wander.euler_nb[:, 1:], ned.euler_nb[:, 1:], atol=1e-11)
     # The bank leaves out the spin of the NED axes, 0.01 deg at this latitude
     assert np.degrees(np.abs(wander.euler_nb[:, 0] - ned.euler_nb[:, 0])).max() < 0.02

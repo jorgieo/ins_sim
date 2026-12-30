@@ -1050,8 +1050,8 @@ that residual.
       straight-in approaches are flown, not published procedures.
     - **Not over the poles in NED.** A mission that starts at, crosses or
       comes near one needs
-      [`nav_frame="wander"`](#missions-in-wander-axes). The Monte Carlo and
-      covariance analyses can't use its truth yet, and refuse it.
+      [`nav_frame="wander"`](#missions-in-wander-axes). `run_monte_carlo`
+      can use its truth; the covariance analysis can't yet, and refuses it.
     - **Standard atmosphere.** Mach numbers are converted to speed with the
       ISA temperature at the current altitude, up to 20 km. The departure
       altitude, given above mean sea level, is used as the ellipsoidal

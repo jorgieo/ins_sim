@@ -26,7 +26,8 @@ from ins_sim.core.earth_model import (
 )
 from ins_sim.core.wander import (_advance_wander_scalar, _gravity_w_scalar,
                                  _transport_rate, _transport_rate_w_scalar,
-                                 _earth_rate_w_scalar, _ned_states, wander_matrix)
+                                 _earth_rate_w_scalar, _ned_states, wander_matrix,
+                                 _surface_position)
 
 
 #: Shown by the GUI and the CLI when the precision mechanization runs on
@@ -83,8 +84,9 @@ class WanderNavSolution(NavSolution):
 
     It is a `NavSolution`, unpacks as one, and also has the states the
     navigator integrated. Those stay smooth across a pole, where the
-    longitude and the North and East components jump, and where `r_lb_l`,
-    which is worked out from the longitude, means nothing.
+    longitude and the North and East components jump. `r_lb_l` has no jump
+    either: here it is the distance over the surface from the start, along
+    North and East there.
 
     Create one with the six values of a `NavSolution` and the four below as
     keywords.
@@ -655,6 +657,6 @@ def _strapdown_wander(meas_omega_ib_b, meas_f_ib_b, init_state, tau_i, meas_h_b,
     L_b, lambda_b, psi_nw, v_eb_n = _ned_states(C_e_w, v_eb_w, float(lambda_b0))
     q_b_n = (Rot.from_euler("z", psi_nw[:, None]) * Rot.from_quat(q_b_w)).as_quat()
 
-    return WanderNavSolution(_relative_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,
+    return WanderNavSolution(_surface_position(L_b, lambda_b, h_b), L_b, lambda_b, h_b,
                              v_eb_n, q_b_n, C_e_w=C_e_w, v_eb_w=v_eb_w, q_b_w=q_b_w,
                              psi_nw=psi_nw)

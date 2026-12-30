@@ -178,6 +178,22 @@ $$
 \end{bmatrix}
 $$
 
+This is to first order. ins_sim computes the horizontal error as the
+distance over the surface between the two positions, along North and East at
+the true one, which also holds close to a pole.
+
+**In wander axes.** For a truth flown in [wander axes](#frames), the errors
+are resolved in the truth's x, y and Down axes, which start out as North,
+East and Down and stay smooth across a pole. The horizontal and vertical
+errors, the CEP and the percentiles don't depend on the choice. The attitude
+and velocity errors differ from those in NED by more than the axes: NED
+compares each with its own North, so its heading error includes how much
+North turns between the true and the estimated position, about
+\(\delta\lambda_b \sin L_b\). In wander axes the estimate is first carried to
+the true position, without turning about Down, and that part is left out. It
+is 0.003° for a 1 km East error at 18° N, and grows without limit towards a
+pole.
+
 ## IMU errors
 
 The sensors' outputs are modelled as

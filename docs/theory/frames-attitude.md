@@ -229,7 +229,10 @@ point, using the radii of curvature there:
     \end{bmatrix}
     $$
 
-    where the subscript 0 marks values at the start point.
+    where the subscript 0 marks values at the start point. In
+    [wander axes](notation.md#frames), where the flight may cross a pole, it
+    is the distance over the surface from the start instead, along North and
+    East there.
 
 === "Code"
 
@@ -270,8 +273,9 @@ trial draws.
       stores attitude as rotations, so only the truth construction uses
       Euler angles, and aircraft missions stay far from ±90°.
     - The NED frame is undefined at the poles, where there is no North.
-      Missions must keep clear of them.
-    - \(\rvec{lb}{l}\) is a linearized drawing aid, not an exact
+      Missions that go there must be flown in
+      [wander axes](truth-kinematics.md#missions-in-wander-axes).
+    - \(\rvec{lb}{l}\) is a drawing aid, not an exact
       tangent-plane position. Error statistics use the position error at the
       true position instead (see [Monte Carlo evaluation](monte-carlo.md)).
 

@@ -155,6 +155,55 @@ def transport_rate_n(v_eb_n: npt.ArrayLike, L_b: npt.ArrayLike,
 # from the math module's in the last bit on some platforms
 # (tests/core/test_earth_model.py checks this).
 
+def horizontal_offset_n(L_b: npt.ArrayLike, lambda_b: npt.ArrayLike, L_b0: npt.ArrayLike,
+                        lambda_b0: npt.ArrayLike, h_b: npt.ArrayLike
+                        ) -> tuple[np.ndarray, np.ndarray]:
+    """Computes how far North and East one position is of another.
+
+    The straight line between the two, both at the height h_b, is resolved
+    along North and East at the reference position, and lengthened to the
+    distance along the surface. No longitude is scaled by cos L_b, so it
+    holds next to a pole, across one, and across the date line. At a pole,
+    North is that of the reference's longitude.
+
+    Args:
+        L_b: Geodetic latitude, broadcast against the others [rad].
+        lambda_b: Longitude [rad].
+        L_b0: Latitude of the reference position [rad].
+        lambda_b0: Longitude of the reference position [rad].
+        h_b: Geodetic height [m].
+
+    Returns:
+        tuple[numpy.ndarray, numpy.ndarray]: The North and East offsets [m].
+
+    Examples:
+        100 m short of the North Pole and 100 m beyond it are 200 m apart:
+
+        >>> import numpy as np
+        >>> from ins_sim.core.earth_model import horizontal_offset_n, wgs84_radii
+        >>> L_b = np.pi / 2 - 100.0 / wgs84_radii(np.pi / 2).R_N
+        >>> north, east = horizontal_offset_n(L_b, np.pi, L_b, 0.0, 0.0)
+        >>> round(float(north), 3), round(float(east), 3)
+        (200.0, 0.0)
+    """
+    L, L0, h = np.asarray(L_b), np.asarray(L_b0), np.asarray(h_b)
+    R_E, R_E0 = wgs84_radii(L).R_E, wgs84_radii(L0).R_E
+    # --8<-- [start:horizontal_offset]
+    # From the Earth's axis, and along it, less the reference's
+    d_lambda = np.asarray(lambda_b) - lambda_b0
+    p = (R_E + h) * np.cos(L)
+    d_p = p * np.cos(d_lambda) - (R_E0 + h) * np.cos(L0)
+    d_z = ((1.0 - WGS84_E2) * R_E + h) * np.sin(L) - ((1.0 - WGS84_E2) * R_E0 + h) * np.sin(L0)
+    north = np.cos(L0) * d_z - np.sin(L0) * d_p
+    east = p * np.sin(d_lambda)
+    # A distance over the surface looks shorter from above, by sin(theta)/theta
+    chord = np.sqrt(d_p * d_p + east * east + d_z * d_z)
+    theta = 2.0 * np.arcsin(np.minimum(0.5 * chord / (R_E0 + h), 1.0))
+    stretch = 1.0 / np.maximum(np.sinc(theta / np.pi), 1e-6)
+    return north * stretch, east * stretch
+    # --8<-- [end:horizontal_offset]
+
+
 def _radii_scalar(L_b: float) -> tuple[float, float]:
     """`wgs84_radii` for one latitude: (R_N, R_E) [m]."""
     sin2_L = math.sin(L_b) ** 2
